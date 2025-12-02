@@ -1,0 +1,82 @@
+[
+  {
+    "id": 1,
+    "amount": 2332.0,
+    "type": "income",
+    "category": "投资",
+    "remark": "",
+    "create_time": "2025-12-02 09:43:02"
+  },
+  {
+    "id": 3,
+    "amount": 342.0,
+    "type": "income",
+    "category": "红包",
+    "remark": "",
+    "create_time": "2025-12-02 09:43:54"
+  },
+  {
+    "id": 4,
+    "amount": 1122121.0,
+    "type": "income",
+    "category": "意外",
+    "remark": "",
+    "create_time": "2025-12-02 09:43:59"
+  },
+  {
+    "id": 5,
+    "amount": 333.0,
+    "type": "income",
+    "category": "奖金",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:03"
+  },
+  {
+    "id": 6,
+    "amount": 3332.0,
+    "type": "expense",
+    "category": "房租",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:18"
+  },
+  {
+    "id": 7,
+    "amount": 233.0,
+    "type": "expense",
+    "category": "出行",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:29"
+  },
+  {
+    "id": 8,
+    "amount": 3332.0,
+    "type": "expense",
+    "category": "吃饭",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:34"
+  },
+  {
+    "id": 9,
+    "amount": 1111.0,
+    "type": "expense",
+    "category": "穿着",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:40"
+  },
+  {
+    "id": 10,
+    "amount": 1212.0,
+    "type": "expense",
+    "category": "穿着",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:45"
+  },
+  {
+    "id": 11,
+    "amount": 1212.0,
+    "type": "expense",
+    "category": "教育",
+    "remark": "",
+    "create_time": "2025-12-02 09:44:50"
+  }
+]
