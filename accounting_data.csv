@@ -1,0 +1,6 @@
+id,date,type,category,amount,remark
+1,2025-11-30,income,工资,12345.0,qwqw
+2,2025-12-02,income,奖金,1111.0,
+3,2025-12-02,income,红包,11.0,
+4,2025-11-30,expense,房租,21.0,
+6,2025-12-02,income,工资,111111.0,
