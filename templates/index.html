@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人收支记账系统</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-wallet"></i> 个人收支记账系统</h1>
+        </header>
+
+        <div class="main-content">
+            <!-- 记账表单 -->
+            <section class="form-section">
+                <h2><i class="fas fa-plus-circle"></i> 记录收支</h2>
+                <form id="accountForm">
+                    <input type="hidden" id="recordId">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="recordType">类型</label>
+                            <select id="recordType" required>
+                                <option value="">请选择</option>
+                                <option value="income">收入</option>
+                                <option value="expense">支出</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="recordCategory">分类</label>
+                            <select id="recordCategory" required>
+                                <option value="">请选择</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="recordAmount">金额</label>
+                            <input type="number" id="recordAmount" step="0.01" min="0" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="recordDate">日期</label>
+                            <input type="date" id="recordDate" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="recordRemark">备注</label>
+                        <textarea id="recordRemark" rows="2" placeholder="可选"></textarea>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="submitBtn" class="btn btn-primary">
+                            <i class="fas fa-save"></i> 保存
+                        </button>
+                        <button type="button" id="cancelBtn" class="btn btn-secondary" style="display:none;">
+                            <i class="fas fa-times"></i> 取消
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- 查询和统计 -->
+            <div class="stats-and-filters">
+                <!-- 统计卡片 -->
+                <section class="stats-section">
+                    <h2><i class="fas fa-chart-pie"></i> 统计概览</h2>
+                    <div class="stats-grid">
+                        <div class="stat-card income-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-arrow-down"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>总收入</h3>
+                                <p class="stat-amount" id="totalIncome">¥0.00</p>
+                            </div>
+                        </div>
+
+                        <div class="stat-card expense-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-arrow-up"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>总支出</h3>
+                                <p class="stat-amount" id="totalExpense">¥0.00</p>
+                            </div>
+                        </div>
+
+                        <div class="stat-card balance-card">
+                            <div class="stat-icon">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <div class="stat-content">
+                                <h3>结余</h3>
+                                <p class="stat-amount" id="balance">¥0.00</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 查询筛选 -->
+                <section class="filters-section">
+                    <h2><i class="fas fa-filter"></i> 查询筛选</h2>
+                    <form id="filterForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="filterStartDate">开始日期</label>
+                                <input type="date" id="filterStartDate">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="filterEndDate">结束日期</label>
+                                <input type="date" id="filterEndDate">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="filterType">类型</label>
+                                <select id="filterType">
+                                    <option value="">全部</option>
+                                    <option value="income">收入</option>
+                                    <option value="expense">支出</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="filterCategory">分类</label>
+                                <select id="filterCategory">
+                                    <option value="">全部</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-search"></i> 查询
+                            </button>
+                            <button type="button" id="resetFilterBtn" class="btn btn-secondary">
+                                <i class="fas fa-redo"></i> 重置
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </div>
+
+            <!-- 记录列表 -->
+            <section class="records-section">
+                <h2><i class="fas fa-list"></i> 收支明细</h2>
+                <div id="recordsList" class="records-list">
+                    <!-- 记录将通过JavaScript动态生成 -->
+                </div>
+                <div id="noRecords" style="display:none; text-align:center; padding:2rem; color:#999;">
+                    <i class="fas fa-inbox"></i>
+                    <p>暂无记录</p>
+                </div>
+            </section>
+
+            <!-- 统计报表 -->
+            <section class="reports-section">
+                <h2><i class="fas fa-chart-bar"></i> 统计报表</h2>
+                
+                <!-- 月度统计 -->
+                <div class="report-card">
+                    <h3>月度收支统计</h3>
+                    <div id="monthlyStats" class="stats-table">
+                        <!-- 月度统计将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+
+                <!-- 分类统计 -->
+                <div class="report-card">
+                    <h3>分类收支统计</h3>
+                    <div id="categoryStats" class="stats-table">
+                        <!-- 分类统计将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
