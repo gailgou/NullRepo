@@ -1,0 +1,66 @@
+[
+    {
+        "amount": 1222,
+        "type": "income",
+        "category": "工资",
+        "remark": "1221",
+        "id": 1,
+        "time": "2025-12-02 10:06:04"
+    },
+    {
+        "amount": 123444,
+        "type": "income",
+        "category": "奖金",
+        "remark": "",
+        "id": 2,
+        "time": "2025-12-02 10:06:17"
+    },
+    {
+        "amount": 2222,
+        "type": "income",
+        "category": "红包",
+        "remark": "",
+        "id": 3,
+        "time": "2025-12-02 10:06:23"
+    },
+    {
+        "amount": 17777,
+        "type": "income",
+        "category": "奖金",
+        "remark": "",
+        "id": 4,
+        "time": "2025-12-02 10:06:32"
+    },
+    {
+        "amount": 4343,
+        "type": "expense",
+        "category": "房租",
+        "remark": "",
+        "id": 5,
+        "time": "2025-12-02 10:06:47"
+    },
+    {
+        "amount": 1212,
+        "type": "expense",
+        "category": "服务费",
+        "remark": "",
+        "id": 6,
+        "time": "2025-12-02 10:06:55"
+    },
+    {
+        "amount": 21212,
+        "type": "expense",
+        "category": "教育",
+        "remark": "",
+        "id": 7,
+        "time": "2025-12-02 10:07:01"
+    },
+    {
+        "amount": 111,
+        "type": "expense",
+        "category": "服务费",
+        "remark": "",
+        "id": 8,
+        "time": "2025-12-02 10:07:09"
+    }
+]
