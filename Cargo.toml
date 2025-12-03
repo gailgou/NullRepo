@@ -1,0 +1,13 @@
+[package]
+name = "qidian_spider"
+version = "0.1.0"
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[dependencies]
+reqwest = { version = "0.11", features = ["json", "tls-native-vendor"] }
+select = "0.5"
+rand = "0.8"
+tokio = { version = "1", features = ["full"] }
+csv = "1"
