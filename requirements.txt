@@ -1,0 +1,10 @@
+Pillow>=10.0.0
+python-dotenv>=1.0.0
+
+# HEIC文件支持需要额外的库
+# 对于macOS:
+# pip install pyheif
+
+# 对于Windows:
+# 可能需要安装额外的系统库
+# 参考：https://github.com/carsales/pyheif
