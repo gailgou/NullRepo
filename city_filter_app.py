@@ -6,106 +6,131 @@ class CityFilterApp:
     def __init__(self, root):
         self.root = root
         self.root.title("中国宜居城市筛选系统")
-        self.root.geometry("900x700")
+        self.root.geometry("1000x750")
         self.root.resizable(True, True)
         
         self.create_widgets()
         
     def create_widgets(self):
-        main_frame = ttk.Frame(self.root, padding="10")
+        main_frame = ttk.Frame(self.root, padding="15")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
-        title_label = ttk.Label(main_frame, text="中国宜居城市筛选系统", font=("Arial", 18, "bold"))
-        title_label.pack(pady=10)
+        title_label = ttk.Label(main_frame, text="中国宜居城市筛选系统", font=("Arial", 20, "bold"))
+        title_label.pack(pady=(0, 15))
         
         filter_frame = ttk.LabelFrame(main_frame, text="筛选条件", padding="10")
-        filter_frame.pack(fill=tk.X, pady=10)
+        filter_frame.pack(fill=tk.X, pady=(0, 10))
         
-        temp_frame = ttk.LabelFrame(filter_frame, text="气温 (°C)", padding="5")
+        temp_frame = ttk.Frame(filter_frame)
         temp_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(temp_frame, text="最低气温:").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.min_temp_entry = ttk.Entry(temp_frame, width=10)
-        self.min_temp_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(temp_frame, text="气温范围 (°C):", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(temp_frame, text="最低:").pack(side=tk.LEFT, padx=(0, 5))
+        self.min_temp_entry = ttk.Entry(temp_frame, width=8)
+        self.min_temp_entry.pack(side=tk.LEFT, padx=(0, 15))
         
-        ttk.Label(temp_frame, text="最高气温:").grid(row=0, column=2, padx=5, pady=5, sticky=tk.W)
-        self.max_temp_entry = ttk.Entry(temp_frame, width=10)
-        self.max_temp_entry.grid(row=0, column=3, padx=5, pady=5)
+        ttk.Label(temp_frame, text="最高:").pack(side=tk.LEFT, padx=(0, 5))
+        self.max_temp_entry = ttk.Entry(temp_frame, width=8)
+        self.max_temp_entry.pack(side=tk.LEFT, padx=(0, 15))
         
-        ttk.Label(temp_frame, text="平均气温:").grid(row=0, column=4, padx=5, pady=5, sticky=tk.W)
-        self.avg_temp_entry = ttk.Entry(temp_frame, width=10)
-        self.avg_temp_entry.grid(row=0, column=5, padx=5, pady=5)
-        
-        air_quality_frame = ttk.LabelFrame(filter_frame, text="空气质量", padding="5")
+        air_quality_frame = ttk.Frame(filter_frame)
         air_quality_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(air_quality_frame, text="年均优良天数占比 (%):").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.air_quality_entry = ttk.Entry(air_quality_frame, width=10)
-        self.air_quality_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(air_quality_frame, text="空气质量:", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(air_quality_frame, text="年均优良天数占比 ≥").pack(side=tk.LEFT, padx=(0, 5))
+        self.air_quality_entry = ttk.Entry(air_quality_frame, width=8)
+        self.air_quality_entry.pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(air_quality_frame, text="%").pack(side=tk.LEFT)
         
-        house_price_frame = ttk.LabelFrame(filter_frame, text="平均房价 (元/平方米)", padding="5")
+        house_price_frame = ttk.Frame(filter_frame)
         house_price_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(house_price_frame, text="最高房价:").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.house_price_entry = ttk.Entry(house_price_frame, width=15)
-        self.house_price_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(house_price_frame, text="平均房价:", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(house_price_frame, text="≤").pack(side=tk.LEFT, padx=(0, 5))
+        self.house_price_entry = ttk.Entry(house_price_frame, width=12)
+        self.house_price_entry.pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(house_price_frame, text="元/平方米").pack(side=tk.LEFT)
         
-        hospitals_frame = ttk.LabelFrame(filter_frame, text="三甲医院数量", padding="5")
+        hospitals_frame = ttk.Frame(filter_frame)
         hospitals_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(hospitals_frame, text="最少数量:").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.hospitals_entry = ttk.Entry(hospitals_frame, width=10)
-        self.hospitals_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(hospitals_frame, text="三甲医院:", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(hospitals_frame, text="≥").pack(side=tk.LEFT, padx=(0, 5))
+        self.hospitals_entry = ttk.Entry(hospitals_frame, width=8)
+        self.hospitals_entry.pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(hospitals_frame, text="家").pack(side=tk.LEFT)
         
-        facilities_frame = ttk.LabelFrame(filter_frame, text="交通设施", padding="5")
+        facilities_frame = ttk.Frame(filter_frame)
         facilities_frame.pack(fill=tk.X, pady=5)
+        
+        ttk.Label(facilities_frame, text="交通设施:", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
         
         self.has_high_speed_rail = tk.BooleanVar()
         self.has_airport = tk.BooleanVar()
         
-        ttk.Checkbutton(facilities_frame, text="有高铁", variable=self.has_high_speed_rail).grid(row=0, column=0, padx=10, pady=5, sticky=tk.W)
-        ttk.Checkbutton(facilities_frame, text="有机场", variable=self.has_airport).grid(row=0, column=1, padx=10, pady=5, sticky=tk.W)
+        ttk.Checkbutton(facilities_frame, text="有高铁", variable=self.has_high_speed_rail).pack(side=tk.LEFT, padx=(0, 20))
+        ttk.Checkbutton(facilities_frame, text="有机场", variable=self.has_airport).pack(side=tk.LEFT)
         
-        life_expectancy_frame = ttk.LabelFrame(filter_frame, text="平均寿命 (岁)", padding="5")
+        life_expectancy_frame = ttk.Frame(filter_frame)
         life_expectancy_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(life_expectancy_frame, text="最低平均寿命:").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.life_expectancy_entry = ttk.Entry(life_expectancy_frame, width=10)
-        self.life_expectancy_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(life_expectancy_frame, text="平均寿命:", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(life_expectancy_frame, text=">").pack(side=tk.LEFT, padx=(0, 5))
+        self.life_expectancy_entry = ttk.Entry(life_expectancy_frame, width=8)
+        self.life_expectancy_entry.pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(life_expectancy_frame, text="岁").pack(side=tk.LEFT)
         
-        altitude_frame = ttk.LabelFrame(filter_frame, text="海拔高度 (米)", padding="5")
+        altitude_frame = ttk.Frame(filter_frame)
         altitude_frame.pack(fill=tk.X, pady=5)
         
-        ttk.Label(altitude_frame, text="最低海拔:").grid(row=0, column=0, padx=5, pady=5, sticky=tk.W)
-        self.min_altitude_entry = ttk.Entry(altitude_frame, width=10)
-        self.min_altitude_entry.grid(row=0, column=1, padx=5, pady=5)
+        ttk.Label(altitude_frame, text="海拔范围 (米):", font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Label(altitude_frame, text="最低:").pack(side=tk.LEFT, padx=(0, 5))
+        self.min_altitude_entry = ttk.Entry(altitude_frame, width=8)
+        self.min_altitude_entry.pack(side=tk.LEFT, padx=(0, 15))
         
-        ttk.Label(altitude_frame, text="最高海拔:").grid(row=0, column=2, padx=5, pady=5, sticky=tk.W)
-        self.max_altitude_entry = ttk.Entry(altitude_frame, width=10)
-        self.max_altitude_entry.grid(row=0, column=3, padx=5, pady=5)
+        ttk.Label(altitude_frame, text="最高:").pack(side=tk.LEFT, padx=(0, 5))
+        self.max_altitude_entry = ttk.Entry(altitude_frame, width=8)
+        self.max_altitude_entry.pack(side=tk.LEFT)
         
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(fill=tk.X, pady=10)
         
-        ttk.Button(button_frame, text="筛选城市", command=self.filter_cities).pack(side=tk.LEFT, padx=10)
-        ttk.Button(button_frame, text="重置条件", command=self.reset_filters).pack(side=tk.LEFT, padx=10)
-        ttk.Button(button_frame, text="显示全部城市", command=self.show_all_cities).pack(side=tk.LEFT, padx=10)
+        ttk.Button(button_frame, text="筛选城市", command=self.filter_cities).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Button(button_frame, text="重置条件", command=self.reset_filters).pack(side=tk.LEFT, padx=(0, 10))
+        ttk.Button(button_frame, text="显示全部城市", command=self.show_all_cities).pack(side=tk.LEFT)
         
         result_frame = ttk.LabelFrame(main_frame, text="筛选结果", padding="10")
-        result_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        result_frame.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
         
-        columns = ("城市", "最低气温", "最高气温", "平均气温", "空气质量占比", "平均房价", "三甲医院", "高铁", "机场", "平均寿命", "海拔")
-        self.result_tree = ttk.Treeview(result_frame, columns=columns, show="headings", height=10)
+        self.result_count_label = ttk.Label(result_frame, text="共找到 0 个城市", font=("Arial", 10))
+        self.result_count_label.pack(anchor=tk.W, pady=(0, 5))
+        
+        columns = ("城市", "最低气温", "最高气温", "空气质量占比", "平均房价", "三甲医院", "高铁", "机场", "平均寿命", "海拔")
+        self.result_tree = ttk.Treeview(result_frame, columns=columns, show="headings", height=12)
+        
+        column_widths = {
+            "城市": 80,
+            "最低气温": 70,
+            "最高气温": 70,
+            "空气质量占比": 90,
+            "平均房价": 90,
+            "三甲医院": 70,
+            "高铁": 50,
+            "机场": 50,
+            "平均寿命": 70,
+            "海拔": 60
+        }
         
         for col in columns:
             self.result_tree.heading(col, text=col)
-            self.result_tree.column(col, width=80, anchor=tk.CENTER)
+            self.result_tree.column(col, width=column_widths[col], anchor=tk.CENTER)
         
-        scrollbar = ttk.Scrollbar(result_frame, orient=tk.VERTICAL, command=self.result_tree.yview)
-        self.result_tree.configure(yscrollcommand=scrollbar.set)
+        scrollbar_y = ttk.Scrollbar(result_frame, orient=tk.VERTICAL, command=self.result_tree.yview)
+        scrollbar_x = ttk.Scrollbar(result_frame, orient=tk.HORIZONTAL, command=self.result_tree.xview)
+        self.result_tree.configure(yscrollcommand=scrollbar_y.set, xscrollcommand=scrollbar_x.set)
         
         self.result_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         
         self.show_all_cities()
         
@@ -126,14 +151,6 @@ class CityFilterApp:
                 filtered_cities = [city for city in filtered_cities if city["max_temp"] <= max_temp]
             except ValueError:
                 messagebox.showerror("错误", "最高气温必须是数字")
-                return
-        
-        if self.avg_temp_entry.get():
-            try:
-                avg_temp = float(self.avg_temp_entry.get())
-                filtered_cities = [city for city in filtered_cities if city["avg_temp"] == avg_temp]
-            except ValueError:
-                messagebox.showerror("错误", "平均气温必须是数字")
                 return
         
         if self.air_quality_entry.get():
@@ -196,8 +213,11 @@ class CityFilterApp:
         for item in self.result_tree.get_children():
             self.result_tree.delete(item)
         
+        result_count = len(cities)
+        self.result_count_label.config(text=f"共找到 {result_count} 个城市")
+        
         if not cities:
-            messagebox.showinfo("提示", "没有找到符合条件的城市，请调整筛选条件。")
+            self.result_tree.insert("", tk.END, values=("没有找到符合条件的城市，请调整筛选条件。", "", "", "", "", "", "", "", "", ""))
             return
         
         for city in cities:
@@ -205,7 +225,6 @@ class CityFilterApp:
                 city["name"],
                 city["min_temp"],
                 city["max_temp"],
-                city["avg_temp"],
                 f"{city['air_quality_ratio']}%",
                 city["avg_house_price"],
                 city["top_hospitals"],
@@ -215,13 +234,9 @@ class CityFilterApp:
                 city["altitude"]
             ))
         
-        result_count = len(cities)
-        messagebox.showinfo("筛选完成", f"共找到 {result_count} 个符合条件的城市。")
-        
     def reset_filters(self):
         self.min_temp_entry.delete(0, tk.END)
         self.max_temp_entry.delete(0, tk.END)
-        self.avg_temp_entry.delete(0, tk.END)
         self.air_quality_entry.delete(0, tk.END)
         self.house_price_entry.delete(0, tk.END)
         self.hospitals_entry.delete(0, tk.END)
