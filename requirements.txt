@@ -1,0 +1,4 @@
+# 营养食谱生成器依赖
+# tkinter 是Python标准库，无需额外安装
+# 可选：用于更美观的界面
+# customtkinter==5.2.1
