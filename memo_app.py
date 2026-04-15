@@ -129,15 +129,11 @@ class DataManager:
         return uncompleted, completed
 
 
-class DateTimePicker(tk.Toplevel):
+class SimpleDateTimePicker:
     def __init__(self, parent, callback=None, initial_datetime=None):
-        super().__init__(parent)
+        self.parent = parent
         self.callback = callback
-        self.title("选择日期时间")
-        self.geometry("350x350")
-        self.resizable(False, False)
-        self.transient(parent)
-        self.grab_set()
+        self.result = None
         
         if initial_datetime:
             try:
@@ -153,25 +149,34 @@ class DateTimePicker(tk.Toplevel):
         self.selected_hour = self.current_dt.hour
         self.selected_minute = self.current_dt.minute
         
+        self.window = tk.Toplevel(parent)
+        self.window.title("选择日期时间")
+        self.window.geometry("400x450")
+        self.window.resizable(False, False)
+        self.window.transient(parent)
+        
         self.setup_ui()
-        self.center_window(parent)
+        self.center_window()
         
-    def center_window(self, parent):
-        parent_x = parent.winfo_rootx()
-        parent_y = parent.winfo_rooty()
-        parent_width = parent.winfo_width()
-        parent_height = parent.winfo_height()
+        self.window.wait_window()
         
-        x = parent_x + (parent_width - 350) // 2
-        y = parent_y + (parent_height - 350) // 2
+    def center_window(self):
+        self.window.update_idletasks()
+        parent_x = self.parent.winfo_rootx()
+        parent_y = self.parent.winfo_rooty()
+        parent_width = self.parent.winfo_width()
+        parent_height = self.parent.winfo_height()
         
-        self.geometry(f"+{x}+{y}")
+        x = parent_x + (parent_width - 400) // 2
+        y = parent_y + (parent_height - 450) // 2
+        
+        self.window.geometry(f"+{x}+{y}")
         
     def setup_ui(self):
-        main_frame = ttk.Frame(self, padding="10")
+        main_frame = ttk.Frame(self.window, padding="15")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
-        date_frame = ttk.LabelFrame(main_frame, text="日期", padding="10")
+        date_frame = ttk.LabelFrame(main_frame, text="选择日期", padding="10")
         date_frame.pack(fill=tk.X, pady=(0, 10))
         
         nav_frame = ttk.Frame(date_frame)
@@ -180,7 +185,7 @@ class DateTimePicker(tk.Toplevel):
         ttk.Button(nav_frame, text="<<", command=self.prev_year).pack(side=tk.LEFT, padx=2)
         ttk.Button(nav_frame, text="<", command=self.prev_month).pack(side=tk.LEFT, padx=2)
         
-        self.month_year_label = ttk.Label(nav_frame, text="", font=('Arial', 11, 'bold'))
+        self.month_year_label = ttk.Label(nav_frame, text="", font=('Arial', 12, 'bold'))
         self.month_year_label.pack(side=tk.LEFT, expand=True)
         
         ttk.Button(nav_frame, text=">", command=self.next_month).pack(side=tk.LEFT, padx=2)
@@ -191,48 +196,60 @@ class DateTimePicker(tk.Toplevel):
         
         weekdays = ['日', '一', '二', '三', '四', '五', '六']
         for i, day in enumerate(weekdays):
-            ttk.Label(days_frame, text=day, font=('Arial', 9, 'bold'), width=4, anchor=tk.CENTER).grid(row=0, column=i, padx=1, pady=2)
+            ttk.Label(days_frame, text=day, font=('Arial', 10, 'bold'), width=5, anchor=tk.CENTER).grid(row=0, column=i, padx=1, pady=2)
         
         self.days_buttons = []
         for row in range(1, 7):
             for col in range(7):
-                btn = ttk.Button(days_frame, text="", width=4, command=lambda r=row, c=col: self.select_day(r, c))
+                btn = tk.Button(days_frame, text="", width=5, relief=tk.RAISED,
+                                command=lambda r=row, c=col: self.select_day(r, c))
                 btn.grid(row=row, column=col, padx=1, pady=1)
                 self.days_buttons.append((row, col, btn))
         
-        time_frame = ttk.LabelFrame(main_frame, text="时间", padding="10")
+        time_frame = ttk.LabelFrame(main_frame, text="选择时间", padding="10")
         time_frame.pack(fill=tk.X, pady=(0, 10))
         
         time_inner = ttk.Frame(time_frame)
         time_inner.pack()
         
-        ttk.Label(time_inner, text="时:").pack(side=tk.LEFT)
+        ttk.Label(time_inner, text="时:", font=('Arial', 11)).pack(side=tk.LEFT)
         self.hour_var = tk.StringVar(value=f"{self.selected_hour:02d}")
-        hour_spin = ttk.Spinbox(time_inner, from_=0, to=23, textvariable=self.hour_var, width=5, format="%02.0f")
-        hour_spin.pack(side=tk.LEFT, padx=2)
+        hour_frame = ttk.Frame(time_inner)
+        hour_frame.pack(side=tk.LEFT, padx=5)
+        ttk.Button(hour_frame, text="▲", command=self.hour_up, width=3).pack(side=tk.TOP)
+        ttk.Entry(hour_frame, textvariable=self.hour_var, width=5, justify=tk.CENTER, font=('Arial', 12)).pack(side=tk.TOP, pady=2)
+        ttk.Button(hour_frame, text="▼", command=self.hour_down, width=3).pack(side=tk.TOP)
         
-        ttk.Label(time_inner, text="分:").pack(side=tk.LEFT, padx=(10, 0))
+        ttk.Label(time_inner, text="分:", font=('Arial', 11)).pack(side=tk.LEFT, padx=(15, 0))
         self.minute_var = tk.StringVar(value=f"{self.selected_minute:02d}")
-        minute_spin = ttk.Spinbox(time_inner, from_=0, to=59, textvariable=self.minute_var, width=5, format="%02.0f")
-        minute_spin.pack(side=tk.LEFT, padx=2)
+        minute_frame = ttk.Frame(time_inner)
+        minute_frame.pack(side=tk.LEFT, padx=5)
+        ttk.Button(minute_frame, text="▲", command=self.minute_up, width=3).pack(side=tk.TOP)
+        ttk.Entry(minute_frame, textvariable=self.minute_var, width=5, justify=tk.CENTER, font=('Arial', 12)).pack(side=tk.TOP, pady=2)
+        ttk.Button(minute_frame, text="▼", command=self.minute_down, width=3).pack(side=tk.TOP)
+        
+        quick_frame = ttk.Frame(main_frame)
+        quick_frame.pack(fill=tk.X, pady=(0, 10))
+        
+        ttk.Button(quick_frame, text="今天", command=self.select_today).pack(side=tk.LEFT, padx=5)
+        ttk.Button(quick_frame, text="明天", command=self.select_tomorrow).pack(side=tk.LEFT, padx=5)
+        ttk.Button(quick_frame, text="下周今天", command=self.select_next_week).pack(side=tk.LEFT, padx=5)
         
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(fill=tk.X, pady=10)
         
-        ttk.Button(button_frame, text="今天", command=self.select_today).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="明天", command=self.select_tomorrow).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="确定", command=self.confirm).pack(side=tk.RIGHT, padx=5)
-        ttk.Button(button_frame, text="取消", command=self.destroy).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(button_frame, text="确定", command=self.confirm, width=15).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(button_frame, text="取消", command=self.cancel, width=15).pack(side=tk.RIGHT, padx=5)
         
         self.update_calendar()
         
     def update_calendar(self):
-        self.month_year_label.config(text=f"{self.selected_year}年{self.selected_month}月")
+        self.month_year_label.config(text=f"{self.selected_year}年 {self.selected_month}月")
         
         first_day_weekday, num_days = monthrange(self.selected_year, self.selected_month)
         
         for row, col, btn in self.days_buttons:
-            btn.config(text="", state=tk.DISABLED)
+            btn.config(text="", state=tk.DISABLED, bg='#f0f0f0')
         
         day = 1
         start_index = first_day_weekday
@@ -242,11 +259,11 @@ class DateTimePicker(tk.Toplevel):
             col = i % 7
             for r, c, btn in self.days_buttons:
                 if r == row and c == col:
-                    btn.config(text=str(day), state=tk.NORMAL)
+                    btn.config(text=str(day), state=tk.NORMAL, bg='#ffffff')
                     if (day == self.selected_day and 
                         self.selected_month == self.current_dt.month and 
                         self.selected_year == self.current_dt.year):
-                        btn.config(style='Selected.TButton')
+                        btn.config(bg='#90EE90')
                     day += 1
                     break
                     
@@ -256,8 +273,7 @@ class DateTimePicker(tk.Toplevel):
                 day_text = btn.cget('text')
                 if day_text and day_text != "":
                     self.selected_day = int(day_text)
-                    self.selected_month = self.selected_month
-                    self.selected_year = self.selected_year
+                    self.current_dt = datetime(self.selected_year, self.selected_month, self.selected_day)
                     self.update_calendar()
                 break
                 
@@ -283,6 +299,42 @@ class DateTimePicker(tk.Toplevel):
             self.selected_year += 1
         self.update_calendar()
         
+    def hour_up(self):
+        try:
+            hour = int(self.hour_var.get())
+            hour = (hour + 1) % 24
+            self.hour_var.set(f"{hour:02d}")
+            self.selected_hour = hour
+        except:
+            pass
+            
+    def hour_down(self):
+        try:
+            hour = int(self.hour_var.get())
+            hour = (hour - 1) % 24
+            self.hour_var.set(f"{hour:02d}")
+            self.selected_hour = hour
+        except:
+            pass
+            
+    def minute_up(self):
+        try:
+            minute = int(self.minute_var.get())
+            minute = (minute + 5) % 60
+            self.minute_var.set(f"{minute:02d}")
+            self.selected_minute = minute
+        except:
+            pass
+            
+    def minute_down(self):
+        try:
+            minute = int(self.minute_var.get())
+            minute = (minute - 5) % 60
+            self.minute_var.set(f"{minute:02d}")
+            self.selected_minute = minute
+        except:
+            pass
+        
     def select_today(self):
         now = datetime.now()
         self.selected_year = now.year
@@ -290,6 +342,7 @@ class DateTimePicker(tk.Toplevel):
         self.selected_day = now.day
         self.selected_hour = now.hour
         self.selected_minute = now.minute
+        self.current_dt = now
         self.hour_var.set(f"{self.selected_hour:02d}")
         self.minute_var.set(f"{self.selected_minute:02d}")
         self.update_calendar()
@@ -301,6 +354,19 @@ class DateTimePicker(tk.Toplevel):
         self.selected_day = tomorrow.day
         self.selected_hour = 9
         self.selected_minute = 0
+        self.current_dt = tomorrow
+        self.hour_var.set(f"{self.selected_hour:02d}")
+        self.minute_var.set(f"{self.selected_minute:02d}")
+        self.update_calendar()
+        
+    def select_next_week(self):
+        next_week = datetime.now() + timedelta(days=7)
+        self.selected_year = next_week.year
+        self.selected_month = next_week.month
+        self.selected_day = next_week.day
+        self.selected_hour = 9
+        self.selected_minute = 0
+        self.current_dt = next_week
         self.hour_var.set(f"{self.selected_hour:02d}")
         self.minute_var.set(f"{self.selected_minute:02d}")
         self.update_calendar()
@@ -320,12 +386,17 @@ class DateTimePicker(tk.Toplevel):
                 minute
             )
             
-            if self.callback:
-                self.callback(selected_datetime.strftime("%Y-%m-%d %H:%M"))
+            self.result = selected_datetime.strftime("%Y-%m-%d %H:%M")
             
-            self.destroy()
+            if self.callback:
+                self.callback(self.result)
+            
+            self.window.destroy()
         except ValueError as e:
             messagebox.showerror("错误", f"日期时间无效: {e}")
+            
+    def cancel(self):
+        self.window.destroy()
 
 
 class MemoDetailWindow:
@@ -412,7 +483,7 @@ class MemoDetailWindow:
         main_frame.rowconfigure(5, weight=1)
         
     def pick_datetime(self):
-        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        SimpleDateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
         
     def on_datetime_selected(self, datetime_str):
         self.expected_var.set(datetime_str)
@@ -541,7 +612,7 @@ class AddMemoWindow:
         main_frame.rowconfigure(3, weight=1)
         
     def pick_datetime(self):
-        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        SimpleDateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
         
     def on_datetime_selected(self, datetime_str):
         self.expected_var.set(datetime_str)
@@ -588,10 +659,6 @@ class MemoApp:
         style = ttk.Style()
         style.configure('Treeview', rowheight=35)
         style.configure('Treeview.Heading', font=('Arial', 11, 'bold'))
-        style.configure('P0.TLabel', foreground='#FF4444', font=('Arial', 10, 'bold'))
-        style.configure('P1.TLabel', foreground='#FF9900', font=('Arial', 10, 'bold'))
-        style.configure('P2.TLabel', foreground='#33AA33', font=('Arial', 10, 'bold'))
-        style.configure('Completed.TLabel', foreground='#888888', font=('Arial', 10))
         
         main_frame = ttk.Frame(self.root, padding="10")
         main_frame.pack(fill=tk.BOTH, expand=True)
@@ -648,9 +715,6 @@ class MemoApp:
         
         tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        
-        self.checkbox_vars = {}
-        self.priority_combos = {}
         
         tree.bind('<Button-1>', lambda e: self.on_tree_click(e, tree, is_completed))
         tree.bind('<Double-1>', lambda e: self.on_tree_double_click(e, tree))
