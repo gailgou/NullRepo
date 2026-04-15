@@ -3,7 +3,7 @@
 
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox, colorchooser, simpledialog
-from PIL import Image, ImageTk, ImageDraw, ImageFont, ImageEnhance
+from PIL import Image, ImageTk, ImageDraw, ImageFont
 import pillow_heif
 import os
 import platform
@@ -33,9 +33,9 @@ class PhotoEditor:
         self.root.configure(bg=self.bg_color)
 
         self.original_image = None
-        self.current_image = None
+        self._processed_cache = None
+        self._photo_cache = None
         self.image_path = None
-        self.photo = None
         self.zoom_factor = 1.0
         self.rotation_angle = 0
         self.is_flipped_horizontal = False
@@ -45,9 +45,13 @@ class PhotoEditor:
         self.crop_mode = False
         self.crop_start = None
         self.crop_rect = None
+        self._crop_rect_id = None
+        self._image_canvas_id = None
         self.dragging_text = None
         self.drag_offset_x = 0
         self.drag_offset_y = 0
+
+        self._effects_dirty = True
 
         self.setup_menu()
         self.setup_toolbar()
@@ -176,9 +180,9 @@ class PhotoEditor:
                                  cursor="crosshair")
         self.canvas.pack(fill=tk.BOTH, expand=True)
 
-        self.canvas.create_text(0, 0, text="请打开一张图片开始编辑",
-                                 font=("SF Pro Display", 16), fill="#8e8e93",
-                                 tags="placeholder")
+        self._placeholder_id = self.canvas.create_text(0, 0, text="请打开一张图片开始编辑",
+                                                         font=("SF Pro Display", 16), fill="#8e8e93",
+                                                         tags="placeholder")
 
     def setup_statusbar(self):
         self.statusbar = tk.Frame(self.root, bg="#e5e5ea", height=30)
@@ -201,6 +205,90 @@ class PhotoEditor:
                                     font=("SF Pro Display", 11),
                                     bg="#e5e5ea", fg=self.text_color)
         self.info_label.pack(side=tk.RIGHT, padx=10)
+
+    def _invalidate_effects(self):
+        self._effects_dirty = True
+        self._processed_cache = None
+        self._photo_cache = None
+
+    def _get_processed_image(self):
+        if self._processed_cache is None or self._effects_dirty:
+            img = self.original_image.copy()
+
+            if self.is_grayscale:
+                img = img.convert("L").convert("RGBA")
+
+            if self.is_flipped_horizontal:
+                img = img.transpose(Image.FLIP_LEFT_RIGHT)
+
+            if self.is_flipped_vertical:
+                img = img.transpose(Image.FLIP_TOP_BOTTOM)
+
+            if self.rotation_angle != 0:
+                img = img.rotate(-self.rotation_angle, expand=True)
+
+            for text_overlay in self.text_overlays:
+                draw = ImageDraw.Draw(img)
+                try:
+                    font = ImageFont.truetype(
+                        text_overlay.get("font", "/System/Library/Fonts/STHeiti Light.ttc"),
+                        text_overlay.get("size", 36))
+                except:
+                    font = ImageFont.load_default()
+
+                x, y = text_overlay["position"]
+                color = text_overlay.get("color", (0, 0, 0, 255))
+
+                text_width = draw.textlength(text_overlay["text"], font=font)
+                ascent, descent = font.getmetrics()
+                text_height = ascent + descent
+
+                if text_overlay.get("bg_color"):
+                    bg_color = text_overlay["bg_color"]
+                    padding = 10
+                    draw.rectangle(
+                        [x - padding, y - padding, x + text_width + padding, y + text_height + padding],
+                        fill=bg_color
+                    )
+
+                draw.text((x, y), text_overlay["text"], font=font, fill=color)
+
+            self._processed_cache = img
+            self._effects_dirty = False
+
+        return self._processed_cache
+
+    def _get_display_image(self, processed_img):
+        if self.zoom_factor == 1.0:
+            return processed_img
+
+        img_width, img_height = processed_img.size
+        new_width = int(img_width * self.zoom_factor)
+        new_height = int(img_height * self.zoom_factor)
+
+        if new_width < 1 or new_height < 1:
+            return processed_img
+
+        resample_method = Image.Resampling.LANCZOS if self.zoom_factor < 1 else Image.Resampling.BILINEAR
+        return processed_img.resize((new_width, new_height), resample_method)
+
+    def _get_image_bounds(self):
+        processed = self._get_processed_image()
+        img_width, img_height = processed.size
+        display_width = int(img_width * self.zoom_factor)
+        display_height = int(img_height * self.zoom_factor)
+
+        canvas_width = self.canvas.winfo_width()
+        canvas_height = self.canvas.winfo_height()
+        center_x = canvas_width // 2
+        center_y = canvas_height // 2
+
+        left = center_x - display_width // 2
+        top = center_y - display_height // 2
+        right = center_x + display_width // 2
+        bottom = center_y + display_height // 2
+
+        return left, top, right, bottom, center_x, center_y
 
     def open_image(self):
         filetypes = [
@@ -229,7 +317,7 @@ class PhotoEditor:
                 messagebox.showerror("错误", f"无法打开图片: {str(e)}")
 
     def reset_all_effects(self):
-        self.current_image = self.original_image.copy()
+        self._invalidate_effects()
         self.zoom_factor = 1.0
         self.rotation_angle = 0
         self.is_flipped_horizontal = False
@@ -237,123 +325,53 @@ class PhotoEditor:
         self.is_grayscale = False
         self.text_overlays = []
         self.crop_mode = False
-
-    def apply_all_effects(self):
-        img = self.original_image.copy()
-
-        if self.is_grayscale:
-            img = img.convert("L").convert("RGBA")
-
-        if self.is_flipped_horizontal:
-            img = img.transpose(Image.FLIP_LEFT_RIGHT)
-
-        if self.is_flipped_vertical:
-            img = img.transpose(Image.FLIP_TOP_BOTTOM)
-
-        if self.rotation_angle != 0:
-            img = img.rotate(-self.rotation_angle, expand=True)
-
-        for text_overlay in self.text_overlays:
-            draw = ImageDraw.Draw(img)
-            try:
-                font = ImageFont.truetype(text_overlay.get("font", "/System/Library/Fonts/STHeiti Light.ttc"),
-                                           text_overlay.get("size", 36))
-            except:
-                font = ImageFont.load_default()
-
-            x, y = text_overlay["position"]
-            color = text_overlay.get("color", (0, 0, 0, 255))
-
-            text_width = draw.textlength(text_overlay["text"], font=font)
-            ascent, descent = font.getmetrics()
-            text_height = ascent + descent
-
-            if text_overlay.get("bg_color"):
-                bg_color = text_overlay["bg_color"]
-                padding = 10
-                draw.rectangle(
-                    [x - padding, y - padding, x + text_width + padding, y + text_height + padding],
-                    fill=bg_color
-                )
-
-            draw.text((x, y), text_overlay["text"], font=font, fill=color)
-
-        self.current_image = img
+        self.crop_rect = None
+        self._crop_rect_id = None
 
     def update_display(self):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
-        self.apply_all_effects()
+        processed = self._get_processed_image()
+        display_img = self._get_display_image(processed)
 
-        display_img = self.get_display_image()
-        if display_img:
-            self.photo = ImageTk.PhotoImage(display_img)
+        self._photo_cache = ImageTk.PhotoImage(display_img)
 
-            self.canvas.delete("all")
+        self.canvas.delete("placeholder")
 
-            canvas_width = self.canvas.winfo_width()
-            canvas_height = self.canvas.winfo_height()
-            x = canvas_width // 2
-            y = canvas_height // 2
+        left, top, right, bottom, center_x, center_y = self._get_image_bounds()
 
-            self.canvas.create_image(x, y, image=self.photo, anchor=tk.CENTER, tags="image")
+        if self._image_canvas_id:
+            self.canvas.itemconfig(self._image_canvas_id, image=self._photo_cache)
+            self.canvas.coords(self._image_canvas_id, center_x, center_y)
+        else:
+            self._image_canvas_id = self.canvas.create_image(
+                center_x, center_y, image=self._photo_cache, anchor=tk.CENTER, tags="image"
+            )
 
-            if self.crop_mode:
-                self.draw_crop_overlay(x, y)
+        self._update_crop_rect_visual()
 
-    def get_display_image(self):
-        if self.current_image is None:
-            return None
+    def _update_crop_rect_visual(self):
+        if not self.crop_mode or not self.crop_rect:
+            if self._crop_rect_id:
+                self.canvas.delete(self._crop_rect_id)
+                self._crop_rect_id = None
+            return
 
-        img_width, img_height = self.current_image.size
-        new_width = int(img_width * self.zoom_factor)
-        new_height = int(img_height * self.zoom_factor)
+        cx1, cy1, cx2, cy2 = self.crop_rect
+        cx1, cx2 = min(cx1, cx2), max(cx1, cx2)
+        cy1, cy2 = min(cy1, cy2), max(cy1, cy2)
 
-        if new_width < 1 or new_height < 1:
-            return self.current_image
-
-        resample_method = Image.Resampling.LANCZOS if self.zoom_factor < 1 else Image.Resampling.BILINEAR
-        return self.current_image.resize((new_width, new_height), resample_method)
-
-    def draw_crop_overlay(self, center_x, center_y):
-        img_width, img_height = self.current_image.size
-        display_width = int(img_width * self.zoom_factor)
-        display_height = int(img_height * self.zoom_factor)
-
-        left = center_x - display_width // 2
-        top = center_y - display_height // 2
-        right = center_x + display_width // 2
-        bottom = center_y + display_height // 2
-
-        overlay_color = "black"
-        overlay_alpha = 0.5
-
-        self.canvas.create_rectangle(0, 0, self.canvas.winfo_width(), top,
-                                      fill=overlay_color, stipple="gray50", tags="crop_overlay")
-        self.canvas.create_rectangle(0, bottom, self.canvas.winfo_width(), self.canvas.winfo_height(),
-                                      fill=overlay_color, stipple="gray50", tags="crop_overlay")
-        self.canvas.create_rectangle(0, top, left, bottom,
-                                      fill=overlay_color, stipple="gray50", tags="crop_overlay")
-        self.canvas.create_rectangle(right, top, self.canvas.winfo_width(), bottom,
-                                      fill=overlay_color, stipple="gray50", tags="crop_overlay")
-
-        if self.crop_rect:
-            cx1, cy1, cx2, cy2 = self.crop_rect
-            self.canvas.create_rectangle(cx1, cy1, cx2, cy2,
-                                          outline=self.accent_color, width=2, tags="crop_rect")
-
-            self.canvas.create_line(cx1, (cy1 + cy2) // 3, cx2, (cy1 + cy2) // 3,
-                                    fill=self.accent_color, tags="crop_grid")
-            self.canvas.create_line(cx1, 2 * (cy1 + cy2) // 3, cx2, 2 * (cy1 + cy2) // 3,
-                                    fill=self.accent_color, tags="crop_grid")
-            self.canvas.create_line((cx1 + cx2) // 3, cy1, (cx1 + cx2) // 3, cy2,
-                                    fill=self.accent_color, tags="crop_grid")
-            self.canvas.create_line(2 * (cx1 + cx2) // 3, cy1, 2 * (cx1 + cx2) // 3, cy2,
-                                    fill=self.accent_color, tags="crop_grid")
+        if self._crop_rect_id:
+            self.canvas.coords(self._crop_rect_id, cx1, cy1, cx2, cy2)
+        else:
+            self._crop_rect_id = self.canvas.create_rectangle(
+                cx1, cy1, cx2, cy2,
+                outline=self.accent_color, width=2, tags="crop_rect"
+            )
 
     def zoom(self, factor):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         new_zoom = self.zoom_factor * factor
@@ -368,7 +386,7 @@ class PhotoEditor:
         self.update_zoom_label()
 
     def fit_to_window(self):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         canvas_width = self.canvas.winfo_width() - 40
@@ -377,7 +395,8 @@ class PhotoEditor:
         if canvas_width <= 0 or canvas_height <= 0:
             return
 
-        img_width, img_height = self.current_image.size
+        processed = self._get_processed_image()
+        img_width, img_height = processed.size
 
         scale_x = canvas_width / img_width
         scale_y = canvas_height / img_height
@@ -387,44 +406,49 @@ class PhotoEditor:
         self.update_zoom_label()
 
     def rotate(self, angle):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         self.rotation_angle = (self.rotation_angle + angle) % 360
+        self._invalidate_effects()
         self.update_display()
         self.update_status(f"已旋转 {angle}°")
 
     def flip_horizontal(self):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         self.is_flipped_horizontal = not self.is_flipped_horizontal
+        self._invalidate_effects()
         self.update_display()
         self.update_status("已水平翻转")
 
     def flip_vertical(self):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         self.is_flipped_vertical = not self.is_flipped_vertical
+        self._invalidate_effects()
         self.update_display()
         self.update_status("已垂直翻转")
 
     def toggle_grayscale(self):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         self.is_grayscale = not self.is_grayscale
+        self._invalidate_effects()
         self.update_display()
         self.update_status("黑白滤镜: " + ("已开启" if self.is_grayscale else "已关闭"))
 
     def enter_crop_mode(self):
-        if self.current_image is None:
+        if self.original_image is None:
             messagebox.showwarning("警告", "请先打开一张图片")
             return
 
         self.crop_mode = True
         self.crop_rect = None
+        self._crop_rect_id = None
         self.update_display()
         self.update_status("裁剪模式：在图片上拖动选择裁剪区域")
 
@@ -439,19 +463,11 @@ class PhotoEditor:
             return None
 
     def on_canvas_click(self, event):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         canvas_x, canvas_y = event.x, event.y
-        img_canvas_x, img_canvas_y = self.get_image_center()
-
-        display_width = int(self.current_image.width * self.zoom_factor)
-        display_height = int(self.current_image.height * self.zoom_factor)
-
-        img_left = img_canvas_x - display_width // 2
-        img_right = img_canvas_x + display_width // 2
-        img_top = img_canvas_y - display_height // 2
-        img_bottom = img_canvas_y + display_height // 2
+        img_left, img_top, img_right, img_bottom, _, _ = self._get_image_bounds()
 
         clicked_text = None
         for i, text_overlay in enumerate(self.text_overlays):
@@ -463,12 +479,14 @@ class PhotoEditor:
             actual_ty = img_top + ty_display
 
             try:
-                font = ImageFont.truetype(text_overlay.get("font", "/System/Library/Fonts/STHeiti Light.ttc"),
-                                           int(text_overlay.get("size", 36) * self.zoom_factor))
+                font = ImageFont.truetype(
+                    text_overlay.get("font", "/System/Library/Fonts/STHeiti Light.ttc"),
+                    int(text_overlay.get("size", 36) * self.zoom_factor))
             except:
                 font = ImageFont.load_default()
 
-            draw = ImageDraw.Draw(self.current_image)
+            processed = self._get_processed_image()
+            draw = ImageDraw.Draw(processed)
             text_width = draw.textlength(text_overlay["text"], font=font)
             ascent, descent = font.getmetrics()
             text_height = ascent + descent
@@ -487,22 +505,12 @@ class PhotoEditor:
         if self.crop_mode:
             if img_left <= canvas_x <= img_right and img_top <= canvas_y <= img_bottom:
                 self.crop_start = (canvas_x, canvas_y)
-                ratio = self.get_crop_ratio()
-                if ratio:
-                    initial_width = 100
-                    initial_height = int(initial_width / ratio)
-                    self.crop_rect = (canvas_x, canvas_y, canvas_x + initial_width, canvas_y + initial_height)
-                else:
-                    self.crop_rect = (canvas_x, canvas_y, canvas_x, canvas_y)
+                self.crop_rect = (canvas_x, canvas_y, canvas_x, canvas_y)
+                self._update_crop_rect_visual()
 
     def on_canvas_drag(self, event):
         if self.dragging_text is not None:
-            img_canvas_x, img_canvas_y = self.get_image_center()
-            display_width = int(self.current_image.width * self.zoom_factor)
-            display_height = int(self.current_image.height * self.zoom_factor)
-
-            img_left = img_canvas_x - display_width // 2
-            img_top = img_canvas_y - display_height // 2
+            img_left, img_top, _, _, _, _ = self._get_image_bounds()
 
             new_x_display = event.x - self.drag_offset_x - img_left
             new_y_display = event.y - self.drag_offset_y - img_top
@@ -510,52 +518,60 @@ class PhotoEditor:
             new_x_original = int(new_x_display / self.zoom_factor)
             new_y_original = int(new_y_display / self.zoom_factor)
 
-            new_x_original = max(0, min(new_x_original, self.current_image.width))
-            new_y_original = max(0, min(new_y_original, self.current_image.height))
+            processed = self._get_processed_image()
+            new_x_original = max(0, min(new_x_original, processed.width))
+            new_y_original = max(0, min(new_y_original, processed.height))
 
             self.text_overlays[self.dragging_text]["position"] = (new_x_original, new_y_original)
+            self._invalidate_effects()
             self.update_display()
             return
 
         if self.crop_mode and self.crop_start:
             end_x, end_y = event.x, event.y
+            start_x, start_y = self.crop_start
             ratio = self.get_crop_ratio()
 
+            img_left, img_top, img_right, img_bottom, _, _ = self._get_image_bounds()
+
+            end_x = max(img_left, min(end_x, img_right))
+            end_y = max(img_top, min(end_y, img_bottom))
+
             if ratio:
-                start_x, start_y = self.crop_start
-                width = abs(end_x - start_x)
-                height = int(width / ratio)
+                dx = end_x - start_x
+                target_width = abs(dx)
+                target_height = int(target_width / ratio)
 
-                if end_y < start_y:
-                    height = -height
+                direction_x = 1 if dx >= 0 else -1
+                final_x2 = start_x + direction_x * target_width
 
-                self.crop_rect = (
-                    start_x,
-                    start_y,
-                    start_x + width,
-                    start_y + height
-                )
+                final_y2 = start_y + target_height
+
+                min_y = start_y + target_height
+                max_y = start_y + target_height
+
+                if final_y2 > img_bottom:
+                    max_possible_height = img_bottom - start_y
+                    if max_possible_height > 0:
+                        target_width = int(max_possible_height * ratio)
+                        final_x2 = start_x + direction_x * target_width
+                        final_y2 = img_bottom
+                    else:
+                        final_y2 = img_bottom
+
+                self.crop_rect = (start_x, start_y, final_x2, final_y2)
             else:
-                self.crop_rect = (
-                    self.crop_start[0],
-                    self.crop_start[1],
-                    end_x,
-                    end_y
-                )
-            self.update_display()
+                self.crop_rect = (start_x, start_y, end_x, end_y)
+
+            self._update_crop_rect_visual()
 
     def on_canvas_release(self, event):
         self.dragging_text = None
         self.drag_offset_x = 0
         self.drag_offset_y = 0
 
-    def get_image_center(self):
-        canvas_width = self.canvas.winfo_width()
-        canvas_height = self.canvas.winfo_height()
-        return canvas_width // 2, canvas_height // 2
-
     def apply_crop(self):
-        if not self.crop_mode or not self.crop_rect or self.current_image is None:
+        if not self.crop_mode or not self.crop_rect or self.original_image is None:
             return
 
         cx1, cy1, cx2, cy2 = self.crop_rect
@@ -565,29 +581,24 @@ class PhotoEditor:
         cx1, cx2 = min(cx1, cx2), max(cx1, cx2)
         cy1, cy2 = min(cy1, cy2), max(cy1, cy2)
 
-        img_canvas_x, img_canvas_y = self.get_image_center()
-        display_width = int(self.current_image.width * self.zoom_factor)
-        display_height = int(self.current_image.height * self.zoom_factor)
-
-        img_left = img_canvas_x - display_width // 2
-        img_top = img_canvas_y - display_height // 2
+        img_left, img_top, _, _, _, _ = self._get_image_bounds()
 
         x1_relative = (cx1 - img_left) / self.zoom_factor
         y1_relative = (cy1 - img_top) / self.zoom_factor
         x2_relative = (cx2 - img_left) / self.zoom_factor
         y2_relative = (cy2 - img_top) / self.zoom_factor
 
+        processed = self._get_processed_image()
         x1 = int(max(0, x1_relative))
         y1 = int(max(0, y1_relative))
-        x2 = int(min(self.original_image.width, x2_relative))
-        y2 = int(min(self.original_image.height, y2_relative))
+        x2 = int(min(processed.width, x2_relative))
+        y2 = int(min(processed.height, y2_relative))
 
         if x2 - x1 < 1 or y2 - y1 < 1:
             messagebox.showwarning("警告", "裁剪区域太小")
             return
 
-        self.apply_all_effects()
-        cropped = self.current_image.crop((x1, y1, x2, y2))
+        cropped = processed.crop((x1, y1, x2, y2))
 
         self.original_image = cropped.copy()
         self.reset_all_effects()
@@ -598,11 +609,14 @@ class PhotoEditor:
         self.crop_mode = False
         self.crop_start = None
         self.crop_rect = None
+        if self._crop_rect_id:
+            self.canvas.delete(self._crop_rect_id)
+            self._crop_rect_id = None
         self.update_display()
         self.update_status("已取消裁剪")
 
     def add_text_overlay(self):
-        if self.current_image is None:
+        if self.original_image is None:
             messagebox.showwarning("警告", "请先打开一张图片")
             return
 
@@ -614,7 +628,8 @@ class PhotoEditor:
         text_color = (0, 0, 0, 255)
         bg_color = None
 
-        position = (self.original_image.width // 2 - 50, self.original_image.height // 2 - 20)
+        processed = self._get_processed_image()
+        position = (processed.width // 2 - 50, processed.height // 2 - 20)
 
         self.text_overlays.append({
             "text": text,
@@ -625,6 +640,7 @@ class PhotoEditor:
             "font": "/System/Library/Fonts/STHeiti Light.ttc"
         })
 
+        self._invalidate_effects()
         self.update_display()
         self.update_status(f"已添加文字: {text}")
         self.show_text_tools(len(self.text_overlays) - 1)
@@ -665,6 +681,7 @@ class PhotoEditor:
             if color[0]:
                 text_overlay["color"] = (int(color[0][0]), int(color[0][1]), int(color[0][2]), 255)
                 color_preview.config(bg=color[1])
+                self._invalidate_effects()
                 self.update_display()
 
         tk.Button(color_frame, text="选择颜色", command=choose_color,
@@ -672,6 +689,7 @@ class PhotoEditor:
 
         def apply_changes():
             text_overlay["size"] = size_var.get()
+            self._invalidate_effects()
             self.update_display()
             tools_window.destroy()
 
@@ -687,26 +705,32 @@ class PhotoEditor:
     def delete_text(self, index, window):
         if 0 <= index < len(self.text_overlays):
             del self.text_overlays[index]
+            self._invalidate_effects()
             self.update_display()
             self.update_status("已删除文字")
         window.destroy()
 
     def save_image(self):
-        if self.current_image is None or self.image_path is None:
+        if self.original_image is None or self.image_path is None:
             messagebox.showwarning("警告", "没有可保存的图片")
             return
 
         try:
-            self.apply_all_effects()
-            save_image = self.current_image.convert("RGB") if self.current_image.mode == "RGBA" else self.current_image
-            save_image.save(self.image_path, quality=95, exif=b"")
+            processed = self._get_processed_image()
+            if processed.mode == "RGBA":
+                background = Image.new("RGB", processed.size, (255, 255, 255))
+                background.paste(processed, mask=processed.split()[3])
+                processed = background
+            else:
+                processed = processed.convert("RGB")
+            processed.save(self.image_path, quality=95, exif=b"")
             self.update_status(f"已保存: {os.path.basename(self.image_path)}")
             messagebox.showinfo("成功", "图片已保存")
         except Exception as e:
             messagebox.showerror("错误", f"保存失败: {str(e)}")
 
     def save_as_image(self):
-        if self.current_image is None:
+        if self.original_image is None:
             messagebox.showwarning("警告", "没有可保存的图片")
             return
 
@@ -724,20 +748,19 @@ class PhotoEditor:
 
         if filepath:
             try:
-                self.apply_all_effects()
-                save_image = self.current_image
+                processed = self._get_processed_image()
 
                 ext = os.path.splitext(filepath)[1].lower()
                 if ext in [".jpg", ".jpeg"]:
-                    if save_image.mode == "RGBA":
-                        background = Image.new("RGB", save_image.size, (255, 255, 255))
-                        background.paste(save_image, mask=save_image.split()[3])
-                        save_image = background
+                    if processed.mode == "RGBA":
+                        background = Image.new("RGB", processed.size, (255, 255, 255))
+                        background.paste(processed, mask=processed.split()[3])
+                        processed = background
                     else:
-                        save_image = save_image.convert("RGB")
-                    save_image.save(filepath, quality=95, exif=b"")
+                        processed = processed.convert("RGB")
+                    processed.save(filepath, quality=95, exif=b"")
                 else:
-                    save_image.save(filepath)
+                    processed.save(filepath)
 
                 self.image_path = filepath
                 self.update_status(f"已另存为: {os.path.basename(filepath)}")
@@ -756,11 +779,11 @@ class PhotoEditor:
                 messagebox.showerror("错误", f"撤销失败: {str(e)}")
 
     def on_resize(self, event):
-        if self.current_image is not None:
+        if self.original_image is not None:
             self.update_display()
 
     def on_mousewheel(self, event):
-        if self.current_image is None:
+        if self.original_image is None:
             return
 
         factor = 1.1 if event.delta > 0 else 0.9
@@ -778,7 +801,7 @@ class PhotoEditor:
             self.info_label.config(text=f"{width} x {height} 像素")
 
     def show_about(self):
-        messagebox.showinfo("关于", "图片编辑器 v1.0\n\n"
+        messagebox.showinfo("关于", "图片编辑器 v1.1\n\n"
                                      "支持格式: JPG, PNG, GIF, BMP, TIFF, HEIC\n\n"
                                      "功能:\n"
                                      "- 打开、预览和缩放图片\n"
