@@ -3,12 +3,13 @@
 
 import tkinter as tk
 from tkinter import ttk, messagebox
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import os
 from dataclasses import dataclass, asdict
 from typing import List, Optional
 from enum import Enum
+from calendar import monthrange
 
 
 class Priority(Enum):
@@ -90,6 +91,22 @@ class DataManager:
                 return memo
         return None
 
+    def toggle_completion(self, memo_id: int) -> Optional[Memo]:
+        for memo in self.memos:
+            if memo.id == memo_id:
+                memo.is_completed = not memo.is_completed
+                self.save_data()
+                return memo
+        return None
+
+    def update_priority(self, memo_id: int, priority: str) -> Optional[Memo]:
+        for memo in self.memos:
+            if memo.id == memo_id:
+                memo.priority = priority
+                self.save_data()
+                return memo
+        return None
+
     def get_memo(self, memo_id: int) -> Optional[Memo]:
         for memo in self.memos:
             if memo.id == memo_id:
@@ -99,17 +116,216 @@ class DataManager:
     def get_all_memos(self) -> List[Memo]:
         return self.memos
 
-    def get_memos_by_priority(self) -> List[Memo]:
+    def get_memos_by_priority(self, ascending: bool = True) -> List[Memo]:
         priority_order = {'P0': 0, 'P1': 1, 'P2': 2}
-        return sorted(self.memos, key=lambda x: priority_order.get(x.priority, 3))
+        return sorted(self.memos, key=lambda x: priority_order.get(x.priority, 3), reverse=not ascending)
 
-    def get_memos_by_completion(self) -> tuple[List[Memo], List[Memo]]:
+    def get_memos_by_completion(self, ascending: bool = True) -> tuple[List[Memo], List[Memo]]:
         completed = [m for m in self.memos if m.is_completed]
         uncompleted = [m for m in self.memos if not m.is_completed]
         priority_order = {'P0': 0, 'P1': 1, 'P2': 2}
-        completed = sorted(completed, key=lambda x: priority_order.get(x.priority, 3))
-        uncompleted = sorted(uncompleted, key=lambda x: priority_order.get(x.priority, 3))
+        completed = sorted(completed, key=lambda x: priority_order.get(x.priority, 3), reverse=not ascending)
+        uncompleted = sorted(uncompleted, key=lambda x: priority_order.get(x.priority, 3), reverse=not ascending)
         return uncompleted, completed
+
+
+class DateTimePicker(tk.Toplevel):
+    def __init__(self, parent, callback=None, initial_datetime=None):
+        super().__init__(parent)
+        self.callback = callback
+        self.title("选择日期时间")
+        self.geometry("350x350")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
+        
+        if initial_datetime:
+            try:
+                self.current_dt = datetime.strptime(initial_datetime, "%Y-%m-%d %H:%M")
+            except:
+                self.current_dt = datetime.now()
+        else:
+            self.current_dt = datetime.now()
+        
+        self.selected_year = self.current_dt.year
+        self.selected_month = self.current_dt.month
+        self.selected_day = self.current_dt.day
+        self.selected_hour = self.current_dt.hour
+        self.selected_minute = self.current_dt.minute
+        
+        self.setup_ui()
+        self.center_window(parent)
+        
+    def center_window(self, parent):
+        parent_x = parent.winfo_rootx()
+        parent_y = parent.winfo_rooty()
+        parent_width = parent.winfo_width()
+        parent_height = parent.winfo_height()
+        
+        x = parent_x + (parent_width - 350) // 2
+        y = parent_y + (parent_height - 350) // 2
+        
+        self.geometry(f"+{x}+{y}")
+        
+    def setup_ui(self):
+        main_frame = ttk.Frame(self, padding="10")
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
+        date_frame = ttk.LabelFrame(main_frame, text="日期", padding="10")
+        date_frame.pack(fill=tk.X, pady=(0, 10))
+        
+        nav_frame = ttk.Frame(date_frame)
+        nav_frame.pack(fill=tk.X, pady=(0, 5))
+        
+        ttk.Button(nav_frame, text="<<", command=self.prev_year).pack(side=tk.LEFT, padx=2)
+        ttk.Button(nav_frame, text="<", command=self.prev_month).pack(side=tk.LEFT, padx=2)
+        
+        self.month_year_label = ttk.Label(nav_frame, text="", font=('Arial', 11, 'bold'))
+        self.month_year_label.pack(side=tk.LEFT, expand=True)
+        
+        ttk.Button(nav_frame, text=">", command=self.next_month).pack(side=tk.LEFT, padx=2)
+        ttk.Button(nav_frame, text=">>", command=self.next_year).pack(side=tk.LEFT, padx=2)
+        
+        days_frame = ttk.Frame(date_frame)
+        days_frame.pack(fill=tk.X)
+        
+        weekdays = ['日', '一', '二', '三', '四', '五', '六']
+        for i, day in enumerate(weekdays):
+            ttk.Label(days_frame, text=day, font=('Arial', 9, 'bold'), width=4, anchor=tk.CENTER).grid(row=0, column=i, padx=1, pady=2)
+        
+        self.days_buttons = []
+        for row in range(1, 7):
+            for col in range(7):
+                btn = ttk.Button(days_frame, text="", width=4, command=lambda r=row, c=col: self.select_day(r, c))
+                btn.grid(row=row, column=col, padx=1, pady=1)
+                self.days_buttons.append((row, col, btn))
+        
+        time_frame = ttk.LabelFrame(main_frame, text="时间", padding="10")
+        time_frame.pack(fill=tk.X, pady=(0, 10))
+        
+        time_inner = ttk.Frame(time_frame)
+        time_inner.pack()
+        
+        ttk.Label(time_inner, text="时:").pack(side=tk.LEFT)
+        self.hour_var = tk.StringVar(value=f"{self.selected_hour:02d}")
+        hour_spin = ttk.Spinbox(time_inner, from_=0, to=23, textvariable=self.hour_var, width=5, format="%02.0f")
+        hour_spin.pack(side=tk.LEFT, padx=2)
+        
+        ttk.Label(time_inner, text="分:").pack(side=tk.LEFT, padx=(10, 0))
+        self.minute_var = tk.StringVar(value=f"{self.selected_minute:02d}")
+        minute_spin = ttk.Spinbox(time_inner, from_=0, to=59, textvariable=self.minute_var, width=5, format="%02.0f")
+        minute_spin.pack(side=tk.LEFT, padx=2)
+        
+        button_frame = ttk.Frame(main_frame)
+        button_frame.pack(fill=tk.X, pady=10)
+        
+        ttk.Button(button_frame, text="今天", command=self.select_today).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="明天", command=self.select_tomorrow).pack(side=tk.LEFT, padx=5)
+        ttk.Button(button_frame, text="确定", command=self.confirm).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(button_frame, text="取消", command=self.destroy).pack(side=tk.RIGHT, padx=5)
+        
+        self.update_calendar()
+        
+    def update_calendar(self):
+        self.month_year_label.config(text=f"{self.selected_year}年{self.selected_month}月")
+        
+        first_day_weekday, num_days = monthrange(self.selected_year, self.selected_month)
+        
+        for row, col, btn in self.days_buttons:
+            btn.config(text="", state=tk.DISABLED)
+        
+        day = 1
+        start_index = first_day_weekday
+        
+        for i in range(start_index, start_index + num_days):
+            row = (i // 7) + 1
+            col = i % 7
+            for r, c, btn in self.days_buttons:
+                if r == row and c == col:
+                    btn.config(text=str(day), state=tk.NORMAL)
+                    if (day == self.selected_day and 
+                        self.selected_month == self.current_dt.month and 
+                        self.selected_year == self.current_dt.year):
+                        btn.config(style='Selected.TButton')
+                    day += 1
+                    break
+                    
+    def select_day(self, row, col):
+        for r, c, btn in self.days_buttons:
+            if r == row and c == col:
+                day_text = btn.cget('text')
+                if day_text and day_text != "":
+                    self.selected_day = int(day_text)
+                    self.selected_month = self.selected_month
+                    self.selected_year = self.selected_year
+                    self.update_calendar()
+                break
+                
+    def prev_year(self):
+        self.selected_year -= 1
+        self.update_calendar()
+        
+    def next_year(self):
+        self.selected_year += 1
+        self.update_calendar()
+        
+    def prev_month(self):
+        self.selected_month -= 1
+        if self.selected_month < 1:
+            self.selected_month = 12
+            self.selected_year -= 1
+        self.update_calendar()
+        
+    def next_month(self):
+        self.selected_month += 1
+        if self.selected_month > 12:
+            self.selected_month = 1
+            self.selected_year += 1
+        self.update_calendar()
+        
+    def select_today(self):
+        now = datetime.now()
+        self.selected_year = now.year
+        self.selected_month = now.month
+        self.selected_day = now.day
+        self.selected_hour = now.hour
+        self.selected_minute = now.minute
+        self.hour_var.set(f"{self.selected_hour:02d}")
+        self.minute_var.set(f"{self.selected_minute:02d}")
+        self.update_calendar()
+        
+    def select_tomorrow(self):
+        tomorrow = datetime.now() + timedelta(days=1)
+        self.selected_year = tomorrow.year
+        self.selected_month = tomorrow.month
+        self.selected_day = tomorrow.day
+        self.selected_hour = 9
+        self.selected_minute = 0
+        self.hour_var.set(f"{self.selected_hour:02d}")
+        self.minute_var.set(f"{self.selected_minute:02d}")
+        self.update_calendar()
+        
+    def confirm(self):
+        try:
+            hour = int(self.hour_var.get())
+            minute = int(self.minute_var.get())
+            hour = max(0, min(23, hour))
+            minute = max(0, min(59, minute))
+            
+            selected_datetime = datetime(
+                self.selected_year,
+                self.selected_month,
+                self.selected_day,
+                hour,
+                minute
+            )
+            
+            if self.callback:
+                self.callback(selected_datetime.strftime("%Y-%m-%d %H:%M"))
+            
+            self.destroy()
+        except ValueError as e:
+            messagebox.showerror("错误", f"日期时间无效: {e}")
 
 
 class MemoDetailWindow:
@@ -122,8 +338,9 @@ class MemoDetailWindow:
         
         self.window = tk.Toplevel(parent)
         self.window.title("备忘录详情")
-        self.window.geometry("500x450")
+        self.window.geometry("500x480")
         self.window.resizable(False, False)
+        self.window.transient(parent)
         
         self.setup_ui()
         
@@ -141,10 +358,17 @@ class MemoDetailWindow:
         ttk.Label(main_frame, text=self.memo.created_time, font=('Arial', 10)).grid(row=1, column=1, sticky=tk.W, pady=5)
         
         ttk.Label(main_frame, text="预计完成时间:", font=('Arial', 10)).grid(row=2, column=0, sticky=tk.W, pady=5)
+        time_frame = ttk.Frame(main_frame)
+        time_frame.grid(row=2, column=1, pady=5, sticky=tk.W)
+        
         self.expected_var = tk.StringVar(value=self.memo.expected_time)
-        self.expected_entry = ttk.Entry(main_frame, textvariable=self.expected_var, font=('Arial', 10), width=30)
-        self.expected_entry.grid(row=2, column=1, pady=5, sticky=tk.W)
+        self.expected_entry = ttk.Entry(time_frame, textvariable=self.expected_var, font=('Arial', 10), width=20)
+        self.expected_entry.pack(side=tk.LEFT)
         self.expected_entry.config(state='readonly')
+        
+        self.pick_time_btn = ttk.Button(time_frame, text="选择时间", command=self.pick_datetime)
+        self.pick_time_btn.pack(side=tk.LEFT, padx=5)
+        self.pick_time_btn.config(state=tk.DISABLED)
         
         ttk.Label(main_frame, text="优先级:", font=('Arial', 10)).grid(row=3, column=0, sticky=tk.W, pady=5)
         self.priority_var = tk.StringVar(value=self.memo.priority)
@@ -155,7 +379,7 @@ class MemoDetailWindow:
         
         ttk.Label(main_frame, text="状态:", font=('Arial', 10)).grid(row=4, column=0, sticky=tk.W, pady=5)
         self.status_var = tk.StringVar(value="已完成" if self.memo.is_completed else "未完成")
-        self.status_label = ttk.Label(main_frame, textvariable=self.status_var.get(), font=('Arial', 10))
+        self.status_label = ttk.Label(main_frame, text=self.status_var.get(), font=('Arial', 10))
         self.status_label.grid(row=4, column=1, sticky=tk.W, pady=5)
         
         ttk.Label(main_frame, text="详情:", font=('Arial', 10)).grid(row=5, column=0, sticky=tk.NW, pady=5)
@@ -187,12 +411,19 @@ class MemoDetailWindow:
         main_frame.columnconfigure(1, weight=1)
         main_frame.rowconfigure(5, weight=1)
         
+    def pick_datetime(self):
+        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        
+    def on_datetime_selected(self, datetime_str):
+        self.expected_var.set(datetime_str)
+        
     def toggle_edit(self):
         if not self.is_editing:
             self.is_editing = True
             self.edit_button.config(text="保存")
             self.title_entry.config(state=tk.NORMAL)
             self.expected_entry.config(state=tk.NORMAL)
+            self.pick_time_btn.config(state=tk.NORMAL)
             self.priority_combo.config(state='readonly')
             self.detail_text.config(state=tk.NORMAL)
         else:
@@ -223,6 +454,7 @@ class MemoDetailWindow:
         self.edit_button.config(text="编辑")
         self.title_entry.config(state='readonly')
         self.expected_entry.config(state='readonly')
+        self.pick_time_btn.config(state=tk.DISABLED)
         self.priority_combo.config(state='disabled')
         self.detail_text.config(state=tk.DISABLED)
         
@@ -259,8 +491,9 @@ class AddMemoWindow:
         
         self.window = tk.Toplevel(parent)
         self.window.title("添加备忘录")
-        self.window.geometry("450x400")
+        self.window.geometry("480x420")
         self.window.resizable(False, False)
+        self.window.transient(parent)
         
         self.setup_ui()
         
@@ -273,18 +506,23 @@ class AddMemoWindow:
         ttk.Entry(main_frame, textvariable=self.title_var, font=('Arial', 11), width=35).grid(row=0, column=1, pady=8, sticky=tk.W)
         
         ttk.Label(main_frame, text="预计完成时间:", font=('Arial', 10)).grid(row=1, column=0, sticky=tk.W, pady=8)
-        self.expected_var = tk.StringVar(value=datetime.now().strftime("%Y-%m-%d %H:%M"))
-        ttk.Entry(main_frame, textvariable=self.expected_var, font=('Arial', 10), width=25).grid(row=1, column=1, pady=8, sticky=tk.W)
-        ttk.Label(main_frame, text="(格式: YYYY-MM-DD HH:MM)", font=('Arial', 8)).grid(row=2, column=1, sticky=tk.W)
+        time_frame = ttk.Frame(main_frame)
+        time_frame.grid(row=1, column=1, pady=8, sticky=tk.W)
         
-        ttk.Label(main_frame, text="优先级:", font=('Arial', 10)).grid(row=3, column=0, sticky=tk.W, pady=8)
+        self.expected_var = tk.StringVar(value=datetime.now().strftime("%Y-%m-%d %H:%M"))
+        self.expected_entry = ttk.Entry(time_frame, textvariable=self.expected_var, font=('Arial', 10), width=20)
+        self.expected_entry.pack(side=tk.LEFT)
+        
+        ttk.Button(time_frame, text="选择时间", command=self.pick_datetime).pack(side=tk.LEFT, padx=5)
+        
+        ttk.Label(main_frame, text="优先级:", font=('Arial', 10)).grid(row=2, column=0, sticky=tk.W, pady=8)
         self.priority_var = tk.StringVar(value="P2")
         ttk.Combobox(main_frame, textvariable=self.priority_var, values=['P0', 'P1', 'P2'], 
-                        state='readonly', width=10).grid(row=3, column=1, pady=8, sticky=tk.W)
+                        state='readonly', width=10).grid(row=2, column=1, pady=8, sticky=tk.W)
         
-        ttk.Label(main_frame, text="详情:", font=('Arial', 10)).grid(row=4, column=0, sticky=tk.NW, pady=8)
+        ttk.Label(main_frame, text="详情:", font=('Arial', 10)).grid(row=3, column=0, sticky=tk.NW, pady=8)
         detail_frame = ttk.Frame(main_frame)
-        detail_frame.grid(row=4, column=1, pady=8, sticky=tk.NSEW)
+        detail_frame.grid(row=3, column=1, pady=8, sticky=tk.NSEW)
         
         self.detail_text = tk.Text(detail_frame, font=('Arial', 11), width=35, height=10, wrap=tk.WORD)
         scrollbar = ttk.Scrollbar(detail_frame, orient=tk.VERTICAL, command=self.detail_text.yview)
@@ -294,13 +532,19 @@ class AddMemoWindow:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
         button_frame = ttk.Frame(main_frame)
-        button_frame.grid(row=5, column=0, columnspan=2, pady=15)
+        button_frame.grid(row=4, column=0, columnspan=2, pady=15)
         
         ttk.Button(button_frame, text="添加", command=self.add_memo).pack(side=tk.LEFT, padx=10)
         ttk.Button(button_frame, text="取消", command=self.close_window).pack(side=tk.LEFT, padx=10)
         
         main_frame.columnconfigure(1, weight=1)
-        main_frame.rowconfigure(4, weight=1)
+        main_frame.rowconfigure(3, weight=1)
+        
+    def pick_datetime(self):
+        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        
+    def on_datetime_selected(self, datetime_str):
+        self.expected_var.set(datetime_str)
         
     def add_memo(self):
         title = self.title_var.get().strip()
@@ -331,18 +575,23 @@ class MemoApp:
     def __init__(self):
         self.root = tk.Tk()
         self.root.title("桌面备忘录")
-        self.root.geometry("700x600")
+        self.root.geometry("900x650")
         self.root.resizable(True, True)
         
         self.data_manager = DataManager()
+        self.sort_ascending = True
         
         self.setup_ui()
         self.refresh_memo_list()
         
     def setup_ui(self):
         style = ttk.Style()
-        style.configure('Treeview', rowheight=30)
+        style.configure('Treeview', rowheight=35)
         style.configure('Treeview.Heading', font=('Arial', 11, 'bold'))
+        style.configure('P0.TLabel', foreground='#FF4444', font=('Arial', 10, 'bold'))
+        style.configure('P1.TLabel', foreground='#FF9900', font=('Arial', 10, 'bold'))
+        style.configure('P2.TLabel', foreground='#33AA33', font=('Arial', 10, 'bold'))
+        style.configure('Completed.TLabel', foreground='#888888', font=('Arial', 10))
         
         main_frame = ttk.Frame(self.root, padding="10")
         main_frame.pack(fill=tk.BOTH, expand=True)
@@ -352,11 +601,17 @@ class MemoApp:
         
         ttk.Label(header_frame, text="桌面备忘录", font=('Arial', 16, 'bold')).pack(side=tk.LEFT)
         
-        self.add_button = ttk.Button(header_frame, text="添加备忘录", command=self.open_add_window)
-        self.add_button.pack(side=tk.RIGHT)
+        right_frame = ttk.Frame(header_frame)
+        right_frame.pack(side=tk.RIGHT)
         
-        self.delete_button = ttk.Button(header_frame, text="删除选中", command=self.delete_selected_memo)
-        self.delete_button.pack(side=tk.RIGHT, padx=(0, 10))
+        self.sort_button = ttk.Button(right_frame, text="优先级: 升序 ▲", command=self.toggle_sort)
+        self.sort_button.pack(side=tk.LEFT, padx=(0, 10))
+        
+        self.delete_button = ttk.Button(right_frame, text="删除选中", command=self.delete_selected_memo)
+        self.delete_button.pack(side=tk.LEFT, padx=(0, 10))
+        
+        self.add_button = ttk.Button(right_frame, text="添加备忘录", command=self.open_add_window)
+        self.add_button.pack(side=tk.LEFT)
         
         notebook = ttk.Notebook(main_frame)
         notebook.pack(fill=tk.BOTH, expand=True)
@@ -367,25 +622,26 @@ class MemoApp:
         completed_frame = ttk.Frame(notebook, padding="5")
         notebook.add(completed_frame, text="已完成")
         
-        self.uncompleted_tree = self.create_memo_tree(uncompleted_frame)
-        self.completed_tree = self.create_memo_tree(completed_frame)
+        self.uncompleted_tree = self.create_memo_tree(uncompleted_frame, is_completed=False)
+        self.completed_tree = self.create_memo_tree(completed_frame, is_completed=True)
         
-        self.uncompleted_tree.bind('<Double-1>', lambda e: self.open_detail_from_tree(self.uncompleted_tree))
-        self.completed_tree.bind('<Double-1>', lambda e: self.open_detail_from_tree(self.completed_tree))
-        
-    def create_memo_tree(self, parent):
-        columns = ('id', 'title', 'expected_time', 'priority')
+    def create_memo_tree(self, parent, is_completed=False):
+        columns = ('id', 'completed', 'title', 'expected_time', 'priority', 'action')
         tree = ttk.Treeview(parent, columns=columns, show='headings', selectmode='browse')
         
         tree.heading('id', text='ID')
+        tree.heading('completed', text='完成')
         tree.heading('title', text='标题')
         tree.heading('expected_time', text='预计完成时间')
         tree.heading('priority', text='优先级')
+        tree.heading('action', text='操作')
         
         tree.column('id', width=50, anchor=tk.CENTER)
-        tree.column('title', width=300, anchor=tk.W)
+        tree.column('completed', width=60, anchor=tk.CENTER)
+        tree.column('title', width=350, anchor=tk.W)
         tree.column('expected_time', width=150, anchor=tk.CENTER)
         tree.column('priority', width=80, anchor=tk.CENTER)
+        tree.column('action', width=100, anchor=tk.CENTER)
         
         scrollbar = ttk.Scrollbar(parent, orient=tk.VERTICAL, command=tree.yview)
         tree.configure(yscrollcommand=scrollbar.set)
@@ -393,7 +649,75 @@ class MemoApp:
         tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
+        self.checkbox_vars = {}
+        self.priority_combos = {}
+        
+        tree.bind('<Button-1>', lambda e: self.on_tree_click(e, tree, is_completed))
+        tree.bind('<Double-1>', lambda e: self.on_tree_double_click(e, tree))
+        
         return tree
+        
+    def on_tree_click(self, event, tree, is_completed):
+        region = tree.identify("region", event.x, event.y)
+        if region == "cell":
+            column = tree.identify_column(event.x)
+            row_id = tree.identify_row(event.y)
+            
+            if row_id:
+                item_values = tree.item(row_id)['values']
+                if item_values:
+                    memo_id = item_values[0]
+                    
+                    if column == '#2':
+                        self.toggle_completion(memo_id)
+                    elif column == '#5':
+                        self.show_priority_dropdown(event, tree, row_id, memo_id)
+                    elif column == '#6':
+                        self.open_detail_by_id(memo_id)
+                        
+    def on_tree_double_click(self, event, tree):
+        region = tree.identify("region", event.x, event.y)
+        if region == "cell":
+            row_id = tree.identify_row(event.y)
+            if row_id:
+                item_values = tree.item(row_id)['values']
+                if item_values:
+                    memo_id = item_values[0]
+                    self.open_detail_by_id(memo_id)
+                    
+    def show_priority_dropdown(self, event, tree, row_id, memo_id):
+        item_values = tree.item(row_id)['values']
+        if not item_values:
+            return
+            
+        current_priority = item_values[4]
+        
+        menu = tk.Menu(self.root, tearoff=0)
+        for p in ['P0', 'P1', 'P2']:
+            menu.add_command(label=p, command=lambda p=p, mid=memo_id: self.change_priority(mid, p))
+            
+        x = event.x_root
+        y = event.y_root
+        menu.post(x, y)
+        
+    def toggle_completion(self, memo_id):
+        self.data_manager.toggle_completion(memo_id)
+        self.refresh_memo_list()
+        
+    def change_priority(self, memo_id, priority):
+        self.data_manager.update_priority(memo_id, priority)
+        self.refresh_memo_list()
+        
+    def open_detail_by_id(self, memo_id):
+        memo = self.data_manager.get_memo(memo_id)
+        if memo:
+            MemoDetailWindow(self.root, self.data_manager, memo, self.refresh_memo_list)
+        
+    def toggle_sort(self):
+        self.sort_ascending = not self.sort_ascending
+        sort_text = "优先级: 升序 ▲" if self.sort_ascending else "优先级: 降序 ▼"
+        self.sort_button.config(text=sort_text)
+        self.refresh_memo_list()
         
     def refresh_memo_list(self):
         for item in self.uncompleted_tree.get_children():
@@ -401,30 +725,33 @@ class MemoApp:
         for item in self.completed_tree.get_children():
             self.completed_tree.delete(item)
             
-        uncompleted, completed = self.data_manager.get_memos_by_completion()
-        
-        priority_colors = {
-            'P0': '#FF6B6B',
-            'P1': '#FFD93D',
-            'P2': '#6BCB77'
-        }
+        uncompleted, completed = self.data_manager.get_memos_by_completion(self.sort_ascending)
         
         for memo in uncompleted:
-            color = priority_colors.get(memo.priority, '#FFFFFF')
+            checkbox_text = "☐"
+            priority_display = memo.priority
+            
             self.uncompleted_tree.insert('', tk.END, values=(
                 memo.id,
+                checkbox_text,
                 memo.title,
                 memo.expected_time,
-                memo.priority
+                priority_display,
+                "查看详情"
             ), tags=(memo.priority,))
             
         for memo in completed:
+            checkbox_text = "☑"
+            priority_display = memo.priority
+            
             self.completed_tree.insert('', tk.END, values=(
                 memo.id,
+                checkbox_text,
                 memo.title,
                 memo.expected_time,
-                memo.priority
-            ))
+                priority_display,
+                "查看详情"
+            ), tags=('completed',))
             
     def open_add_window(self):
         AddMemoWindow(self.root, self.data_manager, self.refresh_memo_list)
@@ -466,7 +793,7 @@ class MemoApp:
             return
             
         memo_id = item_values[0]
-        memo_title = item_values[1]
+        memo_title = item_values[2]
         
         confirm = messagebox.askyesno("确认删除", f"确定要删除备忘录 \"{memo_title}\" 吗？")
         if confirm:
