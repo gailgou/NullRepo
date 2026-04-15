@@ -326,7 +326,9 @@ class PhotoEditor:
         self.text_overlays = []
         self.crop_mode = False
         self.crop_rect = None
-        self._crop_rect_id = None
+        if self._crop_rect_id:
+            self.canvas.delete(self._crop_rect_id)
+            self._crop_rect_id = None
 
     def update_display(self):
         if self.original_image is None:
