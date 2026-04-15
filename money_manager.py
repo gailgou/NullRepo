@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import json
 import os
-from datetime import datetime, date
+from datetime import datetime, date, timedelta
 from collections import defaultdict
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -150,7 +150,7 @@ class DataManager:
         
         end_date = f"{next_year}-{next_month:02d}-01"
         end_dt = datetime.strptime(end_date, "%Y-%m-%d")
-        end_date = (end_dt - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+        end_date = (end_dt - timedelta(days=1)).strftime("%Y-%m-%d")
         
         records = self.get_records(start_date=start_date, end_date=end_date)
         
