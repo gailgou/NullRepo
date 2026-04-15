@@ -103,74 +103,76 @@ class PhotoEditor:
         self.root.bind("<Command-1>", lambda e: self.reset_zoom())
 
     def setup_toolbar(self):
-        toolbar_frame = tk.Frame(self.root, bg=self.bg_color, height=80)
-        toolbar_frame.pack(fill=tk.X, padx=10, pady=10)
-        toolbar_frame.pack_propagate(False)
+        toolbar_container = tk.Frame(self.root, bg=self.bg_color)
+        toolbar_container.pack(fill=tk.X, padx=10, pady=8)
 
         style = ttk.Style()
-        style.configure("Toolbar.TButton", padding=(10, 5), font=("SF Pro Display", 11))
+        style.configure("Toolbar.TButton", padding=(8, 4), font=("SF Pro Display", 10))
 
-        file_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        file_section.pack(side=tk.LEFT, padx=10)
+        row1 = tk.Frame(toolbar_container, bg=self.bg_color)
+        row1.pack(fill=tk.X, pady=(0, 4))
 
-        ttk.Button(file_section, text="打开", command=self.open_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(file_section, text="保存", command=self.save_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(file_section, text="另存为", command=self.save_as_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        file_section = tk.Frame(row1, bg=self.bg_color)
+        file_section.pack(side=tk.LEFT, padx=(0, 10))
 
-        separator1 = tk.Frame(toolbar_frame, bg="#d1d1d6", width=2)
-        separator1.pack(side=tk.LEFT, fill=tk.Y, padx=10)
+        ttk.Button(file_section, text="打开", command=self.open_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(file_section, text="保存", command=self.save_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(file_section, text="另存为", command=self.save_as_image, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
-        transform_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        transform_section.pack(side=tk.LEFT, padx=10)
+        sep1 = tk.Frame(row1, bg="#d1d1d6", width=1)
+        sep1.pack(side=tk.LEFT, fill=tk.Y, padx=8)
 
-        ttk.Button(transform_section, text="旋转90°", command=lambda: self.rotate(90), style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(transform_section, text="旋转180°", command=lambda: self.rotate(180), style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(transform_section, text="旋转270°", command=lambda: self.rotate(270), style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(transform_section, text="水平翻转", command=self.flip_horizontal, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(transform_section, text="垂直翻转", command=self.flip_vertical, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        transform_section = tk.Frame(row1, bg=self.bg_color)
+        transform_section.pack(side=tk.LEFT, padx=(0, 10))
 
-        separator2 = tk.Frame(toolbar_frame, bg="#d1d1d6", width=2)
-        separator2.pack(side=tk.LEFT, fill=tk.Y, padx=10)
+        ttk.Button(transform_section, text="旋转90°", command=lambda: self.rotate(90), style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(transform_section, text="旋转180°", command=lambda: self.rotate(180), style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(transform_section, text="旋转270°", command=lambda: self.rotate(270), style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(transform_section, text="水平翻转", command=self.flip_horizontal, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(transform_section, text="垂直翻转", command=self.flip_vertical, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
-        effect_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        effect_section.pack(side=tk.LEFT, padx=10)
+        sep2 = tk.Frame(row1, bg="#d1d1d6", width=1)
+        sep2.pack(side=tk.LEFT, fill=tk.Y, padx=8)
 
-        ttk.Button(effect_section, text="黑白滤镜", command=self.toggle_grayscale, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        effect_section = tk.Frame(row1, bg=self.bg_color)
+        effect_section.pack(side=tk.LEFT, padx=(0, 10))
 
-        separator3 = tk.Frame(toolbar_frame, bg="#d1d1d6", width=2)
-        separator3.pack(side=tk.LEFT, fill=tk.Y, padx=10)
+        ttk.Button(effect_section, text="黑白滤镜", command=self.toggle_grayscale, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
-        crop_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        crop_section.pack(side=tk.LEFT, padx=10)
+        row2 = tk.Frame(toolbar_container, bg=self.bg_color)
+        row2.pack(fill=tk.X, pady=(4, 0))
 
-        ttk.Button(crop_section, text="裁剪", command=self.enter_crop_mode, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        crop_section = tk.Frame(row2, bg=self.bg_color)
+        crop_section.pack(side=tk.LEFT, padx=(0, 10))
+
+        ttk.Button(crop_section, text="裁剪", command=self.enter_crop_mode, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
         self.crop_var = tk.StringVar(value="自由")
         crop_options = ["自由", "1:1", "4:3", "16:9", "3:2", "2:3"]
         self.crop_combo = ttk.Combobox(crop_section, textvariable=self.crop_var, values=crop_options,
-                                         state="readonly", width=8, font=("SF Pro Display", 11))
-        self.crop_combo.pack(side=tk.LEFT, padx=3)
+                                         state="readonly", width=6, font=("SF Pro Display", 10))
+        self.crop_combo.pack(side=tk.LEFT, padx=2)
 
-        ttk.Button(crop_section, text="应用裁剪", command=self.apply_crop, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(crop_section, text="取消", command=self.cancel_crop, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        ttk.Button(crop_section, text="应用裁剪", command=self.apply_crop, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(crop_section, text="取消", command=self.cancel_crop, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
-        separator4 = tk.Frame(toolbar_frame, bg="#d1d1d6", width=2)
-        separator4.pack(side=tk.LEFT, fill=tk.Y, padx=10)
+        sep3 = tk.Frame(row2, bg="#d1d1d6", width=1)
+        sep3.pack(side=tk.LEFT, fill=tk.Y, padx=8)
 
-        text_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        text_section.pack(side=tk.LEFT, padx=10)
+        text_section = tk.Frame(row2, bg=self.bg_color)
+        text_section.pack(side=tk.LEFT, padx=(0, 10))
 
-        ttk.Button(text_section, text="添加文字", command=self.add_text_overlay, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        ttk.Button(text_section, text="添加文字", command=self.add_text_overlay, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
-        separator5 = tk.Frame(toolbar_frame, bg="#d1d1d6", width=2)
-        separator5.pack(side=tk.LEFT, fill=tk.Y, padx=10)
+        sep4 = tk.Frame(row2, bg="#d1d1d6", width=1)
+        sep4.pack(side=tk.LEFT, fill=tk.Y, padx=8)
 
-        zoom_section = tk.Frame(toolbar_frame, bg=self.bg_color)
-        zoom_section.pack(side=tk.LEFT, padx=10)
+        zoom_section = tk.Frame(row2, bg=self.bg_color)
+        zoom_section.pack(side=tk.LEFT, padx=(0, 10))
 
-        ttk.Button(zoom_section, text="放大", command=lambda: self.zoom(1.2), style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(zoom_section, text="缩小", command=lambda: self.zoom(0.8), style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
-        ttk.Button(zoom_section, text="适应窗口", command=self.fit_to_window, style="Toolbar.TButton").pack(side=tk.LEFT, padx=3)
+        ttk.Button(zoom_section, text="放大", command=lambda: self.zoom(1.2), style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(zoom_section, text="缩小", command=lambda: self.zoom(0.8), style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
+        ttk.Button(zoom_section, text="适应窗口", command=self.fit_to_window, style="Toolbar.TButton").pack(side=tk.LEFT, padx=2)
 
     def setup_main_area(self):
         main_container = tk.Frame(self.root, bg=self.bg_color)
@@ -308,10 +310,22 @@ class PhotoEditor:
         if filepath:
             try:
                 self.image_path = filepath
-                self.original_image = Image.open(filepath).convert("RGBA")
+                img = Image.open(filepath).convert("RGBA")
+
+                max_dimension = 2000
+                width, height = img.size
+                if width > max_dimension or height > max_dimension:
+                    ratio = min(max_dimension / width, max_dimension / height)
+                    new_width = int(width * ratio)
+                    new_height = int(height * ratio)
+                    img = img.resize((new_width, new_height), Image.Resampling.LANCZOS)
+                    self.update_status(f"已打开并压缩: {os.path.basename(filepath)} ({width}x{height} -> {new_width}x{new_height})")
+                else:
+                    self.update_status(f"已打开: {os.path.basename(filepath)}")
+
+                self.original_image = img
                 self.reset_all_effects()
                 self.update_display()
-                self.update_status(f"已打开: {os.path.basename(filepath)}")
                 self.update_info_label()
             except Exception as e:
                 messagebox.showerror("错误", f"无法打开图片: {str(e)}")
