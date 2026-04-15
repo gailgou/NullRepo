@@ -256,7 +256,7 @@ class MoneyManagerApp:
         main_frame.pack(fill=tk.BOTH, expand=True)
         
         # 标题
-        title_label = ttk.Label(main_frame, text="记录收支", font=("Arial", 16, "bold"))
+        title_label = tk.Label(main_frame, text="记录收支", font=("Arial", 16, "bold"))
         title_label.pack(pady=(0, 20))
         
         # 表单框架
@@ -264,33 +264,33 @@ class MoneyManagerApp:
         form_frame.pack(fill=tk.X, pady=10)
         
         # 金额
-        ttk.Label(form_frame, text="金额:", font=("Arial", 12)).grid(row=0, column=0, sticky=tk.W, pady=10)
+        tk.Label(form_frame, text="金额:", font=("Arial", 12)).grid(row=0, column=0, sticky=tk.W, pady=10)
         self.amount_var = tk.StringVar()
-        amount_entry = ttk.Entry(form_frame, textvariable=self.amount_var, font=("Arial", 12), width=30)
+        amount_entry = tk.Entry(form_frame, textvariable=self.amount_var, font=("Arial", 12), width=30)
         amount_entry.grid(row=0, column=1, sticky=tk.W, pady=10, padx=10)
         
         # 类型
-        ttk.Label(form_frame, text="类型:", font=("Arial", 12)).grid(row=1, column=0, sticky=tk.W, pady=10)
+        tk.Label(form_frame, text="类型:", font=("Arial", 12)).grid(row=1, column=0, sticky=tk.W, pady=10)
         self.type_var = tk.StringVar(value="expense")
         type_frame = ttk.Frame(form_frame)
         type_frame.grid(row=1, column=1, sticky=tk.W, pady=10, padx=10)
-        ttk.Radiobutton(type_frame, text="支出", variable=self.type_var, value="expense", 
+        tk.Radiobutton(type_frame, text="支出", variable=self.type_var, value="expense", 
                        command=self.update_categories, font=("Arial", 11)).pack(side=tk.LEFT, padx=10)
-        ttk.Radiobutton(type_frame, text="收入", variable=self.type_var, value="income", 
+        tk.Radiobutton(type_frame, text="收入", variable=self.type_var, value="income", 
                        command=self.update_categories, font=("Arial", 11)).pack(side=tk.LEFT, padx=10)
         
         # 分类
-        ttk.Label(form_frame, text="分类:", font=("Arial", 12)).grid(row=2, column=0, sticky=tk.W, pady=10)
+        tk.Label(form_frame, text="分类:", font=("Arial", 12)).grid(row=2, column=0, sticky=tk.W, pady=10)
         self.category_var = tk.StringVar()
         self.category_combo = ttk.Combobox(form_frame, textvariable=self.category_var, 
-                                            font=("Arial", 12), width=28, state="readonly")
+                                            width=28, state="readonly")
         self.category_combo.grid(row=2, column=1, sticky=tk.W, pady=10, padx=10)
         self.update_categories()
         
         # 备注
-        ttk.Label(form_frame, text="备注:", font=("Arial", 12)).grid(row=3, column=0, sticky=tk.W, pady=10)
+        tk.Label(form_frame, text="备注:", font=("Arial", 12)).grid(row=3, column=0, sticky=tk.W, pady=10)
         self.note_var = tk.StringVar()
-        note_entry = ttk.Entry(form_frame, textvariable=self.note_var, font=("Arial", 12), width=30)
+        note_entry = tk.Entry(form_frame, textvariable=self.note_var, font=("Arial", 12), width=30)
         note_entry.grid(row=3, column=1, sticky=tk.W, pady=10, padx=10)
         
         # 按钮框架
@@ -298,7 +298,7 @@ class MoneyManagerApp:
         button_frame.pack(pady=20)
         
         self.add_button = ttk.Button(button_frame, text="添加记录", command=self.add_record, 
-                                      width=15, style='Accent.TButton')
+                                      width=15)
         self.add_button.pack(side=tk.LEFT, padx=10)
         
         self.update_button = ttk.Button(button_frame, text="修改记录", command=self.update_record, 
@@ -349,26 +349,26 @@ class MoneyManagerApp:
         filter_frame.pack(fill=tk.X, pady=10)
         
         # 第一行：时间范围
-        ttk.Label(filter_frame, text="开始日期:").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="开始日期:").grid(row=0, column=0, sticky=tk.W, padx=5, pady=5)
         self.query_start_var = tk.StringVar()
-        start_entry = ttk.Entry(filter_frame, textvariable=self.query_start_var, width=15)
+        start_entry = tk.Entry(filter_frame, textvariable=self.query_start_var, width=15)
         start_entry.grid(row=0, column=1, padx=5, pady=5)
-        ttk.Label(filter_frame, text="(格式: YYYY-MM-DD)").grid(row=0, column=2, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="(格式: YYYY-MM-DD)").grid(row=0, column=2, sticky=tk.W, padx=5, pady=5)
         
-        ttk.Label(filter_frame, text="结束日期:").grid(row=0, column=3, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="结束日期:").grid(row=0, column=3, sticky=tk.W, padx=5, pady=5)
         self.query_end_var = tk.StringVar()
-        end_entry = ttk.Entry(filter_frame, textvariable=self.query_end_var, width=15)
+        end_entry = tk.Entry(filter_frame, textvariable=self.query_end_var, width=15)
         end_entry.grid(row=0, column=4, padx=5, pady=5)
-        ttk.Label(filter_frame, text="(格式: YYYY-MM-DD)").grid(row=0, column=5, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="(格式: YYYY-MM-DD)").grid(row=0, column=5, sticky=tk.W, padx=5, pady=5)
         
         # 第二行：类型和分类
-        ttk.Label(filter_frame, text="类型:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="类型:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=5)
         self.query_type_var = tk.StringVar(value="全部")
         type_combo = ttk.Combobox(filter_frame, textvariable=self.query_type_var, 
                                    values=["全部", "收入", "支出"], width=10, state="readonly")
         type_combo.grid(row=1, column=1, padx=5, pady=5)
         
-        ttk.Label(filter_frame, text="分类:").grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
+        tk.Label(filter_frame, text="分类:").grid(row=1, column=3, sticky=tk.W, padx=5, pady=5)
         self.query_category_var = tk.StringVar(value="全部")
         self.query_category_combo = ttk.Combobox(filter_frame, textvariable=self.query_category_var, 
                                                    width=15, state="readonly")
@@ -390,7 +390,7 @@ class MoneyManagerApp:
         summary_frame = ttk.LabelFrame(main_frame, text="汇总信息", padding="10")
         summary_frame.pack(fill=tk.X, pady=10)
         
-        self.summary_label = ttk.Label(summary_frame, text="收入: ¥0.00 | 支出: ¥0.00 | 结余: ¥0.00", 
+        self.summary_label = tk.Label(summary_frame, text="收入: ¥0.00 | 支出: ¥0.00 | 结余: ¥0.00", 
                                         font=("Arial", 12, "bold"))
         self.summary_label.pack()
         
@@ -436,9 +436,9 @@ class MoneyManagerApp:
         stats_type_frame.pack(fill=tk.X, pady=10)
         
         self.stats_type_var = tk.StringVar(value="monthly")
-        ttk.Radiobutton(stats_type_frame, text="月度统计", variable=self.stats_type_var, 
+        tk.Radiobutton(stats_type_frame, text="月度统计", variable=self.stats_type_var, 
                        value="monthly", command=self.update_stats_controls).pack(side=tk.LEFT, padx=20)
-        ttk.Radiobutton(stats_type_frame, text="分类统计", variable=self.stats_type_var, 
+        tk.Radiobutton(stats_type_frame, text="分类统计", variable=self.stats_type_var, 
                        value="category", command=self.update_stats_controls).pack(side=tk.LEFT, padx=20)
         
         # 月度统计控制
@@ -446,7 +446,7 @@ class MoneyManagerApp:
         self.monthly_frame.pack(fill=tk.X, pady=10)
         
         # 年份选择
-        ttk.Label(self.monthly_frame, text="年份:").pack(side=tk.LEFT, padx=5)
+        tk.Label(self.monthly_frame, text="年份:").pack(side=tk.LEFT, padx=5)
         current_year = datetime.now().year
         self.stats_year_var = tk.StringVar(value=str(current_year))
         year_combo = ttk.Combobox(self.monthly_frame, textvariable=self.stats_year_var, 
@@ -455,7 +455,7 @@ class MoneyManagerApp:
         year_combo.pack(side=tk.LEFT, padx=5)
         
         # 月份选择
-        ttk.Label(self.monthly_frame, text="月份:").pack(side=tk.LEFT, padx=5)
+        tk.Label(self.monthly_frame, text="月份:").pack(side=tk.LEFT, padx=5)
         current_month = datetime.now().month
         self.stats_month_var = tk.StringVar(value=str(current_month))
         month_combo = ttk.Combobox(self.monthly_frame, textvariable=self.stats_month_var, 
@@ -468,12 +468,12 @@ class MoneyManagerApp:
         self.category_frame.pack(fill=tk.X, pady=10)
         self.category_frame.pack_forget()  # 初始隐藏
         
-        ttk.Label(self.category_frame, text="开始日期:").pack(side=tk.LEFT, padx=5)
+        tk.Label(self.category_frame, text="开始日期:").pack(side=tk.LEFT, padx=5)
         self.stats_start_var = tk.StringVar()
-        ttk.Entry(self.category_frame, textvariable=self.stats_start_var, width=15).pack(side=tk.LEFT, padx=5)
-        ttk.Label(self.category_frame, text="结束日期:").pack(side=tk.LEFT, padx=5)
+        tk.Entry(self.category_frame, textvariable=self.stats_start_var, width=15).pack(side=tk.LEFT, padx=5)
+        tk.Label(self.category_frame, text="结束日期:").pack(side=tk.LEFT, padx=5)
         self.stats_end_var = tk.StringVar()
-        ttk.Entry(self.category_frame, textvariable=self.stats_end_var, width=15).pack(side=tk.LEFT, padx=5)
+        tk.Entry(self.category_frame, textvariable=self.stats_end_var, width=15).pack(side=tk.LEFT, padx=5)
         
         # 统计按钮
         button_frame = ttk.Frame(main_frame)
@@ -1033,7 +1033,10 @@ def main():
     
     # 设置样式
     style = ttk.Style()
-    style.theme_use('clam')  # 使用clam主题，在Mac上显示更好
+    try:
+        style.theme_use('clam')  # 使用clam主题，在Mac上显示更好
+    except:
+        pass  # 如果主题不可用，使用默认主题
     
     # 创建应用
     app = MoneyManagerApp(root)
