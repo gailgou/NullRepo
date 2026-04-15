@@ -151,13 +151,16 @@ class DateTimePicker(tk.Toplevel):
         self.selected_minute = self.current_dt.minute
         
         self.title("选择日期时间")
-        self.geometry("420x480")
-        self.resizable(False, False)
+        self.geometry("500x580")
+        self.resizable(True, True)
+        self.minsize(500, 580)
         self.transient(parent)
-        self.grab_set()
         
         self.setup_ui()
         self.center_window(parent)
+        
+        self.grab_set()
+        self.wait_window()
         
     def center_window(self, parent):
         self.update_idletasks()
@@ -166,79 +169,80 @@ class DateTimePicker(tk.Toplevel):
         parent_width = parent.winfo_width()
         parent_height = parent.winfo_height()
         
-        x = parent_x + (parent_width - 420) // 2
-        y = parent_y + (parent_height - 480) // 2
+        x = parent_x + (parent_width - 500) // 2
+        y = parent_y + (parent_height - 580) // 2
         
         self.geometry(f"+{x}+{y}")
         
     def setup_ui(self):
-        main_frame = ttk.Frame(self, padding="15")
+        main_frame = ttk.Frame(self, padding="20")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
-        date_frame = ttk.LabelFrame(main_frame, text="选择日期", padding="10")
-        date_frame.pack(fill=tk.X, pady=(0, 10))
+        date_frame = ttk.LabelFrame(main_frame, text="选择日期", padding="15")
+        date_frame.pack(fill=tk.X, pady=(0, 15))
         
         nav_frame = ttk.Frame(date_frame)
-        nav_frame.pack(fill=tk.X, pady=(0, 5))
+        nav_frame.pack(fill=tk.X, pady=(0, 10))
         
-        ttk.Button(nav_frame, text="<<", command=self.prev_year).pack(side=tk.LEFT, padx=2)
-        ttk.Button(nav_frame, text="<", command=self.prev_month).pack(side=tk.LEFT, padx=2)
+        ttk.Button(nav_frame, text="<<", command=self.prev_year, width=3).pack(side=tk.LEFT, padx=5)
+        ttk.Button(nav_frame, text="<", command=self.prev_month, width=3).pack(side=tk.LEFT, padx=5)
         
-        self.month_year_label = ttk.Label(nav_frame, text="", font=('Arial', 12, 'bold'))
+        self.month_year_label = ttk.Label(nav_frame, text="", font=('Arial', 14, 'bold'))
         self.month_year_label.pack(side=tk.LEFT, expand=True)
         
-        ttk.Button(nav_frame, text=">", command=self.next_month).pack(side=tk.LEFT, padx=2)
-        ttk.Button(nav_frame, text=">>", command=self.next_year).pack(side=tk.LEFT, padx=2)
+        ttk.Button(nav_frame, text=">", command=self.next_month, width=3).pack(side=tk.LEFT, padx=5)
+        ttk.Button(nav_frame, text=">>", command=self.next_year, width=3).pack(side=tk.LEFT, padx=5)
         
         days_frame = ttk.Frame(date_frame)
         days_frame.pack(fill=tk.X)
         
         weekdays = ['日', '一', '二', '三', '四', '五', '六']
         for i, day in enumerate(weekdays):
-            ttk.Label(days_frame, text=day, font=('Arial', 10, 'bold'), width=5, anchor=tk.CENTER).grid(row=0, column=i, padx=1, pady=2)
+            ttk.Label(days_frame, text=day, font=('Arial', 11, 'bold'), width=6, anchor=tk.CENTER).grid(row=0, column=i, padx=2, pady=5)
         
         self.days_buttons = []
         for row in range(1, 7):
             for col in range(7):
-                btn = tk.Button(days_frame, text="", width=5, relief=tk.RAISED,
+                btn = tk.Button(days_frame, text="", width=6, height=1, relief=tk.RAISED,
+                                font=('Arial', 11),
                                 command=lambda r=row, c=col: self.select_day(r, c))
-                btn.grid(row=row, column=col, padx=1, pady=1)
+                btn.grid(row=row, column=col, padx=2, pady=2)
                 self.days_buttons.append((row, col, btn))
         
-        time_frame = ttk.LabelFrame(main_frame, text="选择时间", padding="10")
-        time_frame.pack(fill=tk.X, pady=(0, 10))
+        time_frame = ttk.LabelFrame(main_frame, text="选择时间", padding="15")
+        time_frame.pack(fill=tk.X, pady=(0, 15))
         
         time_inner = ttk.Frame(time_frame)
         time_inner.pack()
         
-        ttk.Label(time_inner, text="时:", font=('Arial', 11)).pack(side=tk.LEFT)
+        ttk.Label(time_inner, text="时:", font=('Arial', 12)).pack(side=tk.LEFT)
         self.hour_var = tk.StringVar(value=f"{self.selected_hour:02d}")
         hour_frame = ttk.Frame(time_inner)
-        hour_frame.pack(side=tk.LEFT, padx=5)
-        ttk.Button(hour_frame, text="▲", command=self.hour_up, width=3).pack(side=tk.TOP)
-        ttk.Entry(hour_frame, textvariable=self.hour_var, width=5, justify=tk.CENTER, font=('Arial', 12)).pack(side=tk.TOP, pady=2)
-        ttk.Button(hour_frame, text="▼", command=self.hour_down, width=3).pack(side=tk.TOP)
+        hour_frame.pack(side=tk.LEFT, padx=10)
+        ttk.Button(hour_frame, text="▲", command=self.hour_up, width=4).pack(side=tk.TOP)
+        ttk.Entry(hour_frame, textvariable=self.hour_var, width=6, justify=tk.CENTER, font=('Arial', 14)).pack(side=tk.TOP, pady=3)
+        ttk.Button(hour_frame, text="▼", command=self.hour_down, width=4).pack(side=tk.TOP)
         
-        ttk.Label(time_inner, text="分:", font=('Arial', 11)).pack(side=tk.LEFT, padx=(15, 0))
+        ttk.Label(time_inner, text="分:", font=('Arial', 12)).pack(side=tk.LEFT, padx=(20, 0))
         self.minute_var = tk.StringVar(value=f"{self.selected_minute:02d}")
         minute_frame = ttk.Frame(time_inner)
-        minute_frame.pack(side=tk.LEFT, padx=5)
-        ttk.Button(minute_frame, text="▲", command=self.minute_up, width=3).pack(side=tk.TOP)
-        ttk.Entry(minute_frame, textvariable=self.minute_var, width=5, justify=tk.CENTER, font=('Arial', 12)).pack(side=tk.TOP, pady=2)
-        ttk.Button(minute_frame, text="▼", command=self.minute_down, width=3).pack(side=tk.TOP)
+        minute_frame.pack(side=tk.LEFT, padx=10)
+        ttk.Button(minute_frame, text="▲", command=self.minute_up, width=4).pack(side=tk.TOP)
+        ttk.Entry(minute_frame, textvariable=self.minute_var, width=6, justify=tk.CENTER, font=('Arial', 14)).pack(side=tk.TOP, pady=3)
+        ttk.Button(minute_frame, text="▼", command=self.minute_down, width=4).pack(side=tk.TOP)
         
         quick_frame = ttk.Frame(main_frame)
-        quick_frame.pack(fill=tk.X, pady=(0, 10))
+        quick_frame.pack(fill=tk.X, pady=(0, 15))
         
-        ttk.Button(quick_frame, text="今天", command=self.select_today).pack(side=tk.LEFT, padx=5)
-        ttk.Button(quick_frame, text="明天", command=self.select_tomorrow).pack(side=tk.LEFT, padx=5)
-        ttk.Button(quick_frame, text="下周今天", command=self.select_next_week).pack(side=tk.LEFT, padx=5)
+        ttk.Button(quick_frame, text="今天", command=self.select_today, width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Button(quick_frame, text="明天", command=self.select_tomorrow, width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Button(quick_frame, text="下周今天", command=self.select_next_week, width=10).pack(side=tk.LEFT, padx=5)
         
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(fill=tk.X, pady=10)
         
-        ttk.Button(button_frame, text="确定", command=self.confirm, width=15).pack(side=tk.RIGHT, padx=5)
-        ttk.Button(button_frame, text="取消", command=self.cancel, width=15).pack(side=tk.RIGHT, padx=5)
+        ttk.Button(button_frame, text="确定", command=self.confirm, width=15).pack(side=tk.RIGHT, padx=10)
+        ttk.Button(button_frame, text="取消", command=self.cancel, width=15).pack(side=tk.RIGHT, padx=10)
         
         self.update_calendar()
         
