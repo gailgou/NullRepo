@@ -129,9 +129,10 @@ class DataManager:
         return uncompleted, completed
 
 
-class SimpleDateTimePicker:
+class DateTimePicker(tk.Toplevel):
     def __init__(self, parent, callback=None, initial_datetime=None):
-        self.parent = parent
+        super().__init__(parent)
+        
         self.callback = callback
         self.result = None
         
@@ -149,31 +150,29 @@ class SimpleDateTimePicker:
         self.selected_hour = self.current_dt.hour
         self.selected_minute = self.current_dt.minute
         
-        self.window = tk.Toplevel(parent)
-        self.window.title("选择日期时间")
-        self.window.geometry("400x450")
-        self.window.resizable(False, False)
-        self.window.transient(parent)
+        self.title("选择日期时间")
+        self.geometry("420x480")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
         
         self.setup_ui()
-        self.center_window()
+        self.center_window(parent)
         
-        self.window.wait_window()
+    def center_window(self, parent):
+        self.update_idletasks()
+        parent_x = parent.winfo_rootx()
+        parent_y = parent.winfo_rooty()
+        parent_width = parent.winfo_width()
+        parent_height = parent.winfo_height()
         
-    def center_window(self):
-        self.window.update_idletasks()
-        parent_x = self.parent.winfo_rootx()
-        parent_y = self.parent.winfo_rooty()
-        parent_width = self.parent.winfo_width()
-        parent_height = self.parent.winfo_height()
+        x = parent_x + (parent_width - 420) // 2
+        y = parent_y + (parent_height - 480) // 2
         
-        x = parent_x + (parent_width - 400) // 2
-        y = parent_y + (parent_height - 450) // 2
-        
-        self.window.geometry(f"+{x}+{y}")
+        self.geometry(f"+{x}+{y}")
         
     def setup_ui(self):
-        main_frame = ttk.Frame(self.window, padding="15")
+        main_frame = ttk.Frame(self, padding="15")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
         date_frame = ttk.LabelFrame(main_frame, text="选择日期", padding="10")
@@ -391,12 +390,14 @@ class SimpleDateTimePicker:
             if self.callback:
                 self.callback(self.result)
             
-            self.window.destroy()
+            self.grab_release()
+            self.destroy()
         except ValueError as e:
             messagebox.showerror("错误", f"日期时间无效: {e}")
             
     def cancel(self):
-        self.window.destroy()
+        self.grab_release()
+        self.destroy()
 
 
 class MemoDetailWindow:
@@ -483,7 +484,7 @@ class MemoDetailWindow:
         main_frame.rowconfigure(5, weight=1)
         
     def pick_datetime(self):
-        SimpleDateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
         
     def on_datetime_selected(self, datetime_str):
         self.expected_var.set(datetime_str)
@@ -612,7 +613,7 @@ class AddMemoWindow:
         main_frame.rowconfigure(3, weight=1)
         
     def pick_datetime(self):
-        SimpleDateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
+        DateTimePicker(self.window, callback=self.on_datetime_selected, initial_datetime=self.expected_var.get())
         
     def on_datetime_selected(self, datetime_str):
         self.expected_var.set(datetime_str)
