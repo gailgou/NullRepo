@@ -65,22 +65,35 @@ def test_classifier():
     
     print(f"\n支持的类别: {classifier.classes}")
     
+    all_passed = True
+    
+    def run_test(test_name, features, expected_class, min_confidence=0.3):
+        nonlocal all_passed
+        print(f"\n{test_name}:")
+        predicted, confidence, scores = classifier.classify(features)
+        print(f"   预测类别: {predicted}")
+        print(f"   置信度: {confidence:.4f}")
+        print(f"   各类别得分:")
+        for cls, score in scores.items():
+            print(f"      {cls}: {score:.4f}")
+        
+        if predicted != expected_class:
+            print(f"   ❌ 测试失败: 期望 '{expected_class}', 实际 '{predicted}'")
+            all_passed = False
+        elif confidence < min_confidence:
+            print(f"   ⚠️  测试警告: 置信度 {confidence:.4f} 低于期望的 {min_confidence}")
+        else:
+            print(f"   ✅ 测试通过")
+    
     forest_features = {
         'green_ratio': 0.25,
         'skin_ratio': 0.01,
         'gray_ratio': 0.2,
         'brightness': 120,
         'contrast': 60,
-        'color_features': {'r_mean': 80, 'g_mean': 140, 'b_mean': 60}
+        'color_features': {'r_mean': 80, 'g_mean': 140, 'b_mean': 60, 'r_std': 30, 'g_std': 30, 'b_std': 30}
     }
-    
-    print("\n1. 测试森林场景分类:")
-    predicted, confidence, scores = classifier.classify(forest_features)
-    print(f"   预测类别: {predicted}")
-    print(f"   置信度: {confidence:.4f}")
-    print(f"   各类别得分:")
-    for cls, score in scores.items():
-        print(f"      {cls}: {score:.4f}")
+    run_test("1. 森林场景（高绿色比例）", forest_features, '森林', 0.5)
     
     person_features = {
         'green_ratio': 0.05,
@@ -88,29 +101,67 @@ def test_classifier():
         'gray_ratio': 0.3,
         'brightness': 130,
         'contrast': 50,
-        'color_features': {'r_mean': 180, 'g_mean': 150, 'b_mean': 120}
+        'color_features': {'r_mean': 180, 'g_mean': 150, 'b_mean': 120, 'r_std': 40, 'g_std': 35, 'b_std': 30}
     }
+    run_test("2. 人像场景（高肤色比例）", person_features, '人像', 0.4)
     
-    print("\n2. 测试人像场景分类:")
-    predicted, confidence, scores = classifier.classify(person_features)
-    print(f"   预测类别: {predicted}")
-    print(f"   置信度: {confidence:.4f}")
+    id_photo_features = {
+        'green_ratio': 0.02,
+        'skin_ratio': 0.04,
+        'gray_ratio': 0.7,
+        'brightness': 220,
+        'contrast': 40,
+        'color_features': {'r_mean': 220, 'g_mean': 220, 'b_mean': 220, 'r_std': 20, 'g_std': 20, 'b_std': 20}
+    }
+    run_test("3. 证件照（白色背景 + 少量肤色）", id_photo_features, '人像', 0.3)
+    
+    id_photo_low_skin = {
+        'green_ratio': 0.01,
+        'skin_ratio': 0.02,
+        'gray_ratio': 0.75,
+        'brightness': 230,
+        'contrast': 35,
+        'color_features': {'r_mean': 230, 'g_mean': 230, 'b_mean': 230, 'r_std': 15, 'g_std': 15, 'b_std': 15}
+    }
+    run_test("4. 证件照（白色背景 + 极少肤色）", id_photo_low_skin, '人像', 0.25)
     
     street_features = {
         'green_ratio': 0.03,
-        'skin_ratio': 0.02,
-        'gray_ratio': 0.5,
+        'skin_ratio': 0.01,
+        'gray_ratio': 0.55,
         'brightness': 140,
         'contrast': 70,
-        'color_features': {'r_mean': 120, 'g_mean': 120, 'b_mean': 120}
+        'color_features': {'r_mean': 120, 'g_mean': 120, 'b_mean': 120, 'r_std': 50, 'g_std': 50, 'b_std': 50}
     }
+    run_test("5. 街道场景（高灰度 + 高对比度）", street_features, '街道', 0.3)
     
-    print("\n3. 测试街道场景分类:")
-    predicted, confidence, scores = classifier.classify(street_features)
-    print(f"   预测类别: {predicted}")
-    print(f"   置信度: {confidence:.4f}")
+    indoor_features = {
+        'green_ratio': 0.02,
+        'skin_ratio': 0.01,
+        'gray_ratio': 0.5,
+        'brightness': 90,
+        'contrast': 30,
+        'color_features': {'r_mean': 90, 'g_mean': 90, 'b_mean': 90, 'r_std': 25, 'g_std': 25, 'b_std': 25}
+    }
+    run_test("6. 室内场景（低亮度 + 低对比度）", indoor_features, '室内', 0.25)
     
-    return True
+    animal_features = {
+        'green_ratio': 0.05,
+        'skin_ratio': 0.01,
+        'gray_ratio': 0.2,
+        'brightness': 110,
+        'contrast': 45,
+        'color_features': {'r_mean': 120, 'g_mean': 90, 'b_mean': 70, 'r_std': 35, 'g_std': 30, 'b_std': 25}
+    }
+    run_test("7. 动物场景（棕色/暖色调）", animal_features, '动物', 0.2)
+    
+    print("\n" + "=" * 50)
+    if all_passed:
+        print("✅ 所有分类器测试通过！")
+    else:
+        print("❌ 部分测试失败，请检查分类逻辑")
+    
+    return all_passed
 
 
 def main():
