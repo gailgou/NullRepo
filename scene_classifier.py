@@ -190,22 +190,25 @@ class SceneClassifierApp:
         self.main_frame = tk.Frame(self.root, padx=20, pady=20)
         self.main_frame.pack(fill=tk.BOTH, expand=True)
         
+        self.top_frame = tk.Frame(self.main_frame)
+        self.top_frame.pack(fill=tk.X, side=tk.TOP)
+        
         self.title_label = tk.Label(
-            self.main_frame, 
+            self.top_frame, 
             text="多类别场景识别程序",
             font=("Arial", 20, "bold")
         )
         self.title_label.pack(pady=(0, 10))
         
         self.subtitle_label = tk.Label(
-            self.main_frame,
+            self.top_frame,
             text="支持识别: 人像、动物、室内、街道、森林",
             font=("Arial", 12),
             fg="gray"
         )
         self.subtitle_label.pack(pady=(0, 20))
         
-        self.button_frame = tk.Frame(self.main_frame)
+        self.button_frame = tk.Frame(self.top_frame)
         self.button_frame.pack(pady=10)
         
         self.select_btn = tk.Button(
@@ -235,25 +238,11 @@ class SceneClassifierApp:
         )
         self.classify_btn.pack(side=tk.LEFT, padx=10)
         
-        self.image_frame = tk.LabelFrame(
-            self.main_frame,
-            text="图片预览",
-            font=("Arial", 12),
-            padx=10,
-            pady=10
-        )
-        self.image_frame.pack(fill=tk.BOTH, expand=True, pady=10)
-        
-        self.image_label = tk.Label(
-            self.image_frame,
-            text="请选择一张图片",
-            font=("Arial", 14),
-            fg="gray"
-        )
-        self.image_label.pack(fill=tk.BOTH, expand=True)
+        self.bottom_frame = tk.Frame(self.main_frame)
+        self.bottom_frame.pack(fill=tk.X, side=tk.BOTTOM)
         
         self.result_frame = tk.LabelFrame(
-            self.main_frame,
+            self.bottom_frame,
             text="识别结果",
             font=("Arial", 12),
             padx=10,
@@ -300,13 +289,37 @@ class SceneClassifierApp:
             }
         
         self.status_label = tk.Label(
-            self.main_frame,
+            self.bottom_frame,
             text="就绪",
             font=("Arial", 10),
             fg="gray",
             anchor=tk.W
         )
         self.status_label.pack(fill=tk.X, pady=(10, 0))
+        
+        self.middle_frame = tk.Frame(self.main_frame)
+        self.middle_frame.pack(fill=tk.BOTH, expand=True, pady=10)
+        
+        self.image_frame = tk.LabelFrame(
+            self.middle_frame,
+            text="图片预览",
+            font=("Arial", 12),
+            padx=10,
+            pady=10
+        )
+        self.image_frame.pack(fill=tk.BOTH, expand=True)
+        
+        self.image_container = tk.Frame(self.image_frame)
+        self.image_container.pack(fill=tk.BOTH, expand=True)
+        self.image_container.pack_propagate(False)
+        
+        self.image_label = tk.Label(
+            self.image_container,
+            text="请选择一张图片",
+            font=("Arial", 14),
+            fg="gray"
+        )
+        self.image_label.pack(expand=True)
         
     def _select_image(self):
         """选择图片文件"""
