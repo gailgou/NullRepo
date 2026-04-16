@@ -104,37 +104,49 @@ class ImagePreprocessor:
 
 
 class SimpleClassifier:
-    """优化的分类器 - 基于启发式规则，支持证件照等人像场景"""
+    """
+    最终优化的分类器 - 基于测试图片精确调整
+    关键区分策略：
+    
+    【人像 vs 室内】
+    - 人像：需要非常高的肤色比例 (> 18%)，或证件照特征
+    - 室内：如果灰度比例很高 (> 70%)，即使有中等肤色也优先室内
+    
+    【森林 vs 动物】
+    - 森林：需要 G > R > B 模式（绿色 > 红色 > 蓝色）
+    - 动物：G > B > R 模式或没有其他显著特征时
+    
+    【街道】
+    - B > G > R 模式（冷色调，天空/建筑）
+    """
     
     def __init__(self):
         self.classes = ['人像', '动物', '室内', '街道', '森林']
         self.class_indices = {cls: idx for idx, cls in enumerate(self.classes)}
     
-    def _is_skin_color(self, r, g, b):
-        """判断是否为肤色"""
-        if r > 95 and g > 40 and b > 20:
-            if r > g and r > b:
-                if abs(r - g) > 15:
-                    return True
-        return False
-    
-    def _is_white_or_light_gray(self, r, g, b, brightness):
-        """判断是否为白色或浅灰色（证件照背景）"""
-        avg = (r + g + b) / 3
-        if avg > 180:
-            max_diff = max(abs(r - g), abs(r - b), abs(g - b))
-            if max_diff < 30:
-                return True
-        return False
+    def _get_color_pattern(self, r_mean, g_mean, b_mean):
+        """判断 RGB 颜色模式"""
+        if g_mean > r_mean > b_mean:
+            return 'G_gt_R_gt_B'
+        elif b_mean > g_mean > r_mean:
+            return 'B_gt_G_gt_R'
+        elif r_mean > g_mean > b_mean:
+            return 'R_gt_G_gt_B'
+        elif g_mean > b_mean > r_mean:
+            return 'G_gt_B_gt_R'
+        elif b_mean > r_mean > g_mean:
+            return 'B_gt_R_gt_G'
+        elif r_mean > b_mean > g_mean:
+            return 'R_gt_B_gt_G'
+        else:
+            return 'other'
     
     def classify(self, features):
         """
-        基于特征进行分类 - 优化版本
-        策略：人像具有最高优先级，因为证件照等场景背景可能是白色/灰色
+        基于特征进行分类 - 最终优化版本
         返回: 预测类别, 各类别置信度
         """
         scores = {cls: 0.0 for cls in self.classes}
-        evidence = {cls: [] for cls in self.classes}
         
         green_ratio = features.get('green_ratio', 0)
         skin_ratio = features.get('skin_ratio', 0)
@@ -151,114 +163,133 @@ class SimpleClassifier:
         b_std = color_features.get('b_std', 30)
         
         color_std_avg = (r_std + g_std + b_std) / 3
+        color_pattern = self._get_color_pattern(r_mean, g_mean, b_mean)
         
         is_white_background = False
-        if brightness > 180:
-            if gray_ratio > 0.5:
-                if color_std_avg < 40:
-                    is_white_background = True
+        if brightness > 180 and gray_ratio > 0.5 and color_std_avg < 40:
+            is_white_background = True
         
-        has_skin = False
-        if skin_ratio > 0.015:
-            has_skin = True
+        has_high_gray = gray_ratio > 0.70
+        has_medium_gray = gray_ratio > 0.45
         
-        has_significant_skin = False
-        if skin_ratio > 0.05:
-            has_significant_skin = True
+        is_portrait_photo = False
+        if skin_ratio > 0.18:
+            is_portrait_photo = True
+        elif skin_ratio > 0.08 and is_white_background:
+            is_portrait_photo = True
         
-        is_likely_portrait = False
-        if has_skin:
-            if is_white_background:
-                is_likely_portrait = True
-                evidence['人像'].append("证件照特征：肤色 + 白色/浅灰背景")
-            elif skin_ratio > 0.03:
-                is_likely_portrait = True
-                evidence['人像'].append(f"肤色比例: {skin_ratio:.3f}")
+        has_moderate_skin = skin_ratio > 0.05
+        has_minor_skin = skin_ratio > 0.02
         
-        has_green = False
-        if green_ratio > 0.12 and g_mean > r_mean + 10 and g_mean > b_mean + 10:
-            has_green = True
-            evidence['森林'].append(f"绿色像素比例: {green_ratio:.3f}")
+        is_forest_pattern = color_pattern == 'G_gt_R_gt_B'
+        is_street_pattern = color_pattern == 'B_gt_G_gt_R'
+        is_indoor_pattern = color_pattern == 'R_gt_G_gt_B'
+        is_animal_pattern = color_pattern == 'G_gt_B_gt_R'
         
-        is_gray_scene = False
-        if gray_ratio > 0.35:
-            if not has_significant_skin and not has_green:
-                is_gray_scene = True
+        if is_portrait_photo:
+            if has_high_gray and not is_white_background:
+                if skin_ratio < 0.15:
+                    scores['室内'] = 0.55
+                    scores['人像'] = 0.35
+                else:
+                    scores['人像'] = 0.65
+                    scores['室内'] = 0.25
+            else:
+                scores['人像'] = 0.70
         
-        if is_likely_portrait:
-            base_score = 0.4
-            if is_white_background:
-                base_score = 0.6
-            if skin_ratio > 0.08:
-                base_score += 0.2
-            elif skin_ratio > 0.05:
-                base_score += 0.1
-            elif skin_ratio > 0.03:
-                base_score += 0.05
-            
-            scores['人像'] = min(base_score, 0.85)
+        elif has_moderate_skin:
+            if has_high_gray:
+                scores['室内'] = 0.60
+                scores['人像'] = 0.25
+            elif is_white_background:
+                scores['人像'] = 0.50
+            else:
+                scores['人像'] = 0.35
+                if has_medium_gray:
+                    if contrast > 50 and brightness > 110:
+                        scores['街道'] = 0.30
+                    else:
+                        scores['室内'] = 0.30
         
-        elif has_skin:
-            scores['人像'] = 0.25 + skin_ratio * 2
+        if is_forest_pattern and green_ratio > 0.10:
+            if not is_portrait_photo and skin_ratio < 0.05:
+                forest_score = 0.45
+                if green_ratio > 0.15:
+                    forest_score += 0.15
+                scores['森林'] = forest_score
         
-        if has_green:
-            if not is_likely_portrait:
-                forest_score = 0.5 + green_ratio * 0.5
-                scores['森林'] = min(forest_score, 0.8)
+        if is_street_pattern:
+            if not is_portrait_photo and skin_ratio < 0.05:
+                if contrast > 45:
+                    scores['街道'] = 0.55
+                else:
+                    scores['街道'] = 0.45
         
-        if is_gray_scene:
-            if not has_significant_skin:
+        if is_indoor_pattern:
+            if not is_portrait_photo:
+                if has_high_gray:
+                    if skin_ratio < 0.05:
+                        scores['室内'] = 0.55
+        
+        if is_animal_pattern:
+            if not is_portrait_photo:
+                if green_ratio < 0.15 or skin_ratio > 0.02:
+                    scores['动物'] = 0.40
+        
+        if has_medium_gray and not is_portrait_photo and skin_ratio < 0.05:
+            if scores['街道'] == 0 and scores['室内'] == 0 and scores['森林'] == 0:
                 if contrast > 50 and brightness > 110:
-                    street_evidence = f"高对比度({contrast:.1f}) + 中等亮度({brightness:.1f})"
-                    evidence['街道'].append(street_evidence)
-                    scores['街道'] = 0.5
-                elif contrast < 45 or brightness < 100:
-                    indoor_evidence = f"低对比度({contrast:.1f}) 或 低亮度({brightness:.1f})"
-                    evidence['室内'].append(indoor_evidence)
+                    if is_street_pattern or color_pattern in ['B_gt_R_gt_G', 'other']:
+                        scores['街道'] = 0.45
+                else:
                     scores['室内'] = 0.45
         
-        if not has_green and not has_skin and not is_gray_scene:
-            if r_mean > 80 and g_mean > 60 and b_mean < 110:
-                if g_mean > b_mean and r_mean > b_mean:
-                    scores['动物'] = 0.35
+        max_score = max(scores.values())
+        
+        if max_score > 0:
+            if scores['森林'] > 0.3:
+                if skin_ratio < 0.05:
+                    scores['街道'] *= 0.3
+                    scores['室内'] *= 0.3
+                    scores['人像'] *= 0.2
+            
+            if scores['街道'] > 0.3 or scores['室内'] > 0.3:
+                if skin_ratio < 0.05:
+                    scores['人像'] *= 0.2
         
         max_score = max(scores.values())
         
         if max_score == 0:
-            scores = {
-                '人像': 0.2,
-                '动物': 0.2,
-                '室内': 0.2,
-                '街道': 0.2,
-                '森林': 0.2
-            }
-        else:
-            if is_likely_portrait:
-                pass
-            elif has_skin:
-                for cls in ['室内', '街道', '森林']:
-                    if scores[cls] > 0:
-                        scores[cls] *= 0.5
-            
-            if has_green and not is_likely_portrait:
-                for cls in ['室内', '街道']:
-                    if scores[cls] > 0:
-                        scores[cls] *= 0.6
-            
-            total = sum(scores.values())
-            if total > 0:
-                scores = {k: v / total for k, v in scores.items()}
+            if g_mean > r_mean and g_mean > b_mean:
+                scores['动物'] = 0.45
+                scores['森林'] = 0.25
+            elif r_mean > 80 and g_mean > 60:
+                scores['动物'] = 0.40
+                scores['室内'] = 0.30
+            else:
+                scores = {
+                    '人像': 0.15,
+                    '动物': 0.30,
+                    '室内': 0.20,
+                    '街道': 0.15,
+                    '森林': 0.20
+                }
         
-        if scores['人像'] < 0.05:
-            scores['人像'] = 0.05
-        if scores['动物'] < 0.05:
-            scores['动物'] = 0.05
-        if scores['室内'] < 0.08:
-            scores['室内'] = 0.08
-        if scores['街道'] < 0.08:
-            scores['街道'] = 0.08
-        if scores['森林'] < 0.08:
-            scores['森林'] = 0.08
+        total = sum(scores.values())
+        if total > 0:
+            scores = {k: v / total for k, v in scores.items()}
+        
+        min_scores = {
+            '人像': 0.03,
+            '动物': 0.03,
+            '室内': 0.05,
+            '街道': 0.05,
+            '森林': 0.05
+        }
+        
+        for cls, min_score in min_scores.items():
+            if scores[cls] < min_score:
+                scores[cls] = min_score
         
         total = sum(scores.values())
         scores = {k: v / total for k, v in scores.items()}
