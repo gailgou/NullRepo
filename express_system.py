@@ -37,6 +37,26 @@ class ExpressManager:
         with open(STATISTICS_FILE, 'w', encoding='utf-8') as f:
             json.dump(self.statistics, f, ensure_ascii=False, indent=2)
     
+    def validate_time_format(self, time_str: str) -> Optional[datetime]:
+        formats = [
+            '%Y-%m-%d %H:%M:%S',
+            '%Y-%m-%d %H:%M',
+            '%Y-%m-%d'
+        ]
+        
+        for fmt in formats:
+            try:
+                dt = datetime.strptime(time_str, fmt)
+                if fmt == '%Y-%m-%d':
+                    dt = dt.replace(hour=datetime.now().hour,
+                                    minute=datetime.now().minute,
+                                    second=datetime.now().second)
+                return dt
+            except ValueError:
+                continue
+        
+        return None
+    
     def add_express(self, express_id: str, phone_last4: str, 
                      company: str, shelf: str, in_time_str: Optional[str] = None) -> bool:
         for express in self.express_data:
@@ -44,22 +64,10 @@ class ExpressManager:
                 return False
         
         if in_time_str:
-            try:
-                in_time = datetime.strptime(in_time_str, '%Y-%m-%d %H:%M:%S')
-            except:
-                try:
-                    in_time = datetime.strptime(in_time_str, '%Y-%m-%d %H:%M')
-                    in_time_str = in_time.strftime('%Y-%m-%d %H:%M:%S')
-                except:
-                    try:
-                        in_time = datetime.strptime(in_time_str, '%Y-%m-%d')
-                        in_time = in_time.replace(hour=datetime.now().hour, 
-                                                  minute=datetime.now().minute,
-                                                  second=datetime.now().second)
-                        in_time_str = in_time.strftime('%Y-%m-%d %H:%M:%S')
-                    except:
-                        in_time = datetime.now()
-                        in_time_str = in_time.strftime('%Y-%m-%d %H:%M:%S')
+            in_time = self.validate_time_format(in_time_str)
+            if in_time is None:
+                return False
+            in_time_str = in_time.strftime('%Y-%m-%d %H:%M:%S')
         else:
             in_time = datetime.now()
             in_time_str = in_time.strftime('%Y-%m-%d %H:%M:%S')
@@ -222,6 +230,17 @@ class ExpressSystem:
         self.style.configure('TButton', padding=[10, 5], font=('Arial', 11))
         self.style.configure('TLabelframe', background='#F5F5F5')
         self.style.configure('TLabelframe.Label', background='#F5F5F5', font=('Arial', 12, 'bold'))
+        
+        self.style.configure('TEntry',
+                            fieldbackground='#FFFFFF',
+                            foreground='#000000',
+                            insertcolor='#000000',
+                            insertwidth=2,
+                            font=('Arial', 12))
+        
+        self.style.map('TEntry',
+                       fieldbackground=[('focus', '#FFFFFF'), ('!focus', '#FFFFFF')],
+                       foreground=[('focus', '#000000'), ('!focus', '#000000')])
     
     def create_main_interface(self):
         main_frame = ttk.Frame(self.root, padding="10")
@@ -347,17 +366,27 @@ class ExpressSystem:
         
         if not express_id:
             messagebox.showerror("错误", "请输入快递编号")
+            self.express_id_entry.focus_set()
             return
         
         if not phone_last4 or len(phone_last4) != 4 or not phone_last4.isdigit():
             messagebox.showerror("错误", "请输入正确的手机号后四位（4位数字）")
+            self.phone_entry.focus_set()
             return
         
         if not shelf:
             messagebox.showerror("错误", "请输入货架号")
+            self.shelf_entry.focus_set()
             return
         
-        if not in_time_str:
+        if in_time_str:
+            validated_time = self.manager.validate_time_format(in_time_str)
+            if validated_time is None:
+                messagebox.showerror("错误", "入库时间格式错误！\n\n请使用以下格式之一：\n- 完整格式：2024-01-01 12:30:00\n- 省略秒：2024-01-01 12:30\n- 仅日期：2024-01-01（自动使用当前时分秒）\n\n或留空使用当前时间")
+                self.in_time_entry.focus_set()
+                self.in_time_entry.select_range(0, tk.END)
+                return
+        else:
             in_time_str = None
         
         if self.manager.add_express(express_id, phone_last4, company, shelf, in_time_str):
@@ -365,7 +394,12 @@ class ExpressSystem:
             self.clear_in_form()
             self.refresh_in_list()
         else:
-            messagebox.showerror("错误", "该快递编号已存在且在库中")
+            existing = [e for e in self.manager.express_data 
+                       if e['express_id'] == express_id and e['status'] == '在库']
+            if existing:
+                messagebox.showerror("错误", "该快递编号已存在且在库中")
+            else:
+                messagebox.showerror("错误", "入库失败，请检查输入信息")
     
     def refresh_in_list(self):
         for item in self.in_tree.get_children():
