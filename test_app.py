@@ -1,0 +1,188 @@
+from models import Task, TimeBlock
+from task_manager import TaskManager
+from scheduler import Scheduler
+from statistics import Statistics
+from datetime import time
+
+
+def test_models():
+    print("测试数据模型...")
+    
+    task = Task(name="测试任务", estimated_duration=2.0, priority=3)
+    print(f"创建任务: {task.name}, 时长: {task.estimated_duration}小时, 优先级: {task.priority}")
+    
+    assert task.name == "测试任务"
+    assert task.estimated_duration == 2.0
+    assert task.priority == 3
+    assert not task.is_completed
+    
+    task.mark_completed()
+    assert task.is_completed
+    print("任务标记为完成: OK")
+    
+    block = TimeBlock(
+        start_time=time(9, 0),
+        end_time=time(11, 0),
+        task=task
+    )
+    print(f"时间块: {block}")
+    print(f"时长: {block.duration}小时")
+    assert block.duration == 2.0
+    
+    rest_block = TimeBlock(
+        start_time=time(10, 30),
+        end_time=time(11, 0),
+        is_rest=True
+    )
+    print(f"休息时间块: {rest_block}")
+    assert rest_block.is_rest
+    
+    print("数据模型测试: 通过\n")
+
+
+def test_task_manager():
+    print("测试任务管理器...")
+    
+    import os
+    if os.path.exists("test_tasks.json"):
+        os.remove("test_tasks.json")
+    
+    tm = TaskManager("test_tasks.json")
+    
+    task1 = tm.add_task("高优先级任务", 1.5, 5)
+    task2 = tm.add_task("中优先级任务", 2.0, 3)
+    task3 = tm.add_task("低优先级任务", 1.0, 1)
+    
+    print(f"添加了 {len(tm.get_all_tasks())} 个任务")
+    assert len(tm.get_all_tasks()) == 3
+    
+    sorted_tasks = tm.get_sorted_tasks()
+    print(f"按优先级排序: {[t.name for t in sorted_tasks]}")
+    assert sorted_tasks[0].priority == 5
+    assert sorted_tasks[2].priority == 1
+    
+    total_duration = tm.get_total_duration()
+    print(f"总时长: {total_duration}小时")
+    assert total_duration == 4.5
+    
+    tm.mark_task_completed(task1.id)
+    completed = tm.get_completed_tasks()
+    print(f"已完成任务数: {len(completed)}")
+    assert len(completed) == 1
+    
+    tm.remove_task(task3.id)
+    print(f"删除后任务数: {len(tm.get_all_tasks())}")
+    assert len(tm.get_all_tasks()) == 2
+    
+    if os.path.exists("test_tasks.json"):
+        os.remove("test_tasks.json")
+    
+    print("任务管理器测试: 通过\n")
+
+
+def test_scheduler():
+    print("测试排班算法...")
+    
+    import os
+    if os.path.exists("test_schedule.json"):
+        os.remove("test_schedule.json")
+    
+    tm = TaskManager("test_schedule.json")
+    scheduler = Scheduler(tm)
+    
+    tm.add_task("项目开发", 2.0, 5)
+    tm.add_task("代码审查", 1.5, 4)
+    tm.add_task("文档编写", 1.0, 3)
+    tm.add_task("会议", 0.5, 2)
+    
+    schedule = scheduler.generate_schedule()
+    
+    print("生成的排班:")
+    for i, block in enumerate(schedule):
+        print(f"  {i+1}. {block}")
+    
+    work_blocks = scheduler.get_work_blocks()
+    rest_blocks = scheduler.get_rest_blocks()
+    
+    print(f"\n工作时间块数: {len(work_blocks)}")
+    print(f"休息时间块数: {len(rest_blocks)}")
+    print(f"总工作时长: {scheduler.get_total_work_time():.1f}小时")
+    print(f"总休息时长: {scheduler.get_total_rest_time():.1f}小时")
+    
+    assert len(work_blocks) == 4
+    assert scheduler.get_total_work_time() == 5.0
+    
+    print("\n排班算法测试: 通过\n")
+    
+    if os.path.exists("test_schedule.json"):
+        os.remove("test_schedule.json")
+
+
+def test_statistics():
+    print("测试统计功能...")
+    
+    import os
+    if os.path.exists("test_stats.json"):
+        os.remove("test_stats.json")
+    
+    tm = TaskManager("test_stats.json")
+    scheduler = Scheduler(tm)
+    stats = Statistics(scheduler)
+    
+    tm.add_task("任务A", 2.0, 5)
+    tm.add_task("任务B", 1.5, 4)
+    tm.add_task("任务C", 1.0, 3)
+    
+    scheduler.generate_schedule()
+    
+    work_blocks = scheduler.get_work_blocks()
+    for i, block in enumerate(work_blocks):
+        if i < 2:
+            scheduler.mark_block_completed(i)
+    
+    daily_stats = stats.calculate()
+    
+    print(f"总任务数: {daily_stats.total_tasks}")
+    print(f"已完成任务数: {daily_stats.completed_tasks}")
+    print(f"总时长: {daily_stats.total_duration:.1f}小时")
+    print(f"工作饱和度: {daily_stats.work_saturation * 100:.1f}%")
+    print(f"完成率: {daily_stats.completion_rate * 100:.1f}%")
+    
+    assert daily_stats.total_tasks == 3
+    assert daily_stats.total_duration == 4.5
+    assert daily_stats.work_saturation == 4.5 / 8.0
+    
+    print("\n统计功能测试: 通过\n")
+    print(stats.get_summary())
+    
+    if os.path.exists("test_stats.json"):
+        os.remove("test_stats.json")
+
+
+def main():
+    print("=" * 60)
+    print("自动排班程序 - 单元测试")
+    print("=" * 60 + "\n")
+    
+    try:
+        test_models()
+        test_task_manager()
+        test_scheduler()
+        test_statistics()
+        
+        print("=" * 60)
+        print("所有测试通过！")
+        print("=" * 60)
+        return True
+    except AssertionError as e:
+        print(f"\n测试失败: {e}")
+        return False
+    except Exception as e:
+        print(f"\n发生错误: {e}")
+        import traceback
+        traceback.print_exc()
+        return False
+
+
+if __name__ == "__main__":
+    main()
