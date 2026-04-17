@@ -49,8 +49,8 @@ def test_task_manager():
     
     tm = TaskManager("test_tasks.json")
     
-    task1 = tm.add_task("高优先级任务", 1.5, 5)
-    task2 = tm.add_task("中优先级任务", 2.0, 3)
+    task1 = tm.add_task("高优先级任务", 1.5, 3)
+    task2 = tm.add_task("中优先级任务", 2.0, 2)
     task3 = tm.add_task("低优先级任务", 1.0, 1)
     
     print(f"添加了 {len(tm.get_all_tasks())} 个任务")
@@ -58,7 +58,7 @@ def test_task_manager():
     
     sorted_tasks = tm.get_sorted_tasks()
     print(f"按优先级排序: {[t.name for t in sorted_tasks]}")
-    assert sorted_tasks[0].priority == 5
+    assert sorted_tasks[0].priority == 3
     assert sorted_tasks[2].priority == 1
     
     total_duration = tm.get_total_duration()
@@ -99,7 +99,7 @@ def test_scheduler():
     print("\n测试2: get_schedule() 在未调用 generate_schedule() 前返回空")
     tm2 = TaskManager("test_schedule2.json")
     scheduler2 = Scheduler(tm2)
-    tm2.add_task("测试任务", 1.0, 5)
+    tm2.add_task("测试任务", 1.0, 3)
     
     schedule_before = scheduler2.get_schedule()
     print(f"  调用 generate_schedule() 前排班数量: {len(schedule_before)}")
@@ -115,10 +115,9 @@ def test_scheduler():
         os.remove("test_schedule2.json")
     
     print("\n测试3: 有任务时正确排班，休息时间随机分布")
-    tm.add_task("项目开发", 2.0, 5)
-    tm.add_task("代码审查", 1.5, 4)
-    tm.add_task("文档编写", 1.0, 3)
-    tm.add_task("会议", 0.5, 2)
+    tm.add_task("项目开发", 2.0, 3)
+    tm.add_task("代码审查", 1.5, 2)
+    tm.add_task("文档编写", 1.0, 1)
     
     schedule = scheduler.generate_schedule()
     
@@ -134,8 +133,8 @@ def test_scheduler():
     print(f"总工作时长: {scheduler.get_total_work_time():.1f}小时")
     print(f"总休息时长: {scheduler.get_total_rest_time():.1f}小时")
     
-    assert len(work_blocks) == 4
-    assert scheduler.get_total_work_time() == 5.0
+    assert len(work_blocks) == 3
+    assert scheduler.get_total_work_time() == 4.5
     
     if len(work_blocks) > 1 and len(rest_blocks) > 0:
         first_is_work = not schedule[0].is_rest
@@ -168,9 +167,9 @@ def test_statistics():
     scheduler = Scheduler(tm)
     stats = Statistics(scheduler)
     
-    tm.add_task("任务A", 2.0, 5)
-    tm.add_task("任务B", 1.5, 4)
-    tm.add_task("任务C", 1.0, 3)
+    tm.add_task("任务A", 2.0, 3)
+    tm.add_task("任务B", 1.5, 2)
+    tm.add_task("任务C", 1.0, 1)
     
     scheduler.generate_schedule()
     

@@ -93,13 +93,11 @@ class AutoScheduleApp:
         priority_frame = ttk.Frame(add_frame)
         priority_frame.grid(row=2, column=1, sticky=(tk.W, tk.E), pady=2)
         
-        self.priority_var = tk.IntVar(value=3)
+        self.priority_var = tk.IntVar(value=2)
         priorities = [
-            ("P0", 5),
-            ("P1", 4),
-            ("P2", 3),
-            ("P3", 2),
-            ("P4", 1)
+            ("P0", 3),
+            ("P1", 2),
+            ("P2", 1)
         ]
         
         for i, (text, value) in enumerate(priorities):
@@ -218,7 +216,7 @@ class AutoScheduleApp:
             
             self.name_entry.delete(0, tk.END)
             self.duration_var.set("1.0")
-            self.priority_var.set(3)
+            self.priority_var.set(2)
             
             self._refresh_all()
         except ValueError as e:
@@ -275,7 +273,7 @@ class AutoScheduleApp:
                 self.selected_block_index = int(values[4])
     
     def _get_priority_text(self, priority: int) -> str:
-        texts = {5: "P0", 4: "P1", 3: "P2", 2: "P3", 1: "P4"}
+        texts = {3: "P0", 2: "P1", 1: "P2"}
         return texts.get(priority, "未知")
     
     def _refresh_all(self):
