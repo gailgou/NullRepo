@@ -20,12 +20,29 @@ def test_models():
     assert task.is_completed
     print("任务标记为完成: OK")
     
+    print("\n测试优先级转换（旧数据兼容）:")
+    
+    test_cases = [
+        (5, 3, "旧优先级5 → P0(3)"),
+        (4, 2, "旧优先级4 → P1(2)"),
+        (3, 3, "优先级3 → P0(3) 保持不变"),
+        (2, 2, "优先级2 → P1(2) 保持不变"),
+        (1, 1, "优先级1 → P2(1) 保持不变"),
+    ]
+    
+    for old_priority, expected_new, desc in test_cases:
+        t = Task(name=f"测试{old_priority}", estimated_duration=1.0, priority=old_priority)
+        print(f"  {desc}: 实际={t.priority}, 期望={expected_new}")
+        assert t.priority == expected_new, f"优先级转换失败: {old_priority} → {t.priority}, 期望 {expected_new}"
+    
+    print("  ✓ 所有优先级转换正确")
+    
     block = TimeBlock(
         start_time=time(9, 0),
         end_time=time(11, 0),
         task=task
     )
-    print(f"时间块: {block}")
+    print(f"\n时间块: {block}")
     print(f"时长: {block.duration}小时")
     assert block.duration == 2.0
     

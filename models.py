@@ -8,14 +8,24 @@ import uuid
 class Task:
     name: str
     estimated_duration: float  # 小时
-    priority: int  # 1-3, 3最高 (P0=3, P1=2, P2=1)
+    priority: int  # 1-3, 3最高 (P0=3, P1=2, P2=1)，兼容旧数据1-5
     is_completed: bool = False
     id: str = field(default_factory=lambda: str(uuid.uuid4())[:8])
     created_at: datetime = field(default_factory=datetime.now)
     
+    @staticmethod
+    def _convert_priority(priority: int) -> int:
+        if priority >= 5:
+            return 3
+        elif priority == 4:
+            return 2
+        else:
+            return priority
+    
     def __post_init__(self):
-        if self.priority < 1 or self.priority > 3:
-            raise ValueError("优先级必须在1-3之间")
+        if self.priority < 1 or self.priority > 5:
+            raise ValueError("优先级必须在1-5之间")
+        self.priority = self._convert_priority(self.priority)
         if self.estimated_duration <= 0:
             raise ValueError("预估时长必须大于0")
     
