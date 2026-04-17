@@ -218,8 +218,6 @@ class Scheduler:
             current = rest_end
     
     def get_schedule(self) -> List[TimeBlock]:
-        if not self.schedule:
-            self.generate_schedule()
         return self.schedule
     
     def get_work_blocks(self) -> List[TimeBlock]:

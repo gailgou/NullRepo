@@ -95,11 +95,11 @@ class AutoScheduleApp:
         
         self.priority_var = tk.IntVar(value=3)
         priorities = [
-            ("P0 (最高)", 5),
-            ("P1 (高)", 4),
-            ("P2 (中)", 3),
-            ("P3 (低)", 2),
-            ("P4 (最低)", 1)
+            ("P0", 5),
+            ("P1", 4),
+            ("P2", 3),
+            ("P3", 2),
+            ("P4", 1)
         ]
         
         for i, (text, value) in enumerate(priorities):

@@ -96,7 +96,25 @@ def test_scheduler():
     assert len(empty_schedule) == 0, "无任务时排班应该为空"
     print("  ✓ 通过")
     
-    print("\n测试2: 有任务时正确排班，休息时间随机分布")
+    print("\n测试2: get_schedule() 在未调用 generate_schedule() 前返回空")
+    tm2 = TaskManager("test_schedule2.json")
+    scheduler2 = Scheduler(tm2)
+    tm2.add_task("测试任务", 1.0, 5)
+    
+    schedule_before = scheduler2.get_schedule()
+    print(f"  调用 generate_schedule() 前排班数量: {len(schedule_before)}")
+    assert len(schedule_before) == 0, "未手动生成排班前应该为空"
+    print("  ✓ 通过")
+    
+    schedule_after = scheduler2.generate_schedule()
+    print(f"  调用 generate_schedule() 后排班数量: {len(schedule_after)}")
+    assert len(schedule_after) > 0, "生成排班后应该有内容"
+    print("  ✓ 通过")
+    
+    if os.path.exists("test_schedule2.json"):
+        os.remove("test_schedule2.json")
+    
+    print("\n测试3: 有任务时正确排班，休息时间随机分布")
     tm.add_task("项目开发", 2.0, 5)
     tm.add_task("代码审查", 1.5, 4)
     tm.add_task("文档编写", 1.0, 3)
