@@ -1,0 +1,68 @@
+[
+  {
+    "express_id": "12121221",
+    "phone_last4": "1111",
+    "company": "顺丰",
+    "in_time": "2026-04-17 19:53:13",
+    "in_date": "2026-04-17",
+    "shelf": "1111",
+    "status": "已取件",
+    "out_time": "2026-04-17 19:55:35",
+    "out_date": "2026-04-17"
+  },
+  {
+    "express_id": "2122432323",
+    "phone_last4": "1111",
+    "company": "韵达",
+    "in_time": "2026-04-17 19:53:23",
+    "in_date": "2026-04-17",
+    "shelf": "4343",
+    "status": "已取件",
+    "out_time": "2026-04-17 19:55:35",
+    "out_date": "2026-04-17"
+  },
+  {
+    "express_id": "1212121212",
+    "phone_last4": "2222",
+    "company": "顺丰",
+    "in_time": "2026-04-17 19:53:58",
+    "in_date": "2026-04-17",
+    "shelf": "222",
+    "status": "在库",
+    "out_time": null,
+    "out_date": null
+  },
+  {
+    "express_id": "324334344",
+    "phone_last4": "5555",
+    "company": "京东",
+    "in_time": "2026-04-17 19:54:07",
+    "in_date": "2026-04-17",
+    "shelf": "w3w3w3",
+    "status": "在库",
+    "out_time": null,
+    "out_date": null
+  },
+  {
+    "express_id": "434343",
+    "phone_last4": "5555",
+    "company": "其他",
+    "in_time": "2026-04-17 19:54:18",
+    "in_date": "2026-04-17",
+    "shelf": "21",
+    "status": "在库",
+    "out_time": null,
+    "out_date": null
+  },
+  {
+    "express_id": "121212131233",
+    "phone_last4": "1111",
+    "company": "顺丰",
+    "in_time": "2026-04-17 19:54:33",
+    "in_date": "2026-04-17",
+    "shelf": "434343",
+    "status": "已取件",
+    "out_time": "2026-04-17 19:55:35",
+    "out_date": "2026-04-17"
+  }
+]
