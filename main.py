@@ -95,11 +95,11 @@ class AutoScheduleApp:
         
         self.priority_var = tk.IntVar(value=3)
         priorities = [
-            ("5 (最高)", 5),
-            ("4 (高)", 4),
-            ("3 (中)", 3),
-            ("2 (低)", 2),
-            ("1 (最低)", 1)
+            ("P0 (最高)", 5),
+            ("P1 (高)", 4),
+            ("P2 (中)", 3),
+            ("P3 (低)", 2),
+            ("P4 (最低)", 1)
         ]
         
         for i, (text, value) in enumerate(priorities):
@@ -275,7 +275,7 @@ class AutoScheduleApp:
                 self.selected_block_index = int(values[4])
     
     def _get_priority_text(self, priority: int) -> str:
-        texts = {1: "最低", 2: "低", 3: "中", 4: "高", 5: "最高"}
+        texts = {5: "P0", 4: "P1", 3: "P2", 2: "P3", 1: "P4"}
         return texts.get(priority, "未知")
     
     def _refresh_all(self):

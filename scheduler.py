@@ -45,7 +45,8 @@ class Scheduler:
         
         sorted_tasks = self.task_manager.get_sorted_tasks()
         
-        total_task_duration = self.task_manager.get_total_duration()
+        if not sorted_tasks:
+            return self.schedule
         
         work_start = self._time_to_minutes(self.WORK_START)
         lunch_start = self._time_to_minutes(self.LUNCH_START)
@@ -71,56 +72,115 @@ class Scheduler:
                 afternoon_tasks.append(task)
                 afternoon_used += task_duration
         
-        current_time = work_start
+        morning_free = morning_duration - morning_used
+        afternoon_free = afternoon_duration - afternoon_used
         
-        for task in morning_tasks:
-            if self._is_lunch_time(current_time):
-                current_time = lunch_end
-            
-            task_minutes = int(task.estimated_duration * 60)
-            block_end = current_time + task_minutes
-            
-            if block_end > lunch_start:
-                block_end = lunch_start
-            
-            time_block = TimeBlock(
-                start_time=self._minutes_to_time(current_time),
-                end_time=self._minutes_to_time(block_end),
-                task=task,
-                is_rest=False
-            )
-            self.schedule.append(time_block)
-            
-            current_time = block_end
+        morning_blocks = self._generate_blocks_with_rest(
+            morning_tasks, work_start, lunch_start, morning_free
+        )
+        afternoon_blocks = self._generate_blocks_with_rest(
+            afternoon_tasks, lunch_end, work_end, afternoon_free
+        )
         
-        morning_free = (lunch_start - current_time) / 60.0
-        if morning_free > 0:
-            self._add_rest_blocks(current_time, lunch_start, morning_free)
-        
-        current_time = lunch_end
-        
-        for task in afternoon_tasks:
-            task_minutes = int(task.estimated_duration * 60)
-            block_end = current_time + task_minutes
-            
-            if block_end > work_end:
-                block_end = work_end
-            
-            time_block = TimeBlock(
-                start_time=self._minutes_to_time(current_time),
-                end_time=self._minutes_to_time(block_end),
-                task=task,
-                is_rest=False
-            )
-            self.schedule.append(time_block)
-            
-            current_time = block_end
-        
-        afternoon_free = (work_end - current_time) / 60.0
-        if afternoon_free > 0:
-            self._add_rest_blocks(current_time, work_end, afternoon_free)
+        self.schedule = morning_blocks + afternoon_blocks
         
         return self.schedule
+    
+    def _generate_blocks_with_rest(
+        self, 
+        tasks: List[Task], 
+        start_minutes: int, 
+        end_minutes: int, 
+        free_hours: float
+    ) -> List[TimeBlock]:
+        blocks: List[TimeBlock] = []
+        
+        if not tasks:
+            return blocks
+        
+        total_free_minutes = free_hours * 60
+        num_tasks = len(tasks)
+        
+        rest_distribution = []
+        
+        if num_tasks == 1:
+            rest_distribution = [0.3, 0.7] if random.random() < 0.5 else [0.7, 0.3]
+        else:
+            num_gaps = num_tasks + 1
+            weights = [random.random() for _ in range(num_gaps)]
+            total_weight = sum(weights)
+            rest_distribution = [w / total_weight for w in weights]
+        
+        rest_minutes_list = [int(r * total_free_minutes) for r in rest_distribution]
+        
+        diff = total_free_minutes - sum(rest_minutes_list)
+        if diff > 0:
+            rest_minutes_list[0] += int(diff)
+        
+        current_time = start_minutes
+        
+        for i, task in enumerate(tasks):
+            if i < len(rest_minutes_list) and rest_minutes_list[i] > 0:
+                rest_min = rest_minutes_list[i]
+                
+                while rest_min > 0:
+                    block_rest = min(rest_min, self.MAX_REST_MINUTES)
+                    if block_rest < 10 and i > 0:
+                        break
+                    
+                    rest_end = current_time + block_rest
+                    if rest_end > end_minutes:
+                        rest_end = end_minutes
+                        block_rest = rest_end - current_time
+                    
+                    if block_rest >= 10:
+                        rest_block = TimeBlock(
+                            start_time=self._minutes_to_time(current_time),
+                            end_time=self._minutes_to_time(rest_end),
+                            task=None,
+                            is_rest=True
+                        )
+                        blocks.append(rest_block)
+                    
+                    current_time = rest_end
+                    rest_min -= block_rest
+            
+            task_minutes = int(task.estimated_duration * 60)
+            task_end = current_time + task_minutes
+            
+            if task_end > end_minutes:
+                task_end = end_minutes
+            
+            task_block = TimeBlock(
+                start_time=self._minutes_to_time(current_time),
+                end_time=self._minutes_to_time(task_end),
+                task=task,
+                is_rest=False
+            )
+            blocks.append(task_block)
+            
+            current_time = task_end
+        
+        if len(tasks) < len(rest_minutes_list):
+            rest_min = rest_minutes_list[len(tasks)]
+            while rest_min > 0 and current_time < end_minutes:
+                block_rest = min(rest_min, self.MAX_REST_MINUTES, end_minutes - current_time)
+                if block_rest < 10:
+                    break
+                
+                rest_end = current_time + block_rest
+                rest_block = TimeBlock(
+                    start_time=self._minutes_to_time(current_time),
+                    end_time=self._minutes_to_time(rest_end),
+                    task=None,
+                    is_rest=True
+                )
+                blocks.append(rest_block)
+                
+                current_time = rest_end
+                rest_min -= block_rest
+        
+        return blocks
     
     def _add_rest_blocks(self, start_minutes: int, end_minutes: int, total_free_hours: float):
         total_free_minutes = total_free_hours * 60

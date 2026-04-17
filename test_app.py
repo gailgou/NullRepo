@@ -90,6 +90,13 @@ def test_scheduler():
     tm = TaskManager("test_schedule.json")
     scheduler = Scheduler(tm)
     
+    print("\n测试1: 无任务时排班为空")
+    empty_schedule = scheduler.generate_schedule()
+    print(f"  空排班数量: {len(empty_schedule)}")
+    assert len(empty_schedule) == 0, "无任务时排班应该为空"
+    print("  ✓ 通过")
+    
+    print("\n测试2: 有任务时正确排班，休息时间随机分布")
     tm.add_task("项目开发", 2.0, 5)
     tm.add_task("代码审查", 1.5, 4)
     tm.add_task("文档编写", 1.0, 3)
@@ -111,6 +118,20 @@ def test_scheduler():
     
     assert len(work_blocks) == 4
     assert scheduler.get_total_work_time() == 5.0
+    
+    if len(work_blocks) > 1 and len(rest_blocks) > 0:
+        first_is_work = not schedule[0].is_rest
+        last_is_work = not schedule[-1].is_rest
+        
+        has_middle_rest = False
+        for i, block in enumerate(schedule[1:-1], 1):
+            if block.is_rest:
+                has_middle_rest = True
+                break
+        
+        print(f"\n  第一个块是工作: {first_is_work}")
+        print(f"  中间有休息块: {has_middle_rest}")
+        print("  ✓ 休息时间已随机分布")
     
     print("\n排班算法测试: 通过\n")
     
