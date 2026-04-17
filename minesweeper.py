@@ -42,8 +42,32 @@ class Minesweeper:
         self.root.config(menu=menubar)
         
     def create_board(self):
+        self.difficulty_frame = tk.Frame(self.root)
+        self.difficulty_frame.grid(row=0, column=0, columnspan=self.board_size, pady=5)
+        
+        tk.Button(self.difficulty_frame, text="初级 10×10", 
+                  command=lambda: self.new_game(10, 15),
+                  font=("Arial", 10), bg="#90EE90").pack(side=tk.LEFT, padx=5)
+        
+        tk.Button(self.difficulty_frame, text="中等 15×15", 
+                  command=lambda: self.new_game(15, 35),
+                  font=("Arial", 10), bg="#FFD700").pack(side=tk.LEFT, padx=5)
+        
+        tk.Button(self.difficulty_frame, text="困难 20×20", 
+                  command=lambda: self.new_game(20, 70),
+                  font=("Arial", 10), bg="#FF6347").pack(side=tk.LEFT, padx=5)
+        
+        tk.Button(self.difficulty_frame, text="自定义", 
+                  command=self.custom_game,
+                  font=("Arial", 10)).pack(side=tk.LEFT, padx=5)
+        
+        self.restart_btn = tk.Button(self.difficulty_frame, text="🔄 重新开始", 
+                                      command=self.restart_game,
+                                      font=("Arial", 10, "bold"), bg="#ADD8E6")
+        self.restart_btn.pack(side=tk.LEFT, padx=10)
+        
         self.info_frame = tk.Frame(self.root)
-        self.info_frame.grid(row=0, column=0, columnspan=self.board_size, pady=5)
+        self.info_frame.grid(row=1, column=0, columnspan=self.board_size, pady=5)
         
         self.mines_label = tk.Label(self.info_frame, text=f"💣 地雷: {self.mines_count}", font=("Arial", 12))
         self.mines_label.pack(side=tk.LEFT, padx=10)
@@ -55,7 +79,7 @@ class Minesweeper:
         self.status_label.pack(side=tk.LEFT, padx=10)
         
         self.board_frame = tk.Frame(self.root)
-        self.board_frame.grid(row=1, column=0)
+        self.board_frame.grid(row=2, column=0)
         
         self.buttons = []
         self.board = []
@@ -129,18 +153,13 @@ class Minesweeper:
             self.status_label.config(text="💀 游戏结束!", fg="red")
             if self.timer_id:
                 self.root.after_cancel(self.timer_id)
-            messagebox.showerror("游戏结束", "💥 你踩到地雷了!")
+            messagebox.showerror("游戏结束", "💥 你踩到地雷了!\n\n点击\"重新开始\"按钮继续游戏")
             return
             
-        self.reveal_cell(row, col)
+        self.reveal_single_cell(row, col)
         self.check_win()
         
-    def reveal_cell(self, row, col):
-        if not (0 <= row < self.board_size and 0 <= col < self.board_size):
-            return
-        if self.revealed[row][col] or self.flagged[row][col]:
-            return
-            
+    def reveal_single_cell(self, row, col):
         self.revealed[row][col] = True
         value = self.board[row][col]
         
@@ -149,11 +168,6 @@ class Minesweeper:
         
         if value == 0:
             btn.config(text="")
-            for dr in [-1, 0, 1]:
-                for dc in [-1, 0, 1]:
-                    if dr == 0 and dc == 0:
-                        continue
-                    self.reveal_cell(row + dr, col + dc)
         else:
             colors = {1: "blue", 2: "green", 3: "red", 4: "purple", 
                      5: "maroon", 6: "teal", 7: "black", 8: "gray"}
@@ -214,13 +228,16 @@ class Minesweeper:
             }
             self.victory_times.append(record)
             
-            messagebox.showinfo("恭喜!", f"🎉 你赢了!\n\n用时: {time_str}\n\n记录已保存!")
+            messagebox.showinfo("恭喜!", f"🎉 你赢了!\n\n用时: {time_str}\n\n记录已保存!\n点击\"重新开始\"继续挑战")
             
     def update_timer(self):
         if self.start_time and not self.game_over and not self.game_won:
             elapsed = int(time.time() - self.start_time)
             self.timer_label.config(text=f"⏱ 时间: {elapsed}秒")
             self.timer_id = self.root.after(1000, self.update_timer)
+            
+    def restart_game(self):
+        self.new_game(self.board_size, self.mines_count)
             
     def new_game(self, size, mines):
         if self.timer_id:
@@ -233,6 +250,8 @@ class Minesweeper:
         self.start_time = None
         self.timer_id = None
         
+        for widget in self.difficulty_frame.winfo_children():
+            widget.destroy()
         for widget in self.info_frame.winfo_children():
             widget.destroy()
         self.board_frame.destroy()
