@@ -22,8 +22,12 @@ class Minesweeper:
         self.victory_times = []
         self.timer_id = None
         
+        self.difficulty_frame = None
+        self.info_frame = None
+        self.board_frame = None
+        
         self.create_menu()
-        self.create_board()
+        self.create_ui()
         self.center_window()
         
     def create_menu(self):
@@ -41,9 +45,19 @@ class Minesweeper:
         menubar.add_cascade(label="游戏", menu=game_menu)
         self.root.config(menu=menubar)
         
-    def create_board(self):
+    def clear_all_frames(self):
+        if self.difficulty_frame:
+            self.difficulty_frame.destroy()
+        if self.info_frame:
+            self.info_frame.destroy()
+        if self.board_frame:
+            self.board_frame.destroy()
+            
+    def create_ui(self):
+        self.clear_all_frames()
+        
         self.difficulty_frame = tk.Frame(self.root)
-        self.difficulty_frame.grid(row=0, column=0, columnspan=self.board_size, pady=5)
+        self.difficulty_frame.grid(row=0, column=0, pady=5)
         
         tk.Button(self.difficulty_frame, text="初级 10×10", 
                   command=lambda: self.new_game(10, 15),
@@ -67,7 +81,7 @@ class Minesweeper:
         self.restart_btn.pack(side=tk.LEFT, padx=10)
         
         self.info_frame = tk.Frame(self.root)
-        self.info_frame.grid(row=1, column=0, columnspan=self.board_size, pady=5)
+        self.info_frame.grid(row=1, column=0, pady=5)
         
         self.mines_label = tk.Label(self.info_frame, text=f"💣 地雷: {self.mines_count}", font=("Arial", 12))
         self.mines_label.pack(side=tk.LEFT, padx=10)
@@ -164,10 +178,10 @@ class Minesweeper:
         value = self.board[row][col]
         
         btn = self.buttons[row][col]
-        btn.config(relief=tk.SUNKEN, bg="#f0f0f0")
+        btn.config(relief=tk.SUNKEN, bg="#c0c0c0")
         
         if value == 0:
-            btn.config(text="")
+            btn.config(text="·", fg="#a0a0a0")
         else:
             colors = {1: "blue", 2: "green", 3: "red", 4: "purple", 
                      5: "maroon", 6: "teal", 7: "black", 8: "gray"}
@@ -250,13 +264,7 @@ class Minesweeper:
         self.start_time = None
         self.timer_id = None
         
-        for widget in self.difficulty_frame.winfo_children():
-            widget.destroy()
-        for widget in self.info_frame.winfo_children():
-            widget.destroy()
-        self.board_frame.destroy()
-        
-        self.create_board()
+        self.create_ui()
         self.center_window()
         
     def custom_game(self):
