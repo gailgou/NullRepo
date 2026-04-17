@@ -8,7 +8,8 @@ class Minesweeper:
     def __init__(self, root):
         self.root = root
         self.root.title("扫雷游戏")
-        self.root.resizable(False, False)
+        self.root.resizable(True, True)
+        self.root.minsize(400, 300)
         
         self.board_size = 10
         self.mines_count = 15
@@ -22,9 +23,13 @@ class Minesweeper:
         self.victory_times = []
         self.timer_id = None
         
+        self.main_frame = None
         self.difficulty_frame = None
         self.info_frame = None
-        self.board_frame = None
+        self.canvas = None
+        self.scrollbar_y = None
+        self.scrollbar_x = None
+        self.board_inner_frame = None
         
         self.create_menu()
         self.create_ui()
@@ -46,18 +51,17 @@ class Minesweeper:
         self.root.config(menu=menubar)
         
     def clear_all_frames(self):
-        if self.difficulty_frame:
-            self.difficulty_frame.destroy()
-        if self.info_frame:
-            self.info_frame.destroy()
-        if self.board_frame:
-            self.board_frame.destroy()
+        for widget in self.root.winfo_children():
+            widget.destroy()
             
     def create_ui(self):
         self.clear_all_frames()
         
-        self.difficulty_frame = tk.Frame(self.root)
-        self.difficulty_frame.grid(row=0, column=0, pady=5)
+        self.main_frame = tk.Frame(self.root)
+        self.main_frame.pack(fill=tk.BOTH, expand=True, padx=5, pady=5)
+        
+        self.difficulty_frame = tk.Frame(self.main_frame)
+        self.difficulty_frame.pack(fill=tk.X, pady=5)
         
         tk.Button(self.difficulty_frame, text="初级 10×10", 
                   command=lambda: self.new_game(10, 15),
@@ -80,8 +84,8 @@ class Minesweeper:
                                       font=("Arial", 10, "bold"), bg="#ADD8E6")
         self.restart_btn.pack(side=tk.LEFT, padx=10)
         
-        self.info_frame = tk.Frame(self.root)
-        self.info_frame.grid(row=1, column=0, pady=5)
+        self.info_frame = tk.Frame(self.main_frame)
+        self.info_frame.pack(fill=tk.X, pady=5)
         
         self.mines_label = tk.Label(self.info_frame, text=f"💣 地雷: {self.mines_count}", font=("Arial", 12))
         self.mines_label.pack(side=tk.LEFT, padx=10)
@@ -92,8 +96,26 @@ class Minesweeper:
         self.status_label = tk.Label(self.info_frame, text="游戏开始!", font=("Arial", 12), fg="green")
         self.status_label.pack(side=tk.LEFT, padx=10)
         
-        self.board_frame = tk.Frame(self.root)
-        self.board_frame.grid(row=2, column=0)
+        self.canvas_frame = tk.Frame(self.main_frame)
+        self.canvas_frame.pack(fill=tk.BOTH, expand=True, pady=5)
+        
+        self.scrollbar_y = tk.Scrollbar(self.canvas_frame, orient=tk.VERTICAL)
+        self.scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        self.scrollbar_x = tk.Scrollbar(self.canvas_frame, orient=tk.HORIZONTAL)
+        self.scrollbar_x.pack(side=tk.BOTTOM, fill=tk.X)
+        
+        self.canvas = tk.Canvas(self.canvas_frame, 
+                                yscrollcommand=self.scrollbar_y.set,
+                                xscrollcommand=self.scrollbar_x.set,
+                                bg="#f0f0f0")
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        self.scrollbar_y.config(command=self.canvas.yview)
+        self.scrollbar_x.config(command=self.canvas.xview)
+        
+        self.board_inner_frame = tk.Frame(self.canvas, bg="#f0f0f0")
+        self.canvas.create_window((0, 0), window=self.board_inner_frame, anchor=tk.NW)
         
         self.buttons = []
         self.board = []
@@ -104,7 +126,7 @@ class Minesweeper:
             btn_row = []
             for col in range(self.board_size):
                 btn = tk.Button(
-                    self.board_frame, 
+                    self.board_inner_frame, 
                     width=3, 
                     height=1, 
                     font=("Arial", 12, "bold"),
@@ -116,6 +138,9 @@ class Minesweeper:
                 btn.bind("<Button-3>", lambda e, r=row, c=col: self.toggle_flag(r, c))
                 btn_row.append(btn)
             self.buttons.append(btn_row)
+        
+        self.board_inner_frame.update_idletasks()
+        self.canvas.config(scrollregion=self.canvas.bbox("all"))
         
         self.place_mines()
         self.calculate_numbers()
@@ -170,10 +195,15 @@ class Minesweeper:
             messagebox.showerror("游戏结束", "💥 你踩到地雷了!\n\n点击\"重新开始\"按钮继续游戏")
             return
             
-        self.reveal_single_cell(row, col)
+        self.reveal_chain(row, col)
         self.check_win()
         
-    def reveal_single_cell(self, row, col):
+    def reveal_chain(self, row, col):
+        if not (0 <= row < self.board_size and 0 <= col < self.board_size):
+            return
+        if self.revealed[row][col] or self.flagged[row][col]:
+            return
+            
         self.revealed[row][col] = True
         value = self.board[row][col]
         
@@ -182,6 +212,11 @@ class Minesweeper:
         
         if value == 0:
             btn.config(text="·", fg="#a0a0a0")
+            for dr in [-1, 0, 1]:
+                for dc in [-1, 0, 1]:
+                    if dr == 0 and dc == 0:
+                        continue
+                    self.reveal_chain(row + dr, col + dc)
         else:
             colors = {1: "blue", 2: "green", 3: "red", 4: "purple", 
                      5: "maroon", 6: "teal", 7: "black", 8: "gray"}
@@ -268,8 +303,8 @@ class Minesweeper:
         self.center_window()
         
     def custom_game(self):
-        size = simpledialog.askinteger("自定义棋盘", "请输入棋盘大小 (5-25):", 
-                                       minvalue=5, maxvalue=25)
+        size = simpledialog.askinteger("自定义棋盘", "请输入棋盘大小 (5-50):", 
+                                       minvalue=5, maxvalue=50)
         if size is None:
             return
             
@@ -299,8 +334,8 @@ class Minesweeper:
         
     def center_window(self):
         self.root.update_idletasks()
-        width = self.root.winfo_width()
-        height = self.root.winfo_height()
+        width = min(self.root.winfo_width(), self.root.winfo_screenwidth() - 100)
+        height = min(self.root.winfo_height(), self.root.winfo_screenheight() - 100)
         x = (self.root.winfo_screenwidth() // 2) - (width // 2)
         y = (self.root.winfo_screenheight() // 2) - (height // 2)
         self.root.geometry(f"{width}x{height}+{x}+{y}")
