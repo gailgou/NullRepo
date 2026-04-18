@@ -58,6 +58,48 @@ class DatabaseManager:
     def _cleanup(self):
         self._close_connection()
     
+    def _migrate_database(self, conn):
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='attendance_records'")
+        if not cursor.fetchone():
+            return
+        
+        cursor.execute("PRAGMA table_info(attendance_records)")
+        columns = [row['name'] for row in cursor.fetchall()]
+        
+        if 'rollcall_time' not in columns:
+            print("正在迁移数据库，添加点名时间字段...")
+            
+            cursor.execute('''
+                CREATE TABLE IF NOT EXISTS attendance_records_new (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    student_id INTEGER NOT NULL,
+                    class_id INTEGER NOT NULL,
+                    date TEXT NOT NULL,
+                    rollcall_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    status TEXT NOT NULL,
+                    create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
+                    FOREIGN KEY (class_id) REFERENCES classes (id) ON DELETE CASCADE
+                )
+            ''')
+            
+            cursor.execute('''
+                INSERT INTO attendance_records_new (student_id, class_id, date, status, create_time)
+                SELECT student_id, class_id, date, status, create_time FROM attendance_records
+            ''')
+            
+            cursor.execute('DROP TABLE attendance_records')
+            cursor.execute('ALTER TABLE attendance_records_new RENAME TO attendance_records')
+            
+            cursor.execute('CREATE INDEX IF NOT EXISTS idx_attendance_student ON attendance_records(student_id)')
+            cursor.execute('CREATE INDEX IF NOT EXISTS idx_attendance_class ON attendance_records(class_id)')
+            cursor.execute('CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance_records(date)')
+            
+            conn.commit()
+            print("数据库迁移完成！")
+    
     def _init_database(self):
         conn = self._get_connection()
         try:
@@ -83,17 +125,19 @@ class DatabaseManager:
                 )
             ''')
             
+            self._migrate_database(conn)
+            
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS attendance_records (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     student_id INTEGER NOT NULL,
                     class_id INTEGER NOT NULL,
                     date TEXT NOT NULL,
+                    rollcall_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     status TEXT NOT NULL,
                     create_time TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     FOREIGN KEY (student_id) REFERENCES students (id) ON DELETE CASCADE,
-                    FOREIGN KEY (class_id) REFERENCES classes (id) ON DELETE CASCADE,
-                    UNIQUE (student_id, date)
+                    FOREIGN KEY (class_id) REFERENCES classes (id) ON DELETE CASCADE
                 )
             ''')
             
@@ -295,12 +339,12 @@ class DatabaseManager:
             return False, "无效的考勤状态"
         
         try:
+            rollcall_time = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
             query = '''
-                INSERT INTO attendance_records (student_id, class_id, date, status)
-                VALUES (?, ?, ?, ?)
-                ON CONFLICT(student_id, date) DO UPDATE SET status = excluded.status
+                INSERT INTO attendance_records (student_id, class_id, date, rollcall_time, status)
+                VALUES (?, ?, ?, ?, ?)
             '''
-            self._execute_query(query, (student_id, class_id, date, status))
+            self._execute_query(query, (student_id, class_id, date, rollcall_time, status))
             return True, "考勤记录添加成功"
         except Exception as e:
             return False, f"添加考勤记录失败: {str(e)}"
@@ -308,11 +352,12 @@ class DatabaseManager:
     def get_attendance_by_date(self, class_id: int, date: str) -> List[Dict[str, Any]]:
         try:
             query = '''
-                SELECT ar.id, ar.student_id, ar.class_id, ar.date, ar.status, 
+                SELECT ar.id, ar.student_id, ar.class_id, ar.date, ar.rollcall_time, ar.status, 
                        s.student_id as student_number, s.name as student_name
                 FROM attendance_records ar
                 JOIN students s ON ar.student_id = s.id
                 WHERE ar.class_id = ? AND ar.date = ?
+                ORDER BY ar.rollcall_time DESC
             '''
             rows = self._execute_query(query, (class_id, date), fetch=True)
             return [dict(row) for row in rows]
@@ -330,14 +375,15 @@ class DatabaseManager:
             '''
             rows = self._execute_query(query, (student_id,), fetch=True)
             
-            stats = {'出勤': 0, '缺勤': 0, '迟到': 0, '请假': 0}
+            stats = {'出勤': 0, '缺勤': 0, '迟到': 0, '请假': 0, '总次数': 0}
             for row in rows:
                 if row['status'] in stats:
                     stats[row['status']] = row['count']
+                    stats['总次数'] += row['count']
             return stats
         except Exception as e:
             print(f"获取学生统计失败: {e}")
-            return {'出勤': 0, '缺勤': 0, '迟到': 0, '请假': 0}
+            return {'出勤': 0, '缺勤': 0, '迟到': 0, '请假': 0, '总次数': 0}
 
     def get_class_attendance_stats(self, class_id: int) -> Dict[str, Any]:
         try:
@@ -355,16 +401,18 @@ class DatabaseManager:
             ''', (class_id,))
             rows = cursor.fetchall()
             
+            cursor.execute('SELECT COUNT(*) as total FROM attendance_records WHERE class_id = ?', (class_id,))
+            total_records = cursor.fetchone()['total'] or 0
+            
             stats = {
                 'total_students': total_students,
                 '出勤': 0, '缺勤': 0, '迟到': 0, '请假': 0,
-                'total_records': 0
+                'total_records': total_records
             }
             
             for row in rows:
                 if row['status'] in stats:
                     stats[row['status']] = row['count']
-                    stats['total_records'] += row['count']
             
             if stats['total_records'] > 0:
                 stats['attendance_rate'] = round((stats['出勤'] / stats['total_records']) * 100, 2)
@@ -389,7 +437,8 @@ class DatabaseManager:
             query = '''
                 SELECT s.id as student_db_id, s.student_id, s.name,
                        SUM(CASE WHEN ar.status = '迟到' THEN 1 ELSE 0 END) as late_count,
-                       SUM(CASE WHEN ar.status = '缺勤' THEN 1 ELSE 0 END) as absent_count
+                       SUM(CASE WHEN ar.status = '缺勤' THEN 1 ELSE 0 END) as absent_count,
+                       COUNT(ar.id) as total_count
                 FROM students s
                 LEFT JOIN attendance_records ar ON s.id = ar.student_id
                 WHERE s.class_id = ?

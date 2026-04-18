@@ -127,17 +127,19 @@ class RollCallApp:
         tree_frame = ttk.Frame(student_frame)
         tree_frame.pack(fill=tk.BOTH, expand=True, pady=10)
         
-        columns = ('id', 'student_id', 'name', 'attendance', 'late', 'absent')
+        columns = ('id', 'student_id', 'name', 'total', 'attendance', 'late', 'absent')
         self.student_tree = ttk.Treeview(tree_frame, columns=columns, show='headings', height=20)
         self.student_tree.heading('id', text='序号')
         self.student_tree.heading('student_id', text='学号')
         self.student_tree.heading('name', text='姓名')
+        self.student_tree.heading('total', text='总次数')
         self.student_tree.heading('attendance', text='出勤')
         self.student_tree.heading('late', text='迟到')
         self.student_tree.heading('absent', text='缺勤')
         self.student_tree.column('id', width=60, minwidth=50)
         self.student_tree.column('student_id', width=120, minwidth=80)
         self.student_tree.column('name', width=120, minwidth=80)
+        self.student_tree.column('total', width=60, minwidth=50)
         self.student_tree.column('attendance', width=60, minwidth=50)
         self.student_tree.column('late', width=60, minwidth=50)
         self.student_tree.column('absent', width=60, minwidth=50)
@@ -261,7 +263,7 @@ class RollCallApp:
             stats = self.db.get_student_attendance_stats(student['id'])
             self.student_tree.insert('', tk.END, values=(
                 idx, student['student_id'], student['name'],
-                stats['出勤'], stats['迟到'], stats['缺勤']
+                stats['总次数'], stats['出勤'], stats['迟到'], stats['缺勤']
             ))
             
     def _refresh_stats(self):
