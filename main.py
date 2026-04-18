@@ -1,6 +1,5 @@
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
-from tkinter.font import Font
 from datetime import datetime
 import random
 import os
@@ -24,35 +23,10 @@ class RollCallApp:
         self.is_rolling = False
         self.current_student = None
         
-        self._setup_styles()
-        self._create_menu()
-        self._create_main_layout()
+        self._setup_ui()
         self._load_classes()
         
-    def _setup_styles(self):
-        style = ttk.Style()
-        style.configure('Title.TLabel', font=('Microsoft YaHei', 12, 'bold'))
-        style.configure('Big.TLabel', font=('Microsoft YaHei', 28, 'bold'))
-        style.configure('Red.TLabel', foreground='#d32f2f', font=('Microsoft YaHei', 28, 'bold'))
-        style.configure('Green.TLabel', foreground='#388e3c')
-        style.configure('Blue.TLabel', foreground='#1976d2')
-        style.configure('Action.TButton', padding=10)
-        
-    def _create_menu(self):
-        menubar = tk.Menu(self.root)
-        self.root.config(menu=menubar)
-        
-        file_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="文件", menu=file_menu)
-        file_menu.add_command(label="导入名单", command=self._import_dialog)
-        file_menu.add_separator()
-        file_menu.add_command(label="退出", command=self.root.quit)
-        
-        help_menu = tk.Menu(menubar, tearoff=0)
-        menubar.add_cascade(label="帮助", menu=help_menu)
-        help_menu.add_command(label="关于", command=self._show_about)
-        
-    def _create_main_layout(self):
+    def _setup_ui(self):
         self.main_paned = ttk.PanedWindow(self.root, orient=tk.HORIZONTAL)
         self.main_paned.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
         
@@ -60,24 +34,21 @@ class RollCallApp:
         self._create_right_panel()
         
     def _create_left_panel(self):
-        left_frame = ttk.Frame(self.main_paned, width=280)
+        left_frame = ttk.Frame(self.main_paned, width=300)
         self.main_paned.add(left_frame, weight=1)
         
-        class_label = ttk.Label(left_frame, text="班级管理", style='Title.TLabel')
+        class_label = ttk.Label(left_frame, text="班级管理", font=('Microsoft YaHei', 14, 'bold'))
         class_label.pack(pady=10)
         
         class_btn_frame = ttk.Frame(left_frame)
-        class_btn_frame.pack(fill=tk.X, pady=5, padx=5)
+        class_btn_frame.pack(fill=tk.X, pady=5, padx=10)
         
-        ttk.Button(class_btn_frame, text="添加班级", command=self._add_class_dialog, 
-                   style='Action.TButton', width=8).pack(side=tk.LEFT, padx=2)
-        ttk.Button(class_btn_frame, text="编辑班级", command=self._edit_class_dialog,
-                   style='Action.TButton', width=8).pack(side=tk.LEFT, padx=2)
-        ttk.Button(class_btn_frame, text="删除班级", command=self._delete_class_dialog,
-                   style='Action.TButton', width=8).pack(side=tk.LEFT, padx=2)
+        ttk.Button(class_btn_frame, text="添加班级", command=self._add_class_dialog).pack(side=tk.LEFT, padx=3, fill=tk.X, expand=True)
+        ttk.Button(class_btn_frame, text="编辑班级", command=self._edit_class_dialog).pack(side=tk.LEFT, padx=3, fill=tk.X, expand=True)
+        ttk.Button(class_btn_frame, text="删除班级", command=self._delete_class_dialog).pack(side=tk.LEFT, padx=3, fill=tk.X, expand=True)
         
         class_list_frame = ttk.LabelFrame(left_frame, text="班级列表", padding=5)
-        class_list_frame.pack(fill=tk.BOTH, expand=True, pady=10, padx=5)
+        class_list_frame.pack(fill=tk.BOTH, expand=True, pady=10, padx=10)
         
         columns = ('id', 'name')
         self.class_tree = ttk.Treeview(class_list_frame, columns=columns, show='headings', height=8)
@@ -95,14 +66,14 @@ class RollCallApp:
         self.class_tree.bind('<<TreeviewSelect>>', self._on_class_select)
         
         stats_frame = ttk.LabelFrame(left_frame, text="班级统计", padding=5)
-        stats_frame.pack(fill=tk.X, pady=5, padx=5)
+        stats_frame.pack(fill=tk.X, pady=5, padx=10)
         
         self.stats_text = tk.Text(stats_frame, height=6, width=35, state=tk.DISABLED, 
                                    font=('Microsoft YaHei', 10))
         self.stats_text.pack(fill=tk.X, padx=5, pady=5)
         
         high_risk_frame = ttk.LabelFrame(left_frame, text="重点关注人员", padding=5)
-        high_risk_frame.pack(fill=tk.BOTH, expand=True, pady=5, padx=5)
+        high_risk_frame.pack(fill=tk.BOTH, expand=True, pady=5, padx=10)
         
         columns = ('student_id', 'name', 'late', 'absent')
         self.high_risk_tree = ttk.Treeview(high_risk_frame, columns=columns, show='headings', height=6)
@@ -138,19 +109,14 @@ class RollCallApp:
         toolbar = ttk.Frame(student_frame)
         toolbar.pack(fill=tk.X, pady=5)
         
-        ttk.Button(toolbar, text="添加学生", command=self._add_student_dialog,
-                   style='Action.TButton', width=10).pack(side=tk.LEFT, padx=5)
-        ttk.Button(toolbar, text="编辑学生", command=self._edit_student_dialog,
-                   style='Action.TButton', width=10).pack(side=tk.LEFT, padx=5)
-        ttk.Button(toolbar, text="删除学生", command=self._delete_student_dialog,
-                   style='Action.TButton', width=10).pack(side=tk.LEFT, padx=5)
-        ttk.Button(toolbar, text="批量导入", command=self._import_dialog,
-                   style='Action.TButton', width=10).pack(side=tk.LEFT, padx=5)
+        ttk.Button(toolbar, text="添加学生", command=self._add_student_dialog).pack(side=tk.LEFT, padx=5)
+        ttk.Button(toolbar, text="编辑学生", command=self._edit_student_dialog).pack(side=tk.LEFT, padx=5)
+        ttk.Button(toolbar, text="删除学生", command=self._delete_student_dialog).pack(side=tk.LEFT, padx=5)
+        ttk.Button(toolbar, text="批量导入", command=self._import_dialog).pack(side=tk.LEFT, padx=5)
         
         ttk.Separator(toolbar, orient=tk.VERTICAL).pack(side=tk.LEFT, fill=tk.Y, padx=15)
         
-        sort_label = ttk.Label(toolbar, text="排序方式:", font=('Microsoft YaHei', 10))
-        sort_label.pack(side=tk.LEFT, padx=5)
+        ttk.Label(toolbar, text="排序:", font=('Microsoft YaHei', 10)).pack(side=tk.LEFT, padx=5)
         
         self.sort_var = tk.StringVar(value='student_id')
         ttk.Radiobutton(toolbar, text="学号", variable=self.sort_var, value='student_id', 
@@ -193,10 +159,10 @@ class RollCallApp:
         center_frame.pack(expand=True)
         
         self.current_name_label = ttk.Label(center_frame, text="请选择班级开始点名", 
-                                              style='Big.TLabel', anchor='center')
+                                              font=('Microsoft YaHei', 28, 'bold'))
         self.current_name_label.pack(pady=20)
         
-        self.current_id_label = ttk.Label(center_frame, text="", style='Title.TLabel')
+        self.current_id_label = ttk.Label(center_frame, text="", font=('Microsoft YaHei', 14))
         self.current_id_label.pack(pady=10)
         
         self.status_label = ttk.Label(center_frame, text="", font=('Microsoft YaHei', 12))
@@ -208,12 +174,10 @@ class RollCallApp:
         btn_frame = ttk.Frame(control_frame)
         btn_frame.pack(pady=10)
         
-        self.start_btn = ttk.Button(btn_frame, text="开始点名", command=self._start_rollcall,
-                                    style='Action.TButton', width=15)
+        self.start_btn = ttk.Button(btn_frame, text="开始点名", command=self._start_rollcall)
         self.start_btn.pack(side=tk.LEFT, padx=20)
         
-        self.stop_btn = ttk.Button(btn_frame, text="停止", command=self._stop_rollcall,
-                                   style='Action.TButton', width=15, state=tk.DISABLED)
+        self.stop_btn = ttk.Button(btn_frame, text="停止", command=self._stop_rollcall, state=tk.DISABLED)
         self.stop_btn.pack(side=tk.LEFT, padx=20)
         
         status_btn_frame = ttk.Frame(control_frame)
@@ -221,15 +185,10 @@ class RollCallApp:
         
         ttk.Label(status_btn_frame, text="标记状态:", font=('Microsoft YaHei', 10)).pack(side=tk.LEFT, padx=10)
         
-        self.status_buttons = []
-        status_colors = {'出勤': '#4CAF50', '缺勤': '#f44336', '迟到': '#FF9800', '请假': '#2196F3'}
-        
         for status in ['出勤', '缺勤', '迟到', '请假']:
             btn = ttk.Button(status_btn_frame, text=status, 
-                             command=lambda s=status: self._mark_status(s),
-                             style='Action.TButton', width=10)
+                             command=lambda s=status: self._mark_status(s))
             btn.pack(side=tk.LEFT, padx=10)
-            self.status_buttons.append(btn)
         
         ttk.Separator(control_frame, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=15)
         
@@ -244,9 +203,14 @@ class RollCallApp:
                                                font=('Microsoft YaHei', 11))
         self.remaining_count_label.pack(side=tk.LEFT, padx=20)
         
-        self.finish_btn = ttk.Button(info_frame, text="结束点名", command=self._finish_rollcall,
-                                     style='Action.TButton', width=15)
+        self.finish_btn = ttk.Button(info_frame, text="结束点名", command=self._finish_rollcall)
         self.finish_btn.pack(side=tk.RIGHT, padx=20)
+        
+    def _center_dialog(self, dialog, width, height):
+        dialog.update_idletasks()
+        x = (self.root.winfo_width() // 2) + self.root.winfo_x() - (width // 2)
+        y = (self.root.winfo_height() // 2) + self.root.winfo_y() - (height // 2)
+        dialog.geometry(f'{width}x{height}+{x}+{y}')
         
     def _load_classes(self):
         for item in self.class_tree.get_children():
@@ -274,7 +238,7 @@ class RollCallApp:
         
         self.named_students = set()
         self.current_student = None
-        self.current_name_label.config(text="准备开始点名", style='Big.TLabel')
+        self.current_name_label.config(text="准备开始点名", font=('Microsoft YaHei', 28, 'bold'))
         self.current_id_label.config(text="")
         self.status_label.config(text="")
         
@@ -336,18 +300,25 @@ class RollCallApp:
     def _add_class_dialog(self):
         dialog = tk.Toplevel(self.root)
         dialog.title("添加班级")
-        dialog.geometry("350x180")
+        dialog.geometry("400x200")
         dialog.transient(self.root)
-        dialog.grab_set()
         dialog.resizable(False, False)
         
-        ttk.Label(dialog, text="请输入班级名称:", font=('Microsoft YaHei', 10)).pack(pady=15)
+        self._center_dialog(dialog, 400, 200)
         
-        name_entry = ttk.Entry(dialog, width=35, font=('Microsoft YaHei', 11))
+        main_frame = ttk.Frame(dialog, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(main_frame, text="请输入班级名称:", font=('Microsoft YaHei', 11)).pack(pady=10)
+        
+        name_entry = ttk.Entry(main_frame, width=30, font=('Microsoft YaHei', 11))
         name_entry.pack(pady=10)
         name_entry.focus_set()
         
-        def on_add(event=None):
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=20)
+        
+        def on_add():
             name = name_entry.get().strip()
             if name:
                 success, msg = self.db.add_class(name)
@@ -360,15 +331,13 @@ class RollCallApp:
             else:
                 messagebox.showwarning("警告", "请输入班级名称", parent=dialog)
         
-        btn_frame = ttk.Frame(dialog)
-        btn_frame.pack(pady=15)
+        ok_btn = ttk.Button(btn_frame, text="确定", command=on_add, width=12)
+        ok_btn.pack(side=tk.LEFT, padx=15)
         
-        ttk.Button(btn_frame, text="确定", command=on_add, 
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame, text="取消", command=dialog.destroy,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
+        cancel_btn = ttk.Button(btn_frame, text="取消", command=dialog.destroy, width=12)
+        cancel_btn.pack(side=tk.LEFT, padx=15)
         
-        dialog.bind('<Return>', on_add)
+        dialog.bind('<Return>', lambda e: on_add())
         
     def _edit_class_dialog(self):
         selected = self.class_tree.selection()
@@ -381,20 +350,27 @@ class RollCallApp:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("编辑班级")
-        dialog.geometry("350x180")
+        dialog.geometry("400x200")
         dialog.transient(self.root)
-        dialog.grab_set()
         dialog.resizable(False, False)
         
-        ttk.Label(dialog, text="请输入新班级名称:", font=('Microsoft YaHei', 10)).pack(pady=15)
+        self._center_dialog(dialog, 400, 200)
         
-        name_entry = ttk.Entry(dialog, width=35, font=('Microsoft YaHei', 11))
+        main_frame = ttk.Frame(dialog, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(main_frame, text="请输入新班级名称:", font=('Microsoft YaHei', 11)).pack(pady=10)
+        
+        name_entry = ttk.Entry(main_frame, width=30, font=('Microsoft YaHei', 11))
         name_entry.insert(0, old_name)
         name_entry.pack(pady=10)
         name_entry.select_range(0, tk.END)
         name_entry.focus_set()
         
-        def on_edit(event=None):
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=20)
+        
+        def on_edit():
             new_name = name_entry.get().strip()
             if new_name:
                 success, msg = self.db.update_class(class_id, new_name)
@@ -407,15 +383,10 @@ class RollCallApp:
             else:
                 messagebox.showwarning("警告", "请输入班级名称", parent=dialog)
         
-        btn_frame = ttk.Frame(dialog)
-        btn_frame.pack(pady=15)
+        ttk.Button(btn_frame, text="确定", command=on_edit, width=12).pack(side=tk.LEFT, padx=15)
+        ttk.Button(btn_frame, text="取消", command=dialog.destroy, width=12).pack(side=tk.LEFT, padx=15)
         
-        ttk.Button(btn_frame, text="确定", command=on_edit,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame, text="取消", command=dialog.destroy,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        
-        dialog.bind('<Return>', on_edit)
+        dialog.bind('<Return>', lambda e: on_edit())
         
     def _delete_class_dialog(self):
         selected = self.class_tree.selection()
@@ -444,27 +415,34 @@ class RollCallApp:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("添加学生")
-        dialog.geometry("400x220")
+        dialog.geometry("450x280")
         dialog.transient(self.root)
-        dialog.grab_set()
         dialog.resizable(False, False)
         
-        ttk.Label(dialog, text="当前班级: " + self.current_class_name, 
-                  font=('Microsoft YaHei', 10)).pack(pady=10)
+        self._center_dialog(dialog, 450, 280)
         
-        input_frame = ttk.Frame(dialog)
-        input_frame.pack(pady=10)
+        main_frame = ttk.Frame(dialog, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
         
-        ttk.Label(input_frame, text="学号:", font=('Microsoft YaHei', 10)).grid(row=0, column=0, padx=5, pady=10, sticky='e')
+        ttk.Label(main_frame, text=f"当前班级: {self.current_class_name}", 
+                  font=('Microsoft YaHei', 11)).pack(pady=5)
+        
+        input_frame = ttk.Frame(main_frame)
+        input_frame.pack(pady=15)
+        
+        ttk.Label(input_frame, text="学号:", font=('Microsoft YaHei', 11)).grid(row=0, column=0, padx=10, pady=15, sticky='e')
         id_entry = ttk.Entry(input_frame, width=25, font=('Microsoft YaHei', 11))
-        id_entry.grid(row=0, column=1, padx=5, pady=10)
+        id_entry.grid(row=0, column=1, padx=10, pady=15)
         id_entry.focus_set()
         
-        ttk.Label(input_frame, text="姓名:", font=('Microsoft YaHei', 10)).grid(row=1, column=0, padx=5, pady=10, sticky='e')
+        ttk.Label(input_frame, text="姓名:", font=('Microsoft YaHei', 11)).grid(row=1, column=0, padx=10, pady=15, sticky='e')
         name_entry = ttk.Entry(input_frame, width=25, font=('Microsoft YaHei', 11))
-        name_entry.grid(row=1, column=1, padx=5, pady=10)
+        name_entry.grid(row=1, column=1, padx=10, pady=15)
         
-        def on_add(event=None):
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=10)
+        
+        def on_add():
             student_id = id_entry.get().strip()
             name = name_entry.get().strip()
             
@@ -481,15 +459,10 @@ class RollCallApp:
             else:
                 messagebox.showerror("错误", msg, parent=dialog)
         
-        btn_frame = ttk.Frame(dialog)
-        btn_frame.pack(pady=10)
+        ttk.Button(btn_frame, text="确定", command=on_add, width=12).pack(side=tk.LEFT, padx=20)
+        ttk.Button(btn_frame, text="取消", command=dialog.destroy, width=12).pack(side=tk.LEFT, padx=20)
         
-        ttk.Button(btn_frame, text="确定", command=on_add,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame, text="取消", command=dialog.destroy,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        
-        dialog.bind('<Return>', on_add)
+        dialog.bind('<Return>', lambda e: on_add())
         
     def _edit_student_dialog(self):
         selected = self.student_tree.selection()
@@ -503,30 +476,36 @@ class RollCallApp:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("编辑学生")
-        dialog.geometry("400x220")
+        dialog.geometry("450x280")
         dialog.transient(self.root)
-        dialog.grab_set()
         dialog.resizable(False, False)
         
-        ttk.Label(dialog, text="编辑学生信息", 
-                  font=('Microsoft YaHei', 10)).pack(pady=10)
+        self._center_dialog(dialog, 450, 280)
         
-        input_frame = ttk.Frame(dialog)
-        input_frame.pack(pady=10)
+        main_frame = ttk.Frame(dialog, padding=20)
+        main_frame.pack(fill=tk.BOTH, expand=True)
         
-        ttk.Label(input_frame, text="学号:", font=('Microsoft YaHei', 10)).grid(row=0, column=0, padx=5, pady=10, sticky='e')
+        ttk.Label(main_frame, text="编辑学生信息", font=('Microsoft YaHei', 11)).pack(pady=5)
+        
+        input_frame = ttk.Frame(main_frame)
+        input_frame.pack(pady=15)
+        
+        ttk.Label(input_frame, text="学号:", font=('Microsoft YaHei', 11)).grid(row=0, column=0, padx=10, pady=15, sticky='e')
         id_entry = ttk.Entry(input_frame, width=25, font=('Microsoft YaHei', 11))
         id_entry.insert(0, student_id)
-        id_entry.grid(row=0, column=1, padx=5, pady=10)
+        id_entry.grid(row=0, column=1, padx=10, pady=15)
         id_entry.select_range(0, tk.END)
         id_entry.focus_set()
         
-        ttk.Label(input_frame, text="姓名:", font=('Microsoft YaHei', 10)).grid(row=1, column=0, padx=5, pady=10, sticky='e')
+        ttk.Label(input_frame, text="姓名:", font=('Microsoft YaHei', 11)).grid(row=1, column=0, padx=10, pady=15, sticky='e')
         name_entry = ttk.Entry(input_frame, width=25, font=('Microsoft YaHei', 11))
         name_entry.insert(0, name)
-        name_entry.grid(row=1, column=1, padx=5, pady=10)
+        name_entry.grid(row=1, column=1, padx=10, pady=15)
         
-        def on_edit(event=None):
+        btn_frame = ttk.Frame(main_frame)
+        btn_frame.pack(pady=10)
+        
+        def on_edit():
             new_student_id = id_entry.get().strip()
             new_name = name_entry.get().strip()
             
@@ -542,15 +521,10 @@ class RollCallApp:
             else:
                 messagebox.showerror("错误", msg, parent=dialog)
         
-        btn_frame = ttk.Frame(dialog)
-        btn_frame.pack(pady=10)
+        ttk.Button(btn_frame, text="确定", command=on_edit, width=12).pack(side=tk.LEFT, padx=20)
+        ttk.Button(btn_frame, text="取消", command=dialog.destroy, width=12).pack(side=tk.LEFT, padx=20)
         
-        ttk.Button(btn_frame, text="确定", command=on_edit,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame, text="取消", command=dialog.destroy,
-                  style='Action.TButton', width=12).pack(side=tk.LEFT, padx=10)
-        
-        dialog.bind('<Return>', on_edit)
+        dialog.bind('<Return>', lambda e: on_edit())
         
     def _delete_student_dialog(self):
         selected = self.student_tree.selection()
@@ -603,8 +577,6 @@ class RollCallApp:
                         name = ' '.join(parts[1:]).strip()
                         if student_id and name:
                             students_data.append((student_id, name))
-                    else:
-                        print(f"警告: 第 {line_num} 行格式不正确: {line}")
             
             if not students_data:
                 messagebox.showwarning("警告", "文件中没有找到有效数据\n\n支持的格式:\n- 学号 姓名 (空格分隔)\n- 学号,姓名 (逗号分隔)")
@@ -645,7 +617,7 @@ class RollCallApp:
         self.is_rolling = True
         self.start_btn.config(state=tk.DISABLED)
         self.stop_btn.config(state=tk.NORMAL)
-        self.current_name_label.config(style='Big.TLabel')
+        self.current_name_label.config(font=('Microsoft YaHei', 28, 'bold'))
         
         self._roll_animation()
         
@@ -673,7 +645,7 @@ class RollCallApp:
         if remaining:
             final_selected = random.choice(remaining)
             self.current_name_label.config(text=final_selected['name'])
-            self.current_name_label.config(style='Red.TLabel')
+            self.current_name_label.config(font=('Microsoft YaHei', 28, 'bold'), foreground='#d32f2f')
             self.current_id_label.config(text=final_selected['student_id'])
             self.status_label.config(text="请选择该学生的出勤状态")
             
@@ -708,7 +680,7 @@ class RollCallApp:
             self._update_rollcall_counts()
             self._refresh_stats()
             self._refresh_high_risk()
-            self.current_name_label.config(style='Big.TLabel')
+            self.current_name_label.config(foreground='black')
             self.current_student = None
         else:
             messagebox.showerror("错误", msg)
@@ -752,36 +724,16 @@ class RollCallApp:
         
         self.named_students = set()
         self.current_student = None
-        self.current_name_label.config(text="准备开始点名", style='Big.TLabel')
+        self.current_name_label.config(text="准备开始点名", font=('Microsoft YaHei', 28, 'bold'), foreground='black')
         self.current_id_label.config(text="")
         self.status_label.config(text="")
         self._update_rollcall_counts()
         self._refresh_students()
         self._refresh_stats()
-        
-    def _show_about(self):
-        messagebox.showinfo(
-            "关于",
-            "课堂点名系统 v1.0\n\n"
-            "功能说明：\n"
-            "1. 多班级管理\n"
-            "2. 学生信息管理\n"
-            "3. 随机点名（动画效果）\n"
-            "4. 考勤统计\n"
-            "5. 重点关注人员标记\n\n"
-            "重点关注规则:\n"
-            "迟到 > 5次 或 缺勤 > 3次"
-        )
 
 
 def main():
     root = tk.Tk()
-    
-    try:
-        root.tk.call('wm', 'iconphoto', root._w, tk.PhotoImage(file='icon.png'))
-    except:
-        pass
-    
     app = RollCallApp(root)
     root.mainloop()
 
