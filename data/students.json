@@ -1,0 +1,30 @@
+[
+  {
+    "student_id": "1111",
+    "name": "1111",
+    "chinese": 34.0,
+    "math": 66.0,
+    "english": 89.0
+  },
+  {
+    "student_id": "111",
+    "name": "111",
+    "chinese": 60.0,
+    "math": 77.0,
+    "english": 66.0
+  },
+  {
+    "student_id": "223",
+    "name": "1212",
+    "chinese": 99.0,
+    "math": 99.0,
+    "english": 99.0
+  },
+  {
+    "student_id": "444",
+    "name": "张三",
+    "chinese": 100.0,
+    "math": 100.0,
+    "english": 100.0
+  }
+]
