@@ -35,7 +35,7 @@ def parse_args():
                         help=f'水印位置 (默认: bottom-right，可选: {", ".join(WATERMARK_POSITIONS.keys())})')
     parser.add_argument('--watermark-opacity', type=float, default=0.3, help='水印透明度 0-1 (默认: 0.3)')
     parser.add_argument('--watermark-size', type=float, default=0.05, 
-                        help='水印字体大小比例 (默认: 0.05，即图片较小边的5%，范围建议 0.01-0.2)')
+                        help='水印字体大小比例 (默认: 0.05，即图片较小边的5%%，范围建议 0.01-0.2)')
     
     parser.add_argument('--rename', type=str, default='original',
                         choices=['original', 'sequence', 'time'],
