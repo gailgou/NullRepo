@@ -56,7 +56,7 @@ def test_basic_processing():
             'text': 'TEST',
             'position': 'center',
             'opacity': 0.5,
-            'font_size': 50,
+            'font_size': 0.1,
             'color': (255, 255, 255)
         },
         'rename': {

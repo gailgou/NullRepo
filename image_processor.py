@@ -63,17 +63,22 @@ class ImageProcessor:
         
         position = watermark_config.get('position', 'bottom-right')
         opacity = watermark_config.get('opacity', 0.3)
-        font_size = watermark_config.get('font_size', 30)
+        font_size_ratio = watermark_config.get('font_size', 0.05)
         color = watermark_config.get('color', (255, 255, 255))
         
         watermark_layer = Image.new('RGBA', img.size, (255, 255, 255, 0))
         draw = ImageDraw.Draw(watermark_layer)
         
+        img_width, img_height = img.size
+        
+        actual_font_size = int(min(img_width, img_height) * font_size_ratio)
+        actual_font_size = max(10, min(actual_font_size, 200))
+        
         try:
-            font = ImageFont.truetype("/System/Library/Fonts/PingFang.ttc", font_size)
+            font = ImageFont.truetype("/System/Library/Fonts/PingFang.ttc", actual_font_size)
         except:
             try:
-                font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", font_size)
+                font = ImageFont.truetype("/System/Library/Fonts/Helvetica.ttc", actual_font_size)
             except:
                 font = ImageFont.load_default()
         
@@ -82,7 +87,6 @@ class ImageProcessor:
         text_height = bbox[3] - bbox[1]
         
         pos_config = self.watermark_positions.get(position, self.watermark_positions['bottom-right'])
-        img_width, img_height = img.size
         
         if isinstance(pos_config[0], float):
             x = int(img_width * pos_config[0] - text_width / 2)

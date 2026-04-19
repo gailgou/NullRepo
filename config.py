@@ -8,7 +8,7 @@ DEFAULT_CONFIG = {
         'text': '',
         'position': 'bottom-right',
         'opacity': 0.3,
-        'font_size': 30,
+        'font_size': 0.05,
         'color': (255, 255, 255)
     },
     'rename': {
