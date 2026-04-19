@@ -182,9 +182,14 @@ def search_students():
     students = calculate_stats(students)
     
     if keyword:
-        students = [s for s in students if 
-                    keyword in s['student_id'].lower() or 
-                    keyword in s['name'].lower()]
+        exact_match_students = [s for s in students if s['student_id'].lower() == keyword]
+        
+        if exact_match_students:
+            students = exact_match_students
+        else:
+            students = [s for s in students if 
+                        keyword in s['student_id'].lower() or 
+                        keyword in s['name'].lower()]
     
     if filter_pass == 'pass':
         students = [s for s in students if s['is_pass']]
@@ -289,4 +294,4 @@ def auth_status():
 
 if __name__ == '__main__':
     init_data()
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=5001)

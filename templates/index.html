@@ -607,7 +607,8 @@
                                 <option value="fail">存在不及格</option>
                             </select>
                         </div>
-                        <button class="btn btn-info" onclick="loadStudents()">🔄 刷新</button>
+                        <button class="btn btn-info" onclick="searchStudents()">🔄 刷新搜索</button>
+                        <button class="btn btn-warning" onclick="clearSearch()">📋 显示全部</button>
                     </div>
                 </div>
                 
@@ -993,6 +994,12 @@
             } catch (error) {
                 showToast('搜索失败', 'error');
             }
+        }
+        
+        function clearSearch() {
+            document.getElementById('searchKeyword').value = '';
+            document.getElementById('filterPass').value = '';
+            loadStudents();
         }
         
         function renderStudentTable(students) {
