@@ -552,9 +552,14 @@ class VideoEditor(QMainWindow):
             return
 
         try:
-            desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+            project_dir = os.path.dirname(os.path.abspath(__file__))
+            exports_dir = os.path.join(project_dir, "exports")
+            
+            if not os.path.exists(exports_dir):
+                os.makedirs(exports_dir)
+            
             default_filename = f"frame_{self.format_time(export_time).replace(':', '_')}.png"
-            default_path = os.path.join(desktop_path, default_filename)
+            default_path = os.path.join(exports_dir, default_filename)
 
             file_path, selected_filter = QFileDialog.getSaveFileName(
                 self,
@@ -572,6 +577,10 @@ class VideoEditor(QMainWindow):
                 else:
                     file_path += '.jpg'
 
+            target_dir = os.path.dirname(file_path)
+            if target_dir and not os.path.exists(target_dir):
+                os.makedirs(target_dir)
+
             frame = self.video_clip.get_frame(export_time)
             
             pil_image = Image.fromarray(frame)
@@ -584,14 +593,51 @@ class VideoEditor(QMainWindow):
             QMessageBox.information(
                 self,
                 "导出成功",
-                f"帧图片已成功导出到:\n{file_path}"
+                f"帧图片已成功导出到:\n{file_path}\n\n提示: 如果需要保存到桌面，请在文件对话框中导航到桌面。"
             )
 
         except PermissionError as e:
-            self.show_error_message(
-                "权限不足", 
-                f"没有权限保存到该位置。\n\n错误信息: {str(e)}\n\n建议: 尝试保存到桌面或其他用户目录。"
+            project_dir = os.path.dirname(os.path.abspath(__file__))
+            exports_dir = os.path.join(project_dir, "exports")
+            
+            reply = QMessageBox.question(
+                self,
+                "权限不足",
+                f"无法保存到所选位置，可能是沙箱环境限制。\n\n"
+                f"错误信息: {str(e)}\n\n"
+                f"是否自动保存到项目目录？\n"
+                f"位置: {exports_dir}",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
             )
+            
+            if reply == QMessageBox.StandardButton.Yes:
+                try:
+                    if not os.path.exists(exports_dir):
+                        os.makedirs(exports_dir)
+                    
+                    default_filename = f"frame_{self.format_time(export_time).replace(':', '_')}.png"
+                    file_path = os.path.join(exports_dir, default_filename)
+                    
+                    frame = self.video_clip.get_frame(export_time)
+                    pil_image = Image.fromarray(frame)
+                    pil_image.save(file_path, 'PNG')
+                    
+                    QMessageBox.information(
+                        self,
+                        "导出成功",
+                        f"由于权限限制，帧图片已保存到项目目录:\n{file_path}"
+                    )
+                except Exception as e2:
+                    self.show_error_message("导出失败", f"即使保存到项目目录也失败:\n{str(e2)}")
+            else:
+                self.show_error_message(
+                    "权限不足", 
+                    f"无法保存到该位置。\n\n"
+                    f"建议: 尝试保存到以下位置之一:\n"
+                    f"1. 项目目录: {project_dir}\n"
+                    f"2. 使用文件对话框中的 'exports' 文件夹\n\n"
+                    f"错误信息: {str(e)}"
+                )
         except Exception as e:
             self.show_error_message("导出失败", f"导出帧图片时发生错误:\n{str(e)}")
 
