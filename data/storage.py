@@ -93,32 +93,48 @@ class StorageManager:
         return False, failed_attempts, 0
     
     def increment_failed_attempts(self):
-        config = self.load_config()
-        if not config:
+        if not os.path.exists(self.config_file):
             return
         
-        failed_attempts = config.get("failed_attempts", 0) + 1
-        config["failed_attempts"] = failed_attempts
-        
-        if failed_attempts >= 5:
-            lock_duration = timedelta(minutes=5)
-            config["lock_until"] = (datetime.now() + lock_duration).isoformat()
-        
-        with open(self.config_file, 'w', encoding='utf-8') as f:
-            json.dump(config, f)
-        
-        return failed_attempts
+        try:
+            with open(self.config_file, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            
+            if not isinstance(config, dict):
+                return
+            
+            failed_attempts = config.get("failed_attempts", 0) + 1
+            config["failed_attempts"] = failed_attempts
+            
+            if failed_attempts >= 5:
+                lock_duration = timedelta(minutes=5)
+                config["lock_until"] = (datetime.now() + lock_duration).isoformat()
+            
+            with open(self.config_file, 'w', encoding='utf-8') as f:
+                json.dump(config, f)
+            
+            return failed_attempts
+        except Exception:
+            return
     
     def _reset_failed_attempts(self):
-        config = self.load_config()
-        if not config:
+        if not os.path.exists(self.config_file):
             return
         
-        config["failed_attempts"] = 0
-        config["lock_until"] = None
-        
-        with open(self.config_file, 'w', encoding='utf-8') as f:
-            json.dump(config, f)
+        try:
+            with open(self.config_file, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            
+            if not isinstance(config, dict):
+                return
+            
+            config["failed_attempts"] = 0
+            config["lock_until"] = None
+            
+            with open(self.config_file, 'w', encoding='utf-8') as f:
+                json.dump(config, f)
+        except Exception:
+            pass
     
     def unlock_on_success(self):
         self._reset_failed_attempts()

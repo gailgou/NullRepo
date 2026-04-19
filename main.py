@@ -2,12 +2,14 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 import sys
 import os
+import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from data.storage import StorageManager
 from data.record_manager import RecordManager
 from utils.encryption import EncryptionManager
+from utils.password_utils import PasswordUtils
 
 
 class PasswordManagerApp:
@@ -15,7 +17,6 @@ class PasswordManagerApp:
         self.storage_manager = StorageManager()
         self.encryption_manager = None
         self.record_manager = None
-        self.current_window = None
         
         self.root = tk.Tk()
         self.root.title("密码管理器")
@@ -173,50 +174,54 @@ class PasswordManagerApp:
         thread.start()
     
     def _setup_password(self):
-        password = self.password_entry.get()
-        confirm = self.confirm_entry.get()
-        hint = self.hint_entry.get()
-        
-        if not password:
-            messagebox.showerror("错误", "密码不能为空")
-            return
-        
-        if len(password) < 6:
-            messagebox.showerror("错误", "密码长度至少为6个字符")
-            return
-        
-        if password != confirm:
-            messagebox.showerror("错误", "两次输入的密码不一致")
-            return
-        
-        password_hash, salt = EncryptionManager.hash_password(password)
-        self.storage_manager.save_master_password(password_hash, salt, hint)
-        
-        messagebox.showinfo("成功", "主密码设置成功！")
-        
-        self._on_login_success(password)
+        try:
+            password = self.password_entry.get()
+            confirm = self.confirm_entry.get()
+            hint = self.hint_entry.get()
+            
+            if not password:
+                messagebox.showerror("错误", "密码不能为空")
+                return
+            
+            if len(password) < 6:
+                messagebox.showerror("错误", "密码长度至少为6个字符")
+                return
+            
+            if password != confirm:
+                messagebox.showerror("错误", "两次输入的密码不一致")
+                return
+            
+            password_hash, salt = EncryptionManager.hash_password(password)
+            self.storage_manager.save_master_password(password_hash, salt, hint)
+            
+            messagebox.showinfo("成功", "主密码设置成功！")
+            
+            self._on_login_success(password)
+        except Exception as e:
+            messagebox.showerror("错误", f"设置密码失败: {e}")
+            traceback.print_exc()
     
     def _verify_password(self):
-        password = self.password_entry.get()
-        
-        if not password:
-            messagebox.showerror("错误", "请输入密码")
-            return
-        
-        is_locked, attempts, remaining = self.storage_manager.check_lock_status()
-        if is_locked:
-            return
-        
-        config = self.storage_manager.load_config()
-        stored_hash = config.get("master_password_hash")
-        salt = config.get("salt")
-        
-        if not stored_hash or not salt:
-            messagebox.showerror("错误", "配置文件损坏，请重新设置主密码")
-            self._reset_config()
-            return
-        
         try:
+            password = self.password_entry.get()
+            
+            if not password:
+                messagebox.showerror("错误", "请输入密码")
+                return
+            
+            is_locked, attempts, remaining = self.storage_manager.check_lock_status()
+            if is_locked:
+                return
+            
+            config = self.storage_manager.load_config()
+            stored_hash = config.get("master_password_hash")
+            salt = config.get("salt")
+            
+            if not stored_hash or not salt:
+                messagebox.showerror("错误", "配置文件损坏，请重新设置主密码")
+                self._reset_config()
+                return
+            
             if EncryptionManager.verify_password(password, stored_hash, salt):
                 self.storage_manager.unlock_on_success()
                 self._on_login_success(password)
@@ -232,6 +237,7 @@ class PasswordManagerApp:
                     self.password_entry.delete(0, tk.END)
         except Exception as e:
             messagebox.showerror("错误", f"验证密码时出错: {e}")
+            traceback.print_exc()
     
     def _reset_config(self):
         import shutil
@@ -250,14 +256,14 @@ class PasswordManagerApp:
             messagebox.showinfo("密码提示", "未设置密码提示")
     
     def _on_login_success(self, master_password: str):
-        config = self.storage_manager.load_config()
-        salt = config.get("salt")
-        
-        if salt is None:
-            messagebox.showerror("错误", "配置文件损坏")
-            return
-        
         try:
+            config = self.storage_manager.load_config()
+            salt = config.get("salt")
+            
+            if salt is None:
+                messagebox.showerror("错误", "配置文件损坏")
+                return
+            
             self.encryption_manager = EncryptionManager(master_password, salt)
             self.record_manager = RecordManager(self.encryption_manager)
             
@@ -271,6 +277,7 @@ class PasswordManagerApp:
             self._show_main_window()
         except Exception as e:
             messagebox.showerror("错误", f"初始化失败: {e}")
+            traceback.print_exc()
     
     def _show_main_window(self):
         for widget in self.root.winfo_children():
@@ -303,7 +310,7 @@ class PasswordManagerApp:
         self.platform_combo.pack(side=tk.LEFT, padx=(0, 10))
         self.platform_combo.bind("<<ComboboxSelected>>", self._on_search)
         
-        add_button = ttk.Button(toolbar_frame, text="➕ 添加", command=self._add_record)
+        add_button = ttk.Button(toolbar_frame, text="➕ 添加", command=self._on_add_clicked)
         add_button.pack(side=tk.RIGHT, padx=(5, 0))
         
         gen_button = ttk.Button(toolbar_frame, text="🔑 生成密码", command=self._show_password_generator)
@@ -379,22 +386,25 @@ class PasswordManagerApp:
         button_frame = ttk.Frame(detail_frame)
         button_frame.pack(fill=tk.X, pady=(10, 0))
         
-        self.edit_button = ttk.Button(button_frame, text="✏️ 编辑", command=self._edit_record, state=tk.DISABLED)
+        self.edit_button = ttk.Button(button_frame, text="✏️ 编辑", command=self._on_edit_clicked, state=tk.DISABLED)
         self.edit_button.pack(side=tk.LEFT, padx=(0, 5))
         
-        self.save_button = ttk.Button(button_frame, text="💾 保存", command=self._save_record, state=tk.DISABLED)
+        self.save_button = ttk.Button(button_frame, text="💾 保存", command=self._on_save_clicked, state=tk.DISABLED)
         self.save_button.pack(side=tk.LEFT, padx=(0, 5))
         
-        self.delete_button = ttk.Button(button_frame, text="🗑️ 删除", command=self._delete_record, state=tk.DISABLED)
+        self.delete_button = ttk.Button(button_frame, text="🗑️ 删除", command=self._on_delete_clicked, state=tk.DISABLED)
         self.delete_button.pack(side=tk.LEFT, padx=(0, 5))
         
-        self.cancel_button = ttk.Button(button_frame, text="❌ 取消", command=self._cancel_edit, state=tk.DISABLED)
+        self.cancel_button = ttk.Button(button_frame, text="❌ 取消", command=self._on_cancel_clicked, state=tk.DISABLED)
         self.cancel_button.pack(side=tk.LEFT, padx=(0, 5))
         
         self.status_label = ttk.Label(main_frame, text="就绪", relief=tk.SUNKEN, anchor=tk.W)
         self.status_label.pack(fill=tk.X, pady=(10, 0))
         
         self.selected_record_id = None
+        self.is_editing = False
+        self.is_adding = False
+        
         self._refresh_tree()
         self._update_platform_list()
     
@@ -435,6 +445,9 @@ class PasswordManagerApp:
         self._refresh_tree()
     
     def _on_select(self, event):
+        if self.is_editing or self.is_adding:
+            return
+        
         selection = self.tree.selection()
         if not selection:
             self._clear_detail()
@@ -446,10 +459,11 @@ class PasswordManagerApp:
         if record:
             self.selected_record_id = record_id
             self._fill_detail(record)
-            self._set_edit_mode(False)
+            self._set_view_mode()
     
     def _clear_detail(self):
         self.selected_record_id = None
+        
         self.platform_entry.config(state=tk.NORMAL)
         self.platform_entry.delete(0, tk.END)
         self.platform_entry.config(state=tk.DISABLED)
@@ -467,7 +481,8 @@ class PasswordManagerApp:
         self.notes_entry.config(state=tk.DISABLED)
         
         self.strength_label.config(text="")
-        self._set_edit_buttons_state(False)
+        
+        self._set_view_mode()
     
     def _fill_detail(self, record):
         self.platform_entry.config(state=tk.NORMAL)
@@ -492,39 +507,73 @@ class PasswordManagerApp:
         
         self._check_password_strength()
     
-    def _set_detail_state(self, enabled: bool):
-        state = tk.NORMAL if enabled else tk.DISABLED
-        self.platform_entry.config(state=state)
-        self.account_entry.config(state=state)
-        self.password_entry.config(state=state)
-        self.notes_entry.config(state=state)
-    
-    def _set_edit_buttons_state(self, enabled: bool):
-        if enabled and self.selected_record_id:
-            self.edit_button.config(state=tk.NORMAL)
-            self.delete_button.config(state=tk.NORMAL)
-            self.copy_account_btn.config(state=tk.NORMAL)
-            self.copy_password_btn.config(state=tk.NORMAL)
-        else:
-            self.edit_button.config(state=tk.DISABLED)
-            self.delete_button.config(state=tk.DISABLED)
-            self.copy_account_btn.config(state=tk.DISABLED)
-            self.copy_password_btn.config(state=tk.DISABLED)
+    def _set_view_mode(self):
+        self.is_editing = False
+        self.is_adding = False
         
+        self.platform_entry.config(state=tk.DISABLED)
+        self.account_entry.config(state=tk.DISABLED)
+        self.password_entry.config(state=tk.DISABLED)
+        self.notes_entry.config(state=tk.DISABLED)
+        
+        self.edit_button.config(state=tk.NORMAL if self.selected_record_id else tk.DISABLED)
         self.save_button.config(state=tk.DISABLED)
+        self.delete_button.config(state=tk.NORMAL if self.selected_record_id else tk.DISABLED)
         self.cancel_button.config(state=tk.DISABLED)
+        
+        self.copy_account_btn.config(state=tk.NORMAL if self.selected_record_id else tk.DISABLED)
+        self.copy_password_btn.config(state=tk.NORMAL if self.selected_record_id else tk.DISABLED)
+        
+        self.save_button.config(text="💾 保存")
     
-    def _set_edit_mode(self, is_editing: bool):
-        if is_editing:
-            self._set_detail_state(True)
-            self.edit_button.config(state=tk.DISABLED)
-            self.save_button.config(state=tk.NORMAL)
-            self.delete_button.config(state=tk.DISABLED)
-            self.cancel_button.config(state=tk.NORMAL)
-            self.status_label.config(text="编辑中...")
-        else:
-            self._set_detail_state(False)
-            self._set_edit_buttons_state(True)
+    def _set_edit_mode(self):
+        self.is_editing = True
+        self.is_adding = False
+        
+        self.platform_entry.config(state=tk.NORMAL)
+        self.account_entry.config(state=tk.NORMAL)
+        self.password_entry.config(state=tk.NORMAL)
+        self.notes_entry.config(state=tk.NORMAL)
+        
+        self.edit_button.config(state=tk.DISABLED)
+        self.save_button.config(state=tk.NORMAL)
+        self.delete_button.config(state=tk.DISABLED)
+        self.cancel_button.config(state=tk.NORMAL)
+        
+        self.copy_account_btn.config(state=tk.DISABLED)
+        self.copy_password_btn.config(state=tk.DISABLED)
+        
+        self.status_label.config(text="编辑中...")
+    
+    def _set_add_mode(self):
+        self.selected_record_id = None
+        self.is_editing = False
+        self.is_adding = True
+        
+        self.platform_entry.config(state=tk.NORMAL)
+        self.platform_entry.delete(0, tk.END)
+        
+        self.account_entry.config(state=tk.NORMAL)
+        self.account_entry.delete(0, tk.END)
+        
+        self.password_entry.config(state=tk.NORMAL)
+        self.password_entry.delete(0, tk.END)
+        
+        self.notes_entry.config(state=tk.NORMAL)
+        self.notes_entry.delete(0, tk.END)
+        
+        self.strength_label.config(text="")
+        
+        self.edit_button.config(state=tk.DISABLED)
+        self.save_button.config(state=tk.NORMAL)
+        self.delete_button.config(state=tk.DISABLED)
+        self.cancel_button.config(state=tk.NORMAL)
+        
+        self.copy_account_btn.config(state=tk.DISABLED)
+        self.copy_password_btn.config(state=tk.DISABLED)
+        
+        self.save_button.config(text="💾 添加")
+        self.status_label.config(text="添加新记录...")
     
     def _toggle_password_visibility(self):
         if self.show_password_var.get():
@@ -566,83 +615,86 @@ class PasswordManagerApp:
         except Exception as e:
             messagebox.showerror("错误", f"复制失败: {e}")
     
-    def _add_record(self):
-        self.selected_record_id = None
-        self._clear_detail()
-        self._set_detail_state(True)
-        
-        self.save_button.config(state=tk.NORMAL)
-        self.cancel_button.config(state=tk.NORMAL)
-        self.save_button.config(text="💾 添加")
-        self.status_label.config(text="添加新记录...")
+    def _on_add_clicked(self):
+        self._set_add_mode()
+        self.tree.selection_remove(self.tree.selection())
     
-    def _edit_record(self):
+    def _on_edit_clicked(self):
         if not self.selected_record_id:
             return
-        self._set_edit_mode(True)
+        self._set_edit_mode()
     
-    def _save_record(self):
-        platform = self.platform_entry.get().strip()
-        account = self.account_entry.get().strip()
-        password = self.password_entry.get()
-        notes = self.notes_entry.get().strip()
-        
-        if not platform:
-            messagebox.showerror("错误", "请输入平台名称")
-            return
-        if not account:
-            messagebox.showerror("错误", "请输入账号")
-            return
-        if not password:
-            messagebox.showerror("错误", "请输入密码")
-            return
-        
-        if self.selected_record_id:
-            self.record_manager.update_record(
-                self.selected_record_id,
-                platform=platform,
-                account=account,
-                password=password,
-                notes=notes
-            )
-            messagebox.showinfo("成功", "记录已更新")
-        else:
-            self.record_manager.add_record(
-                platform=platform,
-                account=account,
-                password=password,
-                notes=notes
-            )
-            messagebox.showinfo("成功", "记录已添加")
-        
-        self._save_records_to_file()
-        self._refresh_tree()
-        self._update_platform_list()
-        self._set_edit_mode(False)
-        self.save_button.config(text="💾 保存")
+    def _on_save_clicked(self):
+        try:
+            platform = self.platform_entry.get().strip()
+            account = self.account_entry.get().strip()
+            password = self.password_entry.get()
+            notes = self.notes_entry.get().strip()
+            
+            if not platform:
+                messagebox.showerror("错误", "请输入平台名称")
+                return
+            if not account:
+                messagebox.showerror("错误", "请输入账号")
+                return
+            if not password:
+                messagebox.showerror("错误", "请输入密码")
+                return
+            
+            if self.is_adding:
+                self.record_manager.add_record(
+                    platform=platform,
+                    account=account,
+                    password=password,
+                    notes=notes
+                )
+                messagebox.showinfo("成功", "记录已添加")
+            else:
+                self.record_manager.update_record(
+                    self.selected_record_id,
+                    platform=platform,
+                    account=account,
+                    password=password,
+                    notes=notes
+                )
+                messagebox.showinfo("成功", "记录已更新")
+            
+            self._save_records_to_file()
+            self._refresh_tree()
+            self._update_platform_list()
+            
+            self._clear_detail()
+        except Exception as e:
+            messagebox.showerror("错误", f"保存失败: {e}")
+            traceback.print_exc()
     
-    def _delete_record(self):
+    def _on_delete_clicked(self):
         if not self.selected_record_id:
             return
         
         if not messagebox.askyesno("确认", "确定要删除这条记录吗？"):
             return
         
-        self.record_manager.delete_record(self.selected_record_id)
-        self._save_records_to_file()
-        self._refresh_tree()
-        self._update_platform_list()
-        self._clear_detail()
-        self.status_label.config(text="记录已删除")
-    
-    def _cancel_edit(self):
-        if self.selected_record_id:
-            record = self.record_manager.get_record(self.selected_record_id)
-            if record:
-                self._fill_detail(record)
-            self._set_edit_mode(False)
-        else:
+        try:
+            self.record_manager.delete_record(self.selected_record_id)
+            self._save_records_to_file()
+            self._refresh_tree()
+            self._update_platform_list()
             self._clear_detail()
+            self.status_label.config(text="记录已删除")
+        except Exception as e:
+            messagebox.showerror("错误", f"删除失败: {e}")
+            traceback.print_exc()
+    
+    def _on_cancel_clicked(self):
+        if self.is_adding:
+            self._clear_detail()
+        else:
+            if self.selected_record_id:
+                record = self.record_manager.get_record(self.selected_record_id)
+                if record:
+                    self._fill_detail(record)
+            self._set_view_mode()
         
         self.save_button.config(text="💾 保存")
     
@@ -652,12 +704,13 @@ class PasswordManagerApp:
             self.storage_manager.save_records(encrypted_data)
         except Exception as e:
             messagebox.showerror("错误", f"保存记录失败: {e}")
+            traceback.print_exc()
     
     def _show_password_generator(self):
         PasswordGeneratorWindow(self.root, self._on_password_generated)
     
     def _on_password_generated(self, password: str):
-        if self.selected_record_id or self.save_button['state'] == tk.NORMAL:
+        if self.is_adding or self.is_editing:
             current_state = self.password_entry['state']
             self.password_entry.config(state=tk.NORMAL)
             self.password_entry.delete(0, tk.END)
@@ -674,8 +727,11 @@ class PasswordManagerApp:
                 messagebox.showinfo("已生成", f"生成的密码:\n{password}")
     
     def _on_close(self):
-        if self.record_manager:
-            self._save_records_to_file()
+        try:
+            if self.record_manager:
+                self._save_records_to_file()
+        except Exception:
+            pass
         self.root.quit()
         self.root.destroy()
         sys.exit(0)
@@ -686,7 +742,7 @@ class PasswordGeneratorWindow:
         self.on_generate = on_generate_callback
         self.window = tk.Toplevel(parent)
         self.window.title("密码生成器")
-        self.window.geometry("400x350")
+        self.window.geometry("420x400")
         self.window.resizable(False, False)
         self.window.transient(parent)
         self.window.grab_set()
@@ -702,7 +758,7 @@ class PasswordGeneratorWindow:
             text="🔑 随机密码生成器",
             font=("Arial", 14, "bold")
         )
-        title_label.pack(pady=(0, 20))
+        title_label.pack(pady=(0, 15))
         
         length_frame = ttk.Frame(main_frame)
         length_frame.pack(fill=tk.X, pady=(0, 10))
@@ -710,12 +766,14 @@ class PasswordGeneratorWindow:
         ttk.Label(length_frame, text="密码长度:").pack(side=tk.LEFT)
         
         self.length_var = tk.IntVar(value=16)
+        
         length_spin = ttk.Spinbox(
             length_frame,
             from_=8,
             to=64,
             textvariable=self.length_var,
-            width=10
+            width=10,
+            command=self._on_param_changed
         )
         length_spin.pack(side=tk.LEFT, padx=(10, 0))
         
@@ -732,16 +790,40 @@ class PasswordGeneratorWindow:
         options_frame.pack(fill=tk.X, pady=(0, 10))
         
         self.include_upper = tk.BooleanVar(value=True)
-        ttk.Checkbutton(options_frame, text="大写字母 (A-Z)", variable=self.include_upper).pack(anchor=tk.W)
+        cb_upper = ttk.Checkbutton(
+            options_frame, 
+            text="大写字母 (A-Z)", 
+            variable=self.include_upper,
+            command=self._on_param_changed
+        )
+        cb_upper.pack(anchor=tk.W)
         
         self.include_lower = tk.BooleanVar(value=True)
-        ttk.Checkbutton(options_frame, text="小写字母 (a-z)", variable=self.include_lower).pack(anchor=tk.W)
+        cb_lower = ttk.Checkbutton(
+            options_frame, 
+            text="小写字母 (a-z)", 
+            variable=self.include_lower,
+            command=self._on_param_changed
+        )
+        cb_lower.pack(anchor=tk.W)
         
         self.include_digits = tk.BooleanVar(value=True)
-        ttk.Checkbutton(options_frame, text="数字 (0-9)", variable=self.include_digits).pack(anchor=tk.W)
+        cb_digits = ttk.Checkbutton(
+            options_frame, 
+            text="数字 (0-9)", 
+            variable=self.include_digits,
+            command=self._on_param_changed
+        )
+        cb_digits.pack(anchor=tk.W)
         
         self.include_special = tk.BooleanVar(value=True)
-        ttk.Checkbutton(options_frame, text="特殊字符 (!@#$...)", variable=self.include_special).pack(anchor=tk.W)
+        cb_special = ttk.Checkbutton(
+            options_frame, 
+            text="特殊字符 (!@#$...)", 
+            variable=self.include_special,
+            command=self._on_param_changed
+        )
+        cb_special.pack(anchor=tk.W)
         
         result_frame = ttk.LabelFrame(main_frame, text="生成结果", padding="10")
         result_frame.pack(fill=tk.X, pady=(0, 10))
@@ -782,7 +864,19 @@ class PasswordGeneratorWindow:
         )
         use_button.pack(side=tk.LEFT)
         
+        self.length_slider.bind("<ButtonRelease-1>", self._on_slider_released)
+        self.length_slider.bind("<Motion>", self._on_slider_motion)
+        
         self._generate()
+    
+    def _on_param_changed(self):
+        self._generate()
+    
+    def _on_slider_released(self, event=None):
+        self._generate()
+    
+    def _on_slider_motion(self, event=None):
+        pass
     
     def _generate(self):
         length = self.length_var.get()
@@ -832,9 +926,6 @@ class PasswordGeneratorWindow:
         
         self.on_generate(password)
         self.window.destroy()
-
-
-from utils.password_utils import PasswordUtils
 
 
 def main():
