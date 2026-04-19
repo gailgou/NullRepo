@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学生成绩管理系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: #fff;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 25px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+        }
+        
+        .auth-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .auth-status {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .auth-status.authenticated {
+            background: rgba(76, 175, 80, 0.2);
+            color: #4caf50;
+        }
+        
+        .auth-status.guest {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: #fff;
+        }
+        
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(17, 153, 142, 0.4);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+            color: #fff;
+        }
+        
+        .btn-danger:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(235, 51, 73, 0.4);
+        }
+        
+        .btn-warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: #fff;
+        }
+        
+        .btn-warning:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(240, 147, 251, 0.4);
+        }
+        
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: #fff;
+        }
+        
+        .btn-info:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(79, 172, 254, 0.4);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .main-content {
+            padding: 30px;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+        
+        .tab-btn {
+            padding: 12px 25px;
+            border: 2px solid #eee;
+            background: #fff;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-btn:hover {
+            border-color: #667eea;
+            color: #667eea;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+            display: inline-block;
+        }
+        
+        .form-row {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #555;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .search-section {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+        }
+        
+        th, td {
+            padding: 15px 12px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        tr:hover {
+            background: #f5f7ff;
+        }
+        
+        tr:nth-child(even) {
+            background: #fafbfc;
+        }
+        
+        tr:nth-child(even):hover {
+            background: #f5f7ff;
+        }
+        
+        .rank-badge {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        
+        .rank-1 {
+            background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%);
+            color: #fff;
+        }
+        
+        .rank-2 {
+            background: linear-gradient(135deg, #c0c0c0 0%, #a8a8a8 100%);
+            color: #fff;
+        }
+        
+        .rank-3 {
+            background: linear-gradient(135deg, #cd7f32 0%, #b87333 100%);
+            color: #fff;
+        }
+        
+        .rank-other {
+            background: #e0e0e0;
+            color: #666;
+        }
+        
+        .pass-status {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-weight: 500;
+            font-size: 13px;
+        }
+        
+        .pass-status.pass {
+            background: rgba(76, 175, 80, 0.15);
+            color: #2e7d32;
+        }
+        
+        .pass-status.fail {
+            background: rgba(244, 67, 54, 0.15);
+            color: #c62828;
+        }
+        
+        .action-btns {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        
+        .action-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        
+        .action-btn.edit {
+            background: #4caf50;
+            color: #fff;
+        }
+        
+        .action-btn.delete {
+            background: #f44336;
+            color: #fff;
+        }
+        
+        .action-btn:hover {
+            transform: scale(1.05);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stat-card:nth-child(2) {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .stat-card:nth-child(3) {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        
+        .stat-card:nth-child(4) {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        
+        .stat-card:nth-child(5) {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+        
+        .stat-card:nth-child(6) {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+        
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .modal-content {
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            animation: modalSlideIn 0.3s ease;
+        }
+        
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .modal-header h3 {
+            font-size: 20px;
+            color: #333;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            transition: color 0.3s;
+        }
+        
+        .modal-close:hover {
+            color: #333;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 10px;
+            color: #fff;
+            font-weight: 500;
+            z-index: 2000;
+            animation: toastSlideIn 0.3s ease;
+        }
+        
+        .toast.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        
+        .toast.error {
+            background: linear-gradient(135deg, #eb3349 0%, #f45c43 100%);
+        }
+        
+        @keyframes toastSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(100px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .subject-selector {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+        
+        .subject-btn {
+            padding: 12px 30px;
+            border: 2px solid #667eea;
+            background: #fff;
+            color: #667eea;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .subject-btn:hover {
+            background: #667eea;
+            color: #fff;
+        }
+        
+        .subject-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+            border-color: transparent;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+        
+        .empty-state svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+        
+        .empty-state p {
+            font-size: 16px;
+        }
+        
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .form-row {
+                flex-direction: column;
+            }
+            
+            .search-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .tabs {
+                flex-direction: column;
+            }
+            
+            .tab-btn {
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 学生成绩管理系统</h1>
+            <div class="auth-section">
+                <span class="auth-status guest" id="authStatus">👤 游客模式（仅查看）</span>
+                <button class="btn btn-primary" id="loginBtn" onclick="showLoginModal()">🔐 管理员登录</button>
+                <button class="btn btn-danger" id="logoutBtn" style="display: none;" onclick="logout()">🚪 退出登录</button>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('students', event)">📋 学生列表</button>
+                <button class="tab-btn" onclick="switchTab('add', event)">➕ 添加学生</button>
+                <button class="tab-btn" onclick="switchTab('subjects', event)">📊 科目统计</button>
+                <button class="tab-btn" onclick="switchTab('export', event)">💾 导出数据</button>
+            </div>
+            
+            <div id="tab-students" class="tab-content active">
+                <div class="card">
+                    <div class="card-title">🔍 搜索与筛选</div>
+                    <div class="search-section">
+                        <div class="form-group">
+                            <label>按学号/姓名搜索</label>
+                            <input type="text" id="searchKeyword" placeholder="输入学号或姓名..." oninput="searchStudents()">
+                        </div>
+                        <div class="form-group">
+                            <label>及格状态筛选</label>
+                            <select id="filterPass" onchange="searchStudents()">
+                                <option value="">全部</option>
+                                <option value="pass">全部及格</option>
+                                <option value="fail">存在不及格</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-info" onclick="searchStudents()">🔄 刷新搜索</button>
+                        <button class="btn btn-warning" onclick="clearSearch()">📋 显示全部</button>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">📊 班级统计概览</div>
+                    <div class="stats-grid" id="classStats">
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">学生总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">全部及格</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">存在不及格</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">平均分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">及格率</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">最高分</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title">📋 学生成绩列表</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>学号</th>
+                                    <th>姓名</th>
+                                    <th>语文</th>
+                                    <th>数学</th>
+                                    <th>英语</th>
+                                    <th>总分</th>
+                                    <th>平均分</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-add" class="tab-content">
+                <div class="card">
+                    <div class="card-title">➕ 添加新学生</div>
+                    <form id="addStudentForm">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>学号 *</label>
+                                <input type="text" id="addStudentId" required placeholder="例如: 2024001">
+                            </div>
+                            <div class="form-group">
+                                <label>姓名 *</label>
+                                <input type="text" id="addName" required placeholder="请输入姓名">
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>语文成绩 *</label>
+                                <input type="number" id="addChinese" required min="0" max="100" step="0.5" placeholder="0-100">
+                            </div>
+                            <div class="form-group">
+                                <label>数学成绩 *</label>
+                                <input type="number" id="addMath" required min="0" max="100" step="0.5" placeholder="0-100">
+                            </div>
+                            <div class="form-group">
+                                <label>英语成绩 *</label>
+                                <input type="number" id="addEnglish" required min="0" max="100" step="0.5" placeholder="0-100">
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-success">✅ 添加学生</button>
+                            <button type="reset" class="btn btn-primary">🔄 重置表单</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div id="tab-subjects" class="tab-content">
+                <div class="card">
+                    <div class="card-title">📊 分科目统计</div>
+                    <div class="subject-selector">
+                        <button class="subject-btn active" onclick="loadSubjectStats('chinese')">📖 语文</button>
+                        <button class="subject-btn" onclick="loadSubjectStats('math')">🔢 数学</button>
+                        <button class="subject-btn" onclick="loadSubjectStats('english')">🔤 英语</button>
+                    </div>
+                    
+                    <div class="stats-grid" id="subjectStats">
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">平均分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">最高分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">最低分</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">及格人数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">不及格人数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value">-</div>
+                            <div class="stat-label">及格率</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-title" id="subjectTableTitle">📖 语文成绩排名</div>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>学号</th>
+                                    <th>姓名</th>
+                                    <th>分数</th>
+                                    <th>状态</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subjectTableBody">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="tab-export" class="tab-content">
+                <div class="card">
+                    <div class="card-title">💾 导出学生成绩</div>
+                    <p style="margin-bottom: 20px; color: #666;">
+                        点击下方按钮导出所有学生成绩为 CSV 文件，可使用 Excel 打开查看。
+                    </p>
+                    <div class="form-actions">
+                        <button class="btn btn-success" onclick="exportCSV()">📥 导出为 CSV</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal" id="loginModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔐 管理员登录</h3>
+                <button class="modal-close" onclick="closeModal('loginModal')">&times;</button>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>管理员密码</label>
+                    <input type="password" id="loginPassword" required placeholder="请输入密码">
+                    <p style="margin-top: 10px; font-size: 12px; color: #999;">
+                        💡 默认密码: <code>admin123</code>
+                    </p>
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn btn-primary">✅ 登录</button>
+                    <button type="button" class="btn btn-info" onclick="closeModal('loginModal')">❌ 取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="modal" id="editModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ 修改学生信息</h3>
+                <button class="modal-close" onclick="closeModal('editModal')">&times;</button>
+            </div>
+            <form id="editStudentForm">
+                <input type="hidden" id="editOriginalId">
+                <div class="form-group">
+                    <label>学号（不可修改）</label>
+                    <input type="text" id="editStudentId" disabled>
+                </div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="editName" required>
+                </div>
+                <div class="form-group">
+                    <label>语文成绩 *</label>
+                    <input type="number" id="editChinese" required min="0" max="100" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label>数学成绩 *</label>
+                    <input type="number" id="editMath" required min="0" max="100" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label>英语成绩 *</label>
+                    <input type="number" id="editEnglish" required min="0" max="100" step="0.5">
+                </div>
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="submit" class="btn btn-success">✅ 保存修改</button>
+                    <button type="button" class="btn btn-info" onclick="closeModal('editModal')">❌ 取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <div class="modal" id="deleteModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚠️ 确认删除</h3>
+                <button class="modal-close" onclick="closeModal('deleteModal')">&times;</button>
+            </div>
+            <p style="margin-bottom: 20px; color: #666;">
+                确定要删除学生 <strong id="deleteStudentName"></strong>（学号: <span id="deleteStudentId"></span>）的信息吗？
+            </p>
+            <p style="margin-bottom: 20px; color: #f44336; font-size: 13px;">
+                ❗ 此操作不可撤销！
+            </p>
+            <div class="form-actions">
+                <button class="btn btn-danger" onclick="confirmDelete()">✅ 确认删除</button>
+                <button class="btn btn-info" onclick="closeModal('deleteModal')">❌ 取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isAuthenticated = false;
+        let currentSubject = 'chinese';
+        let pendingDeleteId = null;
+        let pendingDeleteName = null;
+        
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.style.animation = 'toastSlideIn 0.3s ease reverse';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+        
+        function showLoginModal() {
+            document.getElementById('loginModal').classList.add('active');
+            document.getElementById('loginPassword').value = '';
+            document.getElementById('loginPassword').focus();
+        }
+        
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+        
+        function switchTab(tabName, event) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if (event && event.target) {
+                event.target.classList.add('active');
+            } else {
+                const tabs = ['students', 'add', 'subjects', 'export'];
+                const index = tabs.indexOf(tabName);
+                const buttons = document.querySelectorAll('.tab-btn');
+                if (index !== -1 && buttons[index]) {
+                    buttons[index].classList.add('active');
+                }
+            }
+            
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+            
+            if (tabName === 'students') {
+                loadStudents();
+            } else if (tabName === 'subjects') {
+                loadSubjectStats(currentSubject);
+            }
+        }
+        
+        async function checkAuthStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                isAuthenticated = data.authenticated;
+                updateAuthUI();
+            } catch (error) {
+                console.error('检查登录状态失败:', error);
+            }
+        }
+        
+        function updateAuthUI() {
+            const authStatus = document.getElementById('authStatus');
+            const loginBtn = document.getElementById('loginBtn');
+            const logoutBtn = document.getElementById('logoutBtn');
+            
+            if (isAuthenticated) {
+                authStatus.className = 'auth-status authenticated';
+                authStatus.textContent = '🔒 管理员模式（可编辑）';
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'inline-block';
+            } else {
+                authStatus.className = 'auth-status guest';
+                authStatus.textContent = '👤 游客模式（仅查看）';
+                loginBtn.style.display = 'inline-block';
+                logoutBtn.style.display = 'none';
+            }
+        }
+        
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const password = document.getElementById('loginPassword').value;
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({password})
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    isAuthenticated = true;
+                    updateAuthUI();
+                    closeModal('loginModal');
+                    showToast('登录成功！', 'success');
+                    loadStudents();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (error) {
+                showToast('登录失败，请重试', 'error');
+            }
+        });
+        
+        async function logout() {
+            try {
+                await fetch('/api/logout', {method: 'POST'});
+                isAuthenticated = false;
+                updateAuthUI();
+                showToast('已退出登录', 'success');
+                loadStudents();
+            } catch (error) {
+                showToast('退出失败', 'error');
+            }
+        }
+        
+        async function loadStudents() {
+            try {
+                const response = await fetch('/api/students');
+                const data = await response.json();
+                
+                if (data.success) {
+                    renderStudentTable(data.students);
+                    updateClassStats(data.students);
+                }
+            } catch (error) {
+                showToast('加载学生列表失败', 'error');
+            }
+        }
+        
+        async function searchStudents() {
+            const keyword = document.getElementById('searchKeyword').value;
+            const filterPass = document.getElementById('filterPass').value;
+            
+            let url = '/api/search?';
+            if (keyword) url += `keyword=${encodeURIComponent(keyword)}&`;
+            if (filterPass) url += `filter_pass=${filterPass}&`;
+            
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.success) {
+                    renderStudentTable(data.students);
+                    updateClassStats(data.students);
+                }
+            } catch (error) {
+                showToast('搜索失败', 'error');
+            }
+        }
+        
+        function clearSearch() {
+            document.getElementById('searchKeyword').value = '';
+            document.getElementById('filterPass').value = '';
+            loadStudents();
+        }
+        
+        function renderStudentTable(students) {
+            const tbody = document.getElementById('studentTableBody');
+            
+            if (students.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="10">
+                            <div class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="9" cy="7" r="4"/>
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                                </svg>
+                                <p>暂无学生数据</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = students.map(student => {
+                const rankClass = student.rank <= 3 ? `rank-${student.rank}` : 'rank-other';
+                const passClass = student.is_pass ? 'pass' : 'fail';
+                const passText = student.is_pass ? '全部及格' : '不及格';
+                
+                let actionButtons = '';
+                if (isAuthenticated) {
+                    actionButtons = `
+                        <div class="action-btns">
+                            <button class="action-btn edit" onclick="editStudent('${student.student_id}')">✏️ 修改</button>
+                            <button class="action-btn delete" onclick="showDeleteModal('${student.student_id}', '${student.name}')">🗑️ 删除</button>
+                        </div>
+                    `;
+                } else {
+                    actionButtons = '<span style="color: #999; font-size: 12px;">无权限</span>';
+                }
+                
+                return `
+                    <tr>
+                        <td><span class="rank-badge ${rankClass}">${student.rank}</span></td>
+                        <td>${student.student_id}</td>
+                        <td>${student.name}</td>
+                        <td>${student.chinese}</td>
+                        <td>${student.math}</td>
+                        <td>${student.english}</td>
+                        <td><strong>${student.total}</strong></td>
+                        <td>${student.average}</td>
+                        <td><span class="pass-status ${passClass}">${passText}</span></td>
+                        <td>${actionButtons}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function updateClassStats(students) {
+            const statsGrid = document.getElementById('classStats');
+            
+            if (students.length === 0) {
+                statsGrid.innerHTML = `
+                    <div class="stat-card"><div class="stat-value">0</div><div class="stat-label">学生总数</div></div>
+                    <div class="stat-card"><div class="stat-value">0</div><div class="stat-label">全部及格</div></div>
+                    <div class="stat-card"><div class="stat-value">0</div><div class="stat-label">存在不及格</div></div>
+                    <div class="stat-card"><div class="stat-value">-</div><div class="stat-label">平均分</div></div>
+                    <div class="stat-card"><div class="stat-value">-</div><div class="stat-label">及格率</div></div>
+                    <div class="stat-card"><div class="stat-value">-</div><div class="stat-label">最高分</div></div>
+                `;
+                return;
+            }
+            
+            const totalCount = students.length;
+            const passCount = students.filter(s => s.is_pass).length;
+            const failCount = totalCount - passCount;
+            const passRate = totalCount > 0 ? (passCount / totalCount * 100).toFixed(1) : 0;
+            const avgTotal = (students.reduce((sum, s) => sum + s.average, 0) / totalCount).toFixed(1);
+            const maxTotal = Math.max(...students.map(s => s.total));
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card"><div class="stat-value">${totalCount}</div><div class="stat-label">学生总数</div></div>
+                <div class="stat-card"><div class="stat-value">${passCount}</div><div class="stat-label">全部及格</div></div>
+                <div class="stat-card"><div class="stat-value">${failCount}</div><div class="stat-label">存在不及格</div></div>
+                <div class="stat-card"><div class="stat-value">${avgTotal}</div><div class="stat-label">平均分</div></div>
+                <div class="stat-card"><div class="stat-value">${passRate}%</div><div class="stat-label">及格率</div></div>
+                <div class="stat-card"><div class="stat-value">${maxTotal}</div><div class="stat-label">最高分</div></div>
+            `;
+        }
+        
+        document.getElementById('addStudentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!isAuthenticated) {
+                showToast('请先登录管理员账号', 'error');
+                showLoginModal();
+                return;
+            }
+            
+            const studentData = {
+                student_id: document.getElementById('addStudentId').value.trim(),
+                name: document.getElementById('addName').value.trim(),
+                chinese: parseFloat(document.getElementById('addChinese').value) || 0,
+                math: parseFloat(document.getElementById('addMath').value) || 0,
+                english: parseFloat(document.getElementById('addEnglish').value) || 0
+            };
+            
+            try {
+                const response = await fetch('/api/student', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(studentData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('添加成功！', 'success');
+                    this.reset();
+                    switchTab('students');
+                    loadStudents();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (error) {
+                showToast('添加失败，请重试', 'error');
+            }
+        });
+        
+        async function editStudent(studentId) {
+            try {
+                const response = await fetch('/api/students');
+                const data = await response.json();
+                
+                if (data.success) {
+                    const student = data.students.find(s => s.student_id === studentId);
+                    if (student) {
+                        document.getElementById('editOriginalId').value = student.student_id;
+                        document.getElementById('editStudentId').value = student.student_id;
+                        document.getElementById('editName').value = student.name;
+                        document.getElementById('editChinese').value = student.chinese;
+                        document.getElementById('editMath').value = student.math;
+                        document.getElementById('editEnglish').value = student.english;
+                        
+                        document.getElementById('editModal').classList.add('active');
+                    }
+                }
+            } catch (error) {
+                showToast('加载学生信息失败', 'error');
+            }
+        }
+        
+        document.getElementById('editStudentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const originalId = document.getElementById('editOriginalId').value;
+            const studentData = {
+                name: document.getElementById('editName').value.trim(),
+                chinese: parseFloat(document.getElementById('editChinese').value) || 0,
+                math: parseFloat(document.getElementById('editMath').value) || 0,
+                english: parseFloat(document.getElementById('editEnglish').value) || 0
+            };
+            
+            try {
+                const response = await fetch(`/api/student/${originalId}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(studentData)
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('修改成功！', 'success');
+                    closeModal('editModal');
+                    loadStudents();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (error) {
+                showToast('修改失败，请重试', 'error');
+            }
+        });
+        
+        function showDeleteModal(studentId, studentName) {
+            pendingDeleteId = studentId;
+            pendingDeleteName = studentName;
+            document.getElementById('deleteStudentId').textContent = studentId;
+            document.getElementById('deleteStudentName').textContent = studentName;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+        
+        async function confirmDelete() {
+            if (!pendingDeleteId) return;
+            
+            try {
+                const response = await fetch(`/api/student/${pendingDeleteId}`, {
+                    method: 'DELETE'
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showToast('删除成功！', 'success');
+                    closeModal('deleteModal');
+                    pendingDeleteId = null;
+                    pendingDeleteName = null;
+                    loadStudents();
+                } else {
+                    showToast(data.message, 'error');
+                }
+            } catch (error) {
+                showToast('删除失败，请重试', 'error');
+            }
+        }
+        
+        async function loadSubjectStats(subject) {
+            currentSubject = subject;
+            
+            document.querySelectorAll('.subject-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if ((subject === 'chinese' && btn.textContent.includes('语文')) ||
+                    (subject === 'math' && btn.textContent.includes('数学')) ||
+                    (subject === 'english' && btn.textContent.includes('英语'))) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            try {
+                const response = await fetch(`/api/subject/${subject}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateSubjectStats(data);
+                    renderSubjectTable(data);
+                }
+            } catch (error) {
+                showToast('加载科目统计失败', 'error');
+            }
+        }
+        
+        function updateSubjectStats(data) {
+            const statsGrid = document.getElementById('subjectStats');
+            
+            statsGrid.innerHTML = `
+                <div class="stat-card"><div class="stat-value">${data.average}</div><div class="stat-label">平均分</div></div>
+                <div class="stat-card"><div class="stat-value">${data.max_score}</div><div class="stat-label">最高分</div></div>
+                <div class="stat-card"><div class="stat-value">${data.min_score}</div><div class="stat-label">最低分</div></div>
+                <div class="stat-card"><div class="stat-value">${data.pass_count}</div><div class="stat-label">及格人数</div></div>
+                <div class="stat-card"><div class="stat-value">${data.fail_count}</div><div class="stat-label">不及格人数</div></div>
+                <div class="stat-card"><div class="stat-value">${data.pass_rate}%</div><div class="stat-label">及格率</div></div>
+            `;
+            
+            document.getElementById('subjectTableTitle').textContent = `📊 ${data.subject}成绩排名`;
+        }
+        
+        function renderSubjectTable(data) {
+            const tbody = document.getElementById('subjectTableBody');
+            const students = data.students || [];
+            
+            if (students.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="empty-state">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                    <polyline points="14 2 14 8 20 8"/>
+                                    <line x1="16" y1="13" x2="8" y2="13"/>
+                                    <line x1="16" y1="17" x2="8" y2="17"/>
+                                </svg>
+                                <p>暂无成绩数据</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = students.map(student => {
+                const rankClass = student.rank <= 3 ? `rank-${student.rank}` : 'rank-other';
+                const passClass = student.is_pass ? 'pass' : 'fail';
+                const passText = student.is_pass ? '及格' : '不及格';
+                
+                return `
+                    <tr>
+                        <td><span class="rank-badge ${rankClass}">${student.rank}</span></td>
+                        <td>${student.student_id}</td>
+                        <td>${student.name}</td>
+                        <td><strong>${student.score}</strong></td>
+                        <td><span class="pass-status ${passClass}">${passText}</span></td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function exportCSV() {
+            window.location.href = '/api/export';
+            showToast('正在导出 CSV 文件...', 'success');
+        }
+        
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        };
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuthStatus();
+            loadStudents();
+        });
+    </script>
+</body>
+</html>
