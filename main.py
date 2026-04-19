@@ -31,18 +31,35 @@ class PasswordManagerApp:
         config = self.storage_manager.load_config()
         salt = config.get("salt")
         
-        self.encryption_manager = EncryptionManager(master_password, salt)
-        self.record_manager = RecordManager(self.encryption_manager)
+        if salt is None:
+            import tkinter.messagebox as messagebox
+            messagebox.showerror("错误", "配置文件损坏，请重新设置主密码")
+            self._reset_and_restart()
+            return
         
-        encrypted_records = self.storage_manager.load_records()
-        if encrypted_records:
-            try:
-                self.record_manager.load_records(encrypted_records)
-            except Exception as e:
-                import tkinter.messagebox as messagebox
-                messagebox.showerror("错误", f"加载记录失败: {e}")
+        try:
+            self.encryption_manager = EncryptionManager(master_password, salt)
+            self.record_manager = RecordManager(self.encryption_manager)
+        except Exception as e:
+            import tkinter.messagebox as messagebox
+            messagebox.showerror("错误", f"初始化加密管理器失败: {e}")
+            return
         
         self._show_main_window()
+    
+    def _reset_and_restart(self):
+        import shutil
+        try:
+            shutil.rmtree(self.storage_manager.data_dir)
+        except Exception:
+            pass
+        
+        import tkinter.messagebox as messagebox
+        messagebox.showinfo("提示", "配置已重置，请重新启动程序设置主密码")
+        
+        self.root.quit()
+        import sys
+        sys.exit(0)
     
     def _show_main_window(self):
         self.root.deiconify()

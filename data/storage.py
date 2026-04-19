@@ -20,7 +20,14 @@ class StorageManager:
             os.makedirs(self.data_dir)
     
     def is_first_run(self) -> bool:
-        return not os.path.exists(self.config_file)
+        if not os.path.exists(self.config_file):
+            return True
+        
+        config = self.load_config()
+        if not config or not config.get("master_password_hash") or not config.get("salt"):
+            return True
+        
+        return False
     
     def save_master_password(self, password_hash: bytes, salt: bytes, hint: str = ""):
         config = {
@@ -37,15 +44,29 @@ class StorageManager:
         if not os.path.exists(self.config_file):
             return {}
         
-        with open(self.config_file, 'r', encoding='utf-8') as f:
-            config = json.load(f)
-        
-        if config.get("master_password_hash"):
-            config["master_password_hash"] = base64.b64decode(config["master_password_hash"])
-        if config.get("salt"):
-            config["salt"] = base64.b64decode(config["salt"])
-        
-        return config
+        try:
+            with open(self.config_file, 'r', encoding='utf-8') as f:
+                config = json.load(f)
+            
+            if not isinstance(config, dict):
+                return {}
+            
+            if config.get("master_password_hash"):
+                try:
+                    config["master_password_hash"] = base64.b64decode(config["master_password_hash"])
+                except Exception:
+                    return {}
+            if config.get("salt"):
+                try:
+                    config["salt"] = base64.b64decode(config["salt"])
+                except Exception:
+                    return {}
+            
+            return config
+        except json.JSONDecodeError:
+            return {}
+        except Exception:
+            return {}
     
     def get_hint(self) -> str:
         config = self.load_config()

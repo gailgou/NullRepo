@@ -196,21 +196,28 @@ class LoginWindow:
         stored_hash = config.get("master_password_hash")
         salt = config.get("salt")
         
+        if not stored_hash or not salt:
+            messagebox.showerror("错误", "配置文件损坏，请重新设置主密码")
+            return
+        
         from utils.encryption import EncryptionManager
-        if EncryptionManager.verify_password(password, stored_hash, salt):
-            self.storage_manager.unlock_on_success()
-            self.on_login_success(password)
-            self.root.destroy()
-        else:
-            new_attempts = self.storage_manager.increment_failed_attempts()
-            
-            if new_attempts >= 5:
-                messagebox.showerror("错误", "密码错误次数过多，账号已锁定5分钟")
-                self._check_lock_status()
+        try:
+            if EncryptionManager.verify_password(password, stored_hash, salt):
+                self.storage_manager.unlock_on_success()
+                self.on_login_success(password)
+                self.root.destroy()
             else:
-                messagebox.showerror("错误", f"密码错误，剩余尝试次数: {5 - new_attempts}")
-                self._update_attempts_label(new_attempts)
-                self.password_entry.delete(0, tk.END)
+                new_attempts = self.storage_manager.increment_failed_attempts()
+                
+                if new_attempts >= 5:
+                    messagebox.showerror("错误", "密码错误次数过多，账号已锁定5分钟")
+                    self._check_lock_status()
+                else:
+                    messagebox.showerror("错误", f"密码错误，剩余尝试次数: {5 - new_attempts}")
+                    self._update_attempts_label(new_attempts)
+                    self.password_entry.delete(0, tk.END)
+        except Exception as e:
+            messagebox.showerror("错误", f"验证密码时出错: {e}")
     
     def _show_hint(self):
         hint = self.storage_manager.get_hint()
