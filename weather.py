@@ -494,8 +494,18 @@ class WeatherCLI:
                 print("提示：请检查城市名拼写是否正确，或尝试使用其他名称")
                 return None
             
-            # 按人口降序排序，这样大城市会排在前面
-            cities_sorted = sorted(cities, key=lambda x: x.get('population', 0), reverse=True)
+            # 优先显示中国城市，然后按人口降序排序
+            def sort_key(city):
+                # 中国城市优先级最高（country_code为CN，或country包含"中国"）
+                is_china = (
+                    city.get('country_code') == 'CN' or 
+                    '中国' in str(city.get('country', ''))
+                )
+                # 中国城市返回(0, -人口)，其他城市返回(1, -人口)
+                # 这样排序时中国城市会排在前面，且各自按人口降序
+                return (0 if is_china else 1, -city.get('population', 0))
+            
+            cities_sorted = sorted(cities, key=sort_key)
             
             # 让用户选择城市，或者自动选择第一个
             if auto_select:
