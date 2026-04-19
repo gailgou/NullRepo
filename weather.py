@@ -631,10 +631,10 @@ class WeatherCLI:
                 except Exception:
                     pass  # 忽略此策略的错误，继续尝试其他策略
             
-            # 策略2：使用原始输入，只搜索中国城市
+            # 策略2：使用标准化后的输入，只搜索中国城市（中文语言）
             print(f"正在尝试搜索 '{city_input}'（中国城市优先）...")
             try:
-                cities_cn2 = self.api.geocode_city(city_input, language='zh', country_code='CN')
+                cities_cn2 = self.api.geocode_city(normalized_input, language='zh', country_code='CN')
                 if cities_cn2:
                     for city in cities_cn2:
                         city_id = city.get('id')
@@ -648,7 +648,7 @@ class WeatherCLI:
             if mapped_name or normalized_input.replace(' ', '').isalpha():
                 print(f"正在尝试英文搜索...")
                 try:
-                    cities_en = self.api.geocode_city(city_input, language='en', country_code='CN')
+                    cities_en = self.api.geocode_city(normalized_input, language='en', country_code='CN')
                     if cities_en:
                         for city in cities_en:
                             city_id = city.get('id')
@@ -662,7 +662,7 @@ class WeatherCLI:
             if not all_cities:
                 print(f"未找到中国城市，正在尝试全球搜索...")
                 try:
-                    cities_global = self.api.geocode_city(city_input, language='zh')
+                    cities_global = self.api.geocode_city(normalized_input, language='zh')
                     if cities_global:
                         for city in cities_global:
                             city_id = city.get('id')
@@ -675,7 +675,7 @@ class WeatherCLI:
                 # 同时尝试英文搜索
                 if not all_cities:
                     try:
-                        cities_global_en = self.api.geocode_city(city_input, language='en')
+                        cities_global_en = self.api.geocode_city(normalized_input, language='en')
                         if cities_global_en:
                             for city in cities_global_en:
                                 city_id = city.get('id')
