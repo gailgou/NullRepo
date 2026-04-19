@@ -8,8 +8,10 @@ from PyQt6.QtWidgets import (
     QPushButton, QLabel, QSlider, QFileDialog, QMessageBox, QFrame,
     QGroupBox, QGridLayout, QSpinBox, QDoubleSpinBox, QTabWidget
 )
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QThread
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QThread, QUrl
 from PyQt6.QtGui import QImage, QPixmap, QIcon, QFont
+from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
+from PyQt6.QtMultimediaWidgets import QVideoWidget
 from moviepy import VideoFileClip
 
 
@@ -112,6 +114,11 @@ class VideoEditor(QMainWindow):
         self.is_paused = False
         self.current_time = 0.0
 
+        self.media_player = QMediaPlayer()
+        self.audio_output = QAudioOutput()
+        self.media_player.setAudioOutput(self.audio_output)
+        self.audio_output.setVolume(50)
+
         self.init_ui()
 
     def init_ui(self):
@@ -127,12 +134,6 @@ class VideoEditor(QMainWindow):
         self.import_btn.setMinimumHeight(40)
         self.import_btn.clicked.connect(self.import_video)
         top_toolbar.addWidget(self.import_btn)
-
-        self.export_frame_btn = QPushButton("导出当前帧")
-        self.export_frame_btn.setMinimumHeight(40)
-        self.export_frame_btn.clicked.connect(self.export_current_frame)
-        self.export_frame_btn.setEnabled(False)
-        top_toolbar.addWidget(self.export_frame_btn)
 
         top_toolbar.addStretch()
         main_layout.addLayout(top_toolbar)
@@ -239,6 +240,10 @@ class VideoEditor(QMainWindow):
         export_group = QGroupBox("帧导出设置")
         export_layout = QVBoxLayout()
 
+        hint_label = QLabel("提示: 拖动进度条或直接输入时间点，然后点击导出")
+        hint_label.setStyleSheet("color: #666; font-size: 11px;")
+        export_layout.addWidget(hint_label)
+
         time_layout = QHBoxLayout()
         time_label = QLabel("导出时间点 (秒):")
         self.export_time_spin = QDoubleSpinBox()
@@ -253,11 +258,19 @@ class VideoEditor(QMainWindow):
 
         format_layout = QHBoxLayout()
         format_label = QLabel("导出格式:")
-        self.format_label = QLabel("PNG/JPG")
+        self.format_label = QLabel("PNG/JPG (导出时选择)")
         format_layout.addWidget(format_label)
         format_layout.addWidget(self.format_label)
         format_layout.addStretch()
         export_layout.addLayout(format_layout)
+
+        export_btn_layout = QHBoxLayout()
+        self.export_frame_btn = QPushButton("导出当前帧")
+        self.export_frame_btn.setMinimumHeight(35)
+        self.export_frame_btn.clicked.connect(self.export_current_frame)
+        self.export_frame_btn.setEnabled(False)
+        export_btn_layout.addWidget(self.export_frame_btn)
+        export_layout.addLayout(export_btn_layout)
 
         export_group.setLayout(export_layout)
         right_layout.addWidget(export_group)
@@ -345,6 +358,8 @@ class VideoEditor(QMainWindow):
             self.play_btn.setEnabled(True)
             self.stop_btn.setEnabled(True)
             self.export_frame_btn.setEnabled(True)
+
+            self.media_player.setSource(QUrl.fromLocalFile(file_path))
 
             self.current_time = 0.0
             self.is_playing = False
@@ -438,18 +453,22 @@ class VideoEditor(QMainWindow):
         if self.current_time > 0:
             frame_number = int(self.current_time * self.video_info.fps)
             self.player_thread.seek(frame_number)
+            self.media_player.setPosition(int(self.current_time * 1000))
         
         self.player_thread.play()
+        self.media_player.play()
 
     def pause_video(self):
         if self.player_thread:
             self.player_thread.pause()
+        self.media_player.pause()
         self.is_paused = True
         self.play_btn.setText("继续")
 
     def resume_video(self):
         if self.player_thread:
             self.player_thread.resume()
+        self.media_player.play()
         self.is_paused = False
         self.play_btn.setText("暂停")
 
@@ -457,6 +476,8 @@ class VideoEditor(QMainWindow):
         if self.player_thread:
             self.player_thread.stop()
             self.player_thread = None
+        
+        self.media_player.stop()
         
         self.is_playing = False
         self.is_paused = False
@@ -482,6 +503,7 @@ class VideoEditor(QMainWindow):
             self.update_time_label()
 
     def on_player_finished(self):
+        self.media_player.stop()
         self.is_playing = False
         self.is_paused = False
         self.current_time = 0.0
@@ -492,6 +514,7 @@ class VideoEditor(QMainWindow):
     def on_slider_pressed(self):
         if self.player_thread and self.is_playing:
             self.player_thread.pause()
+            self.media_player.pause()
 
     def on_slider_released(self):
         value = self.progress_slider.value()
@@ -499,12 +522,15 @@ class VideoEditor(QMainWindow):
         self.export_time_spin.setValue(self.current_time)
         self.update_time_label()
 
+        self.media_player.setPosition(int(self.current_time * 1000))
+
         if self.player_thread:
             frame_number = int(self.current_time * self.video_info.fps)
             self.player_thread.seek(frame_number)
             
             if self.is_playing and not self.is_paused:
                 self.player_thread.resume()
+                self.media_player.play()
         else:
             if self.video_clip:
                 try:
@@ -526,20 +552,34 @@ class VideoEditor(QMainWindow):
             return
 
         try:
-            file_path, _ = QFileDialog.getSaveFileName(
+            desktop_path = os.path.join(os.path.expanduser("~"), "Desktop")
+            default_filename = f"frame_{self.format_time(export_time).replace(':', '_')}.png"
+            default_path = os.path.join(desktop_path, default_filename)
+
+            file_path, selected_filter = QFileDialog.getSaveFileName(
                 self,
                 "保存帧图片",
-                f"frame_{self.format_time(export_time).replace(':', '_')}.png",
+                default_path,
                 "PNG图片 (*.png);;JPEG图片 (*.jpg *.jpeg)"
             )
 
             if not file_path:
                 return
 
+            if not file_path.lower().endswith(('.png', '.jpg', '.jpeg')):
+                if 'PNG' in selected_filter:
+                    file_path += '.png'
+                else:
+                    file_path += '.jpg'
+
             frame = self.video_clip.get_frame(export_time)
             
             pil_image = Image.fromarray(frame)
-            pil_image.save(file_path)
+            
+            if file_path.lower().endswith('.png'):
+                pil_image.save(file_path, 'PNG')
+            else:
+                pil_image.save(file_path, 'JPEG', quality=95)
 
             QMessageBox.information(
                 self,
@@ -547,6 +587,11 @@ class VideoEditor(QMainWindow):
                 f"帧图片已成功导出到:\n{file_path}"
             )
 
+        except PermissionError as e:
+            self.show_error_message(
+                "权限不足", 
+                f"没有权限保存到该位置。\n\n错误信息: {str(e)}\n\n建议: 尝试保存到桌面或其他用户目录。"
+            )
         except Exception as e:
             self.show_error_message("导出失败", f"导出帧图片时发生错误:\n{str(e)}")
 
@@ -556,6 +601,8 @@ class VideoEditor(QMainWindow):
     def closeEvent(self, event):
         if self.player_thread:
             self.player_thread.stop()
+        
+        self.media_player.stop()
         
         if self.video_clip:
             self.video_clip.close()
