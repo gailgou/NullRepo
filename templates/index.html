@@ -585,10 +585,10 @@
         
         <div class="main-content">
             <div class="tabs">
-                <button class="tab-btn active" onclick="switchTab('students')">📋 学生列表</button>
-                <button class="tab-btn" onclick="switchTab('add')">➕ 添加学生</button>
-                <button class="tab-btn" onclick="switchTab('subjects')">📊 科目统计</button>
-                <button class="tab-btn" onclick="switchTab('export')">💾 导出数据</button>
+                <button class="tab-btn active" onclick="switchTab('students', event)">📋 学生列表</button>
+                <button class="tab-btn" onclick="switchTab('add', event)">➕ 添加学生</button>
+                <button class="tab-btn" onclick="switchTab('subjects', event)">📊 科目统计</button>
+                <button class="tab-btn" onclick="switchTab('export', event)">💾 导出数据</button>
             </div>
             
             <div id="tab-students" class="tab-content active">
@@ -879,11 +879,21 @@
             document.getElementById(modalId).classList.remove('active');
         }
         
-        function switchTab(tabName) {
+        function switchTab(tabName, event) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
             document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
             
-            event.target.classList.add('active');
+            if (event && event.target) {
+                event.target.classList.add('active');
+            } else {
+                const tabs = ['students', 'add', 'subjects', 'export'];
+                const index = tabs.indexOf(tabName);
+                const buttons = document.querySelectorAll('.tab-btn');
+                if (index !== -1 && buttons[index]) {
+                    buttons[index].classList.add('active');
+                }
+            }
+            
             document.getElementById(`tab-${tabName}`).classList.add('active');
             
             if (tabName === 'students') {
