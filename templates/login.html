@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}登录 - 简易博客系统{% endblock %}
+
+{% block content %}
+    <div class="card" style="max-width: 400px; margin: 0 auto;">
+        <h2 style="margin-bottom: 20px; text-align: center;">用户登录</h2>
+        
+        <form method="POST" action="{{ url_for('login') }}">
+            {% if next_url %}
+            <input type="hidden" name="next" value="{{ next_url }}">
+            {% endif %}
+            <div>
+                <label for="username">用户名</label>
+                <input type="text" id="username" name="username" required placeholder="请输入用户名">
+            </div>
+            
+            <div>
+                <label for="password">密码</label>
+                <input type="password" id="password" name="password" required placeholder="请输入密码">
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 16px;">登录</button>
+            </div>
+        </form>
+        
+        <div style="margin-top: 20px; text-align: center; color: #666;">
+            <p>还没有账号？<a href="{{ url_for('register') }}">立即注册</a></p>
+        </div>
+    </div>
+    
+    <div style="max-width: 400px; margin: 20px auto; text-align: center; color: #666; font-size: 14px;">
+        <p>提示：第一个注册的用户将自动成为管理员</p>
+    </div>
+{% endblock %}
