@@ -50,7 +50,7 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             flash('请先登录！', 'warning')
-            return redirect(url_for('login'))
+            return redirect(url_for('login', next=request.url))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -105,9 +105,12 @@ def register():
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
+    next_url = request.args.get('next', '')
+    
     if request.method == 'POST':
         username = request.form.get('username')
         password = request.form.get('password')
+        next_url = request.form.get('next', '')
         
         user = User.query.filter_by(username=username).first()
         
@@ -115,11 +118,14 @@ def login():
             session['user_id'] = user.id
             session['username'] = user.username
             flash('登录成功！', 'success')
+            
+            if next_url and next_url.startswith('/'):
+                return redirect(next_url)
             return redirect(url_for('index'))
         else:
             flash('用户名或密码错误！', 'danger')
     
-    return render_template('login.html')
+    return render_template('login.html', next_url=next_url)
 
 @app.route('/logout')
 @login_required
@@ -202,7 +208,7 @@ def like_article(article_id):
         flash('点赞成功！', 'success')
     
     db.session.commit()
-    return redirect(url_for('article_detail', article_id=article_id))
+    return redirect(url_for('article_detail', article_id=article_id) + '#like-section')
 
 @app.route('/article/<int:article_id>/comment', methods=['POST'])
 @login_required
@@ -214,14 +220,14 @@ def add_comment(article_id):
     
     if not content:
         flash('评论内容不能为空！', 'danger')
-        return redirect(url_for('article_detail', article_id=article_id))
+        return redirect(url_for('article_detail', article_id=article_id) + '#comment-section')
     
     new_comment = Comment(content=content, user_id=user.id, article_id=article_id)
     db.session.add(new_comment)
     db.session.commit()
     
     flash('评论发表成功！', 'success')
-    return redirect(url_for('article_detail', article_id=article_id))
+    return redirect(url_for('article_detail', article_id=article_id) + '#comment-section')
 
 @app.route('/comment/<int:comment_id>/edit', methods=['GET', 'POST'])
 @login_required

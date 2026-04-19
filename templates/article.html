@@ -21,16 +21,18 @@
             {{ article.content }}
         </div>
         
-        <div class="like-section">
+        <div class="like-section" id="like-section">
             <span class="like-count">👍 点赞数：{{ article.likes|length }}</span>
             {% if current_user %}
-                <form action="{{ url_for('like_article', article_id=article.id) }}" method="POST" style="display: inline;">
+                <form action="{{ url_for('like_article', article_id=article.id) }}#like-section" method="POST" style="display: inline;">
                     <button type="submit" class="btn {% if is_liked %}btn-secondary{% endif %}" style="padding: 6px 15px; font-size: 13px;">
                         {% if is_liked %}取消点赞{% else %}点赞{% endif %}
                     </button>
                 </form>
             {% else %}
-                <span style="color: #666; font-size: 14px;">（登录后可点赞）</span>
+                <span style="color: #666; font-size: 14px;">
+                    （<a href="{{ url_for('login', next=request.url) }}" style="color: #3498db;">登录</a> 后可点赞）
+                </span>
             {% endif %}
         </div>
         
@@ -38,21 +40,21 @@
             {% if current_user.id == article.user_id or current_user.is_admin %}
                 <div class="actions">
                     <a href="{{ url_for('edit_article', article_id=article.id) }}" class="btn">编辑文章</a>
-                    <form action="{{ url_for('delete_article', article_id=article.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('确定要删除这篇文章吗？');">
-                        <button type="submit" class="btn btn-danger">删除文章</button>
+                    <form action="{{ url_for('delete_article', article_id=article.id) }}" method="POST" style="display: inline;">
+                        <button type="button" class="btn btn-danger" onclick="if(confirm('确定要删除这篇文章吗？')) { this.form.submit(); }">删除文章</button>
                     </form>
                 </div>
             {% endif %}
         {% endif %}
     </div>
     
-    <div class="card comment-section">
+    <div class="card comment-section" id="comment-section">
         <h3 style="margin-bottom: 20px;">评论 ({{ article.comments|length }})</h3>
         
         {% if current_user %}
             <div style="margin-bottom: 30px; padding: 15px; background: #f9f9f9; border-radius: 4px;">
                 <h4 style="margin-bottom: 15px;">发表评论</h4>
-                <form action="{{ url_for('add_comment', article_id=article.id) }}" method="POST">
+                <form action="{{ url_for('add_comment', article_id=article.id) }}#comment-section" method="POST">
                     <div>
                         <textarea name="content" required placeholder="写下你的评论..." style="min-height:100px; margin-bottom: 10px;"></textarea>
                     </div>
@@ -61,13 +63,13 @@
             </div>
         {% else %}
             <div style="margin-bottom: 30px; padding: 15px; background: #f9f9f9; border-radius: 4px; text-align: center; color: #666;">
-                <p><a href="{{ url_for('login') }}">登录</a> 后可发表评论</p>
+                <p><a href="{{ url_for('login', next=request.url) }}" style="color: #3498db;">登录</a> 后可发表评论</p>
             </div>
         {% endif %}
         
         {% if article.comments %}
             {% for comment in article.comments|sort(attribute='created_at', reverse=True) %}
-                <div class="comment">
+                <div class="comment" id="comment-{{ comment.id }}">
                     <div class="comment-meta">
                         <strong>{{ comment.author.username }}</strong>
                         {% if comment.author.is_admin %} (管理员){% endif %}
@@ -85,8 +87,9 @@
                         {% if current_user.id == comment.user_id or current_user.is_admin %}
                             <div class="comment-actions">
                                 <a href="{{ url_for('edit_comment', comment_id=comment.id) }}">编辑</a>
-                                <form action="{{ url_for('delete_comment', comment_id=comment.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('确定要删除这条评论吗？');">
-                                    <button type="submit" style="background: none; border: none; color: #e74c3c; cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline;">删除</button>
+                                <form action="{{ url_for('delete_comment', comment_id=comment.id) }}" method="POST" style="display: inline;">
+                                    <button type="button" style="background: none; border: none; color: #e74c3c; cursor: pointer; padding: 0; font-size: 12px; text-decoration: underline;"
+                                            onclick="if(confirm('确定要删除这条评论吗？')) { this.form.submit(); }">删除</button>
                                 </form>
                             </div>
                         {% endif %}
