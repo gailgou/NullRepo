@@ -1,5 +1,7 @@
 SUPPORTED_FORMATS = ['.jpg', '.jpeg', '.png', '.heic', '.bmp', '.gif', '.webp']
 
+REFERENCE_SCREEN_SIZE = (1920, 1080)
+
 DEFAULT_CONFIG = {
     'scale': 1.0,
     'quality': 85,

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFont
 from pillow_heif import register_heif_opener
 from tqdm import tqdm
 
-from config import SUPPORTED_FORMATS, DEFAULT_CONFIG, WATERMARK_POSITIONS
+from config import SUPPORTED_FORMATS, DEFAULT_CONFIG, WATERMARK_POSITIONS, REFERENCE_SCREEN_SIZE
 
 register_heif_opener()
 
@@ -18,6 +18,7 @@ class ImageProcessor:
         self.supported_formats = SUPPORTED_FORMATS
         self.default_config = DEFAULT_CONFIG
         self.watermark_positions = WATERMARK_POSITIONS
+        self.reference_screen_size = REFERENCE_SCREEN_SIZE
 
     def get_image_files(self, input_dir: str) -> List[Path]:
         input_path = Path(input_dir)
@@ -70,8 +71,9 @@ class ImageProcessor:
         draw = ImageDraw.Draw(watermark_layer)
         
         img_width, img_height = img.size
+        ref_width, ref_height = self.reference_screen_size
         
-        actual_font_size = int(min(img_width, img_height) * font_size_ratio)
+        actual_font_size = int(min(ref_width, ref_height) * font_size_ratio)
         actual_font_size = max(10, min(actual_font_size, 200))
         
         try:
