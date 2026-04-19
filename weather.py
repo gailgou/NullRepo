@@ -56,6 +56,125 @@ WEATHER_CODES = {
     99: "雷阵雨伴大冰雹"
 }
 
+# 常见中国城市的拼音映射表（拼音 -> 城市名或标准拼音）
+# 包含常见的拼音变体和标准拼音
+CHINESE_CITY_PINYIN_MAP = {
+    # 直辖市
+    "beijing": "北京",
+    "shanghai": "上海",
+    "tianjin": "天津",
+    "chongqing": "重庆",
+    
+    # 省会城市
+    "shijiazhuang": "石家庄",
+    "taiyuan": "太原",
+    "huhehaote": "呼和浩特",
+    "huhehot": "呼和浩特",
+    "hohhot": "呼和浩特",
+    "shenyang": "沈阳",
+    "changchun": "长春",
+    "haerbin": "哈尔滨",
+    "harbin": "哈尔滨",
+    "nanjing": "南京",
+    "hangzhou": "杭州",
+    "hefei": "合肥",
+    "fuzhou": "福州",
+    "nanchang": "南昌",
+    "jinan": "济南",
+    "zhengzhou": "郑州",
+    "wuhan": "武汉",
+    "changsha": "长沙",
+    "guangzhou": "广州",
+    "nanning": "南宁",
+    "haikou": "海口",
+    "chengdu": "成都",
+    "guiyang": "贵阳",
+    "kunming": "昆明",
+    "lasa": "拉萨",
+    "lhasa": "拉萨",
+    "xian": "西安",
+    "lanzhou": "兰州",
+    "xining": "西宁",
+    "yinchuan": "银川",
+    "wulumuqi": "乌鲁木齐",
+    "urumqi": "乌鲁木齐",
+    
+    # 副省级城市
+    "shenzhen": "深圳",
+    "dalian": "大连",
+    "qingdao": "青岛",
+    "ningbo": "宁波",
+    "xiamen": "厦门",
+    "wuxi": "无锡",
+    "suzhou": "苏州",
+    "hangzhou": "杭州",
+    "ningbo": "宁波",
+    
+    # 其他常见城市
+    "guilin": "桂林",
+    "sanya": "三亚",
+    "qingdao": "青岛",
+    "dalian": "大连",
+    "xiamen": "厦门",
+    "suzhou": "苏州",
+    "wuxi": "无锡",
+    "foshan": "佛山",
+    "dongguan": "东莞",
+    "zhuhai": "珠海",
+    "zhongshan": "中山",
+    "huizhou": "惠州",
+    "jiangmen": "江门",
+    "shantou": "汕头",
+    "zhanjiang": "湛江",
+    "liuzhou": "柳州",
+    "nanning": "南宁",
+    "guilin": "桂林",
+    "chengdu": "成都",
+    "mianyang": "绵阳",
+    "deyang": "德阳",
+    "panzhihua": "攀枝花",
+    "guiyang": "贵阳",
+    "zunyi": "遵义",
+    "kunming": "昆明",
+    "dali": "大理",
+    "lijiang": "丽江",
+    "lhasa": "拉萨",
+    "xian": "西安",
+    "baoji": "宝鸡",
+    "lanzhou": "兰州",
+    "tianshui": "天水",
+    "xining": "西宁",
+    "yinchuan": "银川",
+    "wulumuqi": "乌鲁木齐",
+    "kashi": "喀什",
+    "hami": "哈密",
+    "karamay": "克拉玛依",
+    
+    # 特别行政区
+    "xianggang": "香港",
+    "hongkong": "香港",
+    "hk": "香港",
+    "aomen": "澳门",
+    "macau": "澳门",
+    "macao": "澳门",
+    
+    # 台湾地区
+    "taipei": "台北",
+    "taibei": "台北",
+    "gaoxiong": "高雄",
+    "kaohsiung": "高雄",
+    "taizhong": "台中",
+    "taichung": "台中",
+    "tainan": "台南",
+    "taoyuan": "桃园",
+    "xinzhu": "新竹",
+    "hsinchu": "新竹",
+    "jilong": "基隆",
+    "keelung": "基隆",
+    "chiayi": "嘉义",
+    "jiayi": "嘉义"
+}
+
 
 class WeatherCache:
     """天气缓存管理器"""
@@ -475,14 +594,14 @@ class WeatherCLI:
         Returns:
             格式化的天气信息字符串，或None如果查询失败
         """
-        normalized_input = city_input.strip()
+        normalized_input = city_input.strip().lower()
         
         if not normalized_input:
             print("错误：请输入城市名")
             return None
         
         # 先检查缓存
-        print(f"正在查询 {normalized_input} 的天气...")
+        print(f"正在查询 {city_input} 的天气...")
         
         cached_data = self.cache.get(normalized_input)
         if cached_data:
@@ -491,10 +610,83 @@ class WeatherCLI:
         
         # 地理编码：获取城市经纬度
         try:
-            cities = self.api.geocode_city(normalized_input)
+            # 多策略搜索：
+            # 1. 检查拼音映射表，获取对应的中文名
+            mapped_name = CHINESE_CITY_PINYIN_MAP.get(normalized_input)
             
-            if not cities:
-                print(f"错误：未找到城市 '{normalized_input}'")
+            all_cities = []
+            seen_city_ids = set()  # 用于去重
+            
+            # 策略1：使用拼音映射后的中文名，只搜索中国城市
+            if mapped_name:
+                print(f"正在尝试搜索 '{mapped_name}'（中国城市优先）...")
+                try:
+                    cities_cn = self.api.geocode_city(mapped_name, language='zh', country_code='CN')
+                    if cities_cn:
+                        for city in cities_cn:
+                            city_id = city.get('id')
+                            if city_id and city_id not in seen_city_ids:
+                                seen_city_ids.add(city_id)
+                                all_cities.append(city)
+                except Exception:
+                    pass  # 忽略此策略的错误，继续尝试其他策略
+            
+            # 策略2：使用原始输入，只搜索中国城市
+            print(f"正在尝试搜索 '{city_input}'（中国城市优先）...")
+            try:
+                cities_cn2 = self.api.geocode_city(city_input, language='zh', country_code='CN')
+                if cities_cn2:
+                    for city in cities_cn2:
+                        city_id = city.get('id')
+                        if city_id and city_id not in seen_city_ids:
+                            seen_city_ids.add(city_id)
+                            all_cities.append(city)
+            except Exception:
+                pass  # 忽略此策略的错误，继续尝试其他策略
+            
+            # 策略3：使用英文语言参数搜索（可能对拼音支持更好），只搜索中国城市
+            if mapped_name or normalized_input.replace(' ', '').isalpha():
+                print(f"正在尝试英文搜索...")
+                try:
+                    cities_en = self.api.geocode_city(city_input, language='en', country_code='CN')
+                    if cities_en:
+                        for city in cities_en:
+                            city_id = city.get('id')
+                            if city_id and city_id not in seen_city_ids:
+                                seen_city_ids.add(city_id)
+                                all_cities.append(city)
+                except Exception:
+                    pass  # 忽略此策略的错误，继续尝试其他策略
+            
+            # 策略4：如果中国城市没有找到，尝试搜索全球城市
+            if not all_cities:
+                print(f"未找到中国城市，正在尝试全球搜索...")
+                try:
+                    cities_global = self.api.geocode_city(city_input, language='zh')
+                    if cities_global:
+                        for city in cities_global:
+                            city_id = city.get('id')
+                            if city_id and city_id not in seen_city_ids:
+                                seen_city_ids.add(city_id)
+                                all_cities.append(city)
+                except Exception:
+                    pass
+                
+                # 同时尝试英文搜索
+                if not all_cities:
+                    try:
+                        cities_global_en = self.api.geocode_city(city_input, language='en')
+                        if cities_global_en:
+                            for city in cities_global_en:
+                                city_id = city.get('id')
+                                if city_id and city_id not in seen_city_ids:
+                                    seen_city_ids.add(city_id)
+                                    all_cities.append(city)
+                    except Exception:
+                        pass
+            
+            if not all_cities:
+                print(f"错误：未找到城市 '{city_input}'")
                 print("提示：请检查城市名拼写是否正确，或尝试使用其他名称")
                 return None
             
@@ -509,7 +701,7 @@ class WeatherCLI:
                 # 这样排序时中国城市会排在前面，且各自按人口降序
                 return (0 if is_china else 1, -city.get('population', 0))
             
-            cities_sorted = sorted(cities, key=sort_key)
+            cities_sorted = sorted(all_cities, key=sort_key)
             
             # 让用户选择城市，或者自动选择第一个
             if auto_select:
