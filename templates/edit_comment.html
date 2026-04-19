@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}编辑评论 - 简易博客系统{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <h2 style="margin-bottom: 25px;">编辑评论</h2>
+        
+        <form method="POST" action="{{ url_for('edit_comment', comment_id=comment.id) }}">
+            <div>
+                <label for="content">评论内容</label>
+                <textarea id="content" name="content" required 
+                          style="min-height: 150px;"
+                          placeholder="请输入评论内容...">{{ comment.content }}</textarea>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn" style="padding: 12px 30px; font-size: 16px;">
+                    保存修改
+                </button>
+                <a href="{{ url_for('article_detail', article_id=comment.article_id) }}" 
+                   class="btn btn-secondary" style="margin-left: 10px; padding: 12px 30px; font-size: 16px;">
+                    取消
+                </a>
+            </div>
+        </form>
+    </div>
+{% endblock %}

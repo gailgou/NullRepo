@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}{% if article %}编辑文章{% else %}写文章{% endif %} - 简易博客系统{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <h2 style="margin-bottom: 25px;">
+            {% if article %}编辑文章{% else %}发布新文章{% endif %}
+        </h2>
+        
+        <form method="POST" action="{% if article %}{{ url_for('edit_article', article_id=article.id) }}{% else %}{{ url_for('create_article') }}{% endif %}">
+            <div>
+                <label for="title">标题</label>
+                <input type="text" id="title" name="title" required 
+                       value="{% if article %}{{ article.title }}{% endif %}"
+                       placeholder="请输入文章标题">
+            </div>
+            
+            <div>
+                <label for="content">内容</label>
+                <textarea id="content" name="content" required 
+                          placeholder="请输入文章内容...">{% if article %}{{ article.content }}{% endif %}</textarea>
+            </div>
+            
+            <div style="margin-top: 20px;">
+                <button type="submit" class="btn" style="padding: 12px 30px; font-size: 16px;">
+                    {% if article %}保存修改{% else %}发布文章{% endif %}
+                </button>
+                <a href="{% if article %}{{ url_for('article_detail', article_id=article.id) }}{% else %}{{ url_for('index') }}{% endif %}" 
+                   class="btn btn-secondary" style="margin-left: 10px; padding: 12px 30px; font-size: 16px;">
+                    取消
+                </a>
+            </div>
+        </form>
+    </div>
+{% endblock %}
