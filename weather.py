@@ -144,23 +144,27 @@ class WeatherAPI:
             'User-Agent': 'WeatherCLI/1.0 (https://github.com/open-meteo/open-meteo)'
         })
     
-    def geocode_city(self, city: str, language: str = 'zh') -> Optional[List[Dict[str, Any]]]:
+    def geocode_city(self, city: str, language: str = 'zh', country_code: str = None) -> Optional[List[Dict[str, Any]]]:
         """
         通过城市名获取地理编码（经纬度）
         
         Args:
             city: 城市名
             language: 返回结果的语言
+            country_code: 国家代码（如'CN'表示中国），用于过滤结果
         
         Returns:
             匹配的城市列表，每个城市包含名称、经纬度等信息
         """
         params = {
             'name': city,
-            'count': 5,  # 最多返回5个匹配结果
+            'count': 10,  # 增加到10个结果，以便有更多选择
             'language': language,
             'format': 'json'
         }
+        
+        if country_code:
+            params['countryCode'] = country_code
         
         try:
             response = self.session.get(
