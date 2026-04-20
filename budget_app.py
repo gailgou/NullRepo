@@ -61,6 +61,11 @@ class BudgetApp:
         style.configure('TEntry', font=('Arial', 10))
         style.configure('TCombobox', font=('Arial', 10))
         style.configure('TButton', font=('Arial', 10))
+        
+        style.configure('TCheckbutton', font=('Arial', 10))
+        style.map('TCheckbutton',
+                 foreground=[('selected', '#2c3e50'), ('!selected', '#2c3e50')],
+                 background=[('selected', '#ffffff'), ('!selected', '#ffffff')])
 
     def _init_data(self):
         available_months = self.bm.get_available_months()
@@ -718,7 +723,10 @@ class BudgetApp:
         for i, (year, month) in enumerate(available_months[:6]):
             var = tk.BooleanVar(value=True)
             self.compare_vars.append(var)
-            cb = ttk.Checkbutton(self.compare_grid, text=f"✓ {year}年{month}月", variable=var)
+            cb = tk.Checkbutton(self.compare_grid, text=f"{year}年{month}月", variable=var,
+                               font=('Arial', 11), bg='#f0f0f0', fg='#2c3e50',
+                               selectcolor='#e8f4f8', activebackground='#e8f4f8',
+                               indicatoron=True)
             cb.grid(row=0, column=i, padx=15, pady=5)
             self.compare_checkboxes.append((cb, year, month))
 
