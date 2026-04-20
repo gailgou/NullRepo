@@ -364,16 +364,16 @@ public class HealthDataManager {
             if (!previousWeek.isEmpty()) {
                 System.out.printf("上周平均体重: %.1fkg\n", previousAvg);
                 System.out.printf("体重变化: %+.1fkg (%.1f%%)\n", weightChange, changePercent);
-                
-                DailyRecord latestRecord = currentWeek.get(currentWeek.size() - 1);
-                String advice = healthService.getHealthAdvice(weightChange, latestRecord.getBmi());
-                System.out.println("\n健康建议: " + advice);
-                
-                System.out.println(healthService.generateWeightChart(currentWeek));
             } else {
                 System.out.println("上周暂无记录，无法计算环比");
-                System.out.println(healthService.generateWeightChart(currentWeek));
             }
+            
+            System.out.println(healthService.generateWeightChart(currentWeek));
+            
+            DailyRecord latestRecord = currentWeek.get(currentWeek.size() - 1);
+            String detailedAdvice = healthService.getDetailedHealthAdvice(
+                    currentPerson, latestRecord, weightChange, currentWeek);
+            System.out.println(detailedAdvice);
         }
     }
     
@@ -430,16 +430,16 @@ public class HealthDataManager {
             if (!previousMonth.isEmpty()) {
                 System.out.printf("上月平均体重: %.1fkg\n", previousAvg);
                 System.out.printf("体重变化: %+.1fkg (%.1f%%)\n", weightChange, changePercent);
-                
-                DailyRecord latestRecord = currentMonth.get(currentMonth.size() - 1);
-                String advice = healthService.getHealthAdvice(weightChange, latestRecord.getBmi());
-                System.out.println("\n健康建议: " + advice);
-                
-                System.out.println(healthService.generateWeightChart(currentMonth));
             } else {
                 System.out.println("上月暂无记录，无法计算环比");
-                System.out.println(healthService.generateWeightChart(currentMonth));
             }
+            
+            System.out.println(healthService.generateWeightChart(currentMonth));
+            
+            DailyRecord latestRecord = currentMonth.get(currentMonth.size() - 1);
+            String detailedAdvice = healthService.getDetailedHealthAdvice(
+                    currentPerson, latestRecord, weightChange, currentMonth);
+            System.out.println(detailedAdvice);
         }
     }
     
