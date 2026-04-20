@@ -1,0 +1,35 @@
+{
+  "sessionId": "20260420101703",
+  "startTime": {
+    "date": {
+      "year": 2026,
+      "month": 4,
+      "day": 20
+    },
+    "time": {
+      "hour": 10,
+      "minute": 17,
+      "second": 3,
+      "nano": 203816000
+    }
+  },
+  "endTime": {
+    "date": {
+      "year": 2026,
+      "month": 4,
+      "day": 20
+    },
+    "time": {
+      "hour": 10,
+      "minute": 17,
+      "second": 26,
+      "nano": 261552000
+    }
+  },
+  "totalWords": 10,
+  "correctWords": 5,
+  "wrongWords": 5,
+  "accuracy": 50.0,
+  "durationSeconds": 23,
+  "mode": "随机背诵"
+}
