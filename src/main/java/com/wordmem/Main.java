@@ -146,7 +146,7 @@ public class Main {
 
     private void runRecitationSession() {
         System.out.println("\n--- 开始背诵 (输入 quit 可随时退出) ---");
-        System.out.println("说明: 根据释义和音标，输入正确的单词拼写");
+        System.out.println("说明: 先看单词5秒，然后根据释义拼写单词");
 
         while (recitationManager.hasNextWord()) {
             Word word = recitationManager.getCurrentWord();
@@ -154,7 +154,30 @@ public class Main {
             int total = recitationManager.getTotalWordsInSession();
 
             System.out.printf("\n========================================");
-            System.out.printf("\n[%d/%d] 请根据释义拼写单词\n", current, total);
+            System.out.printf("\n[%d/%d] 【记单词】请记住这个单词\n", current, total);
+            System.out.printf("----------------------------------------\n");
+            System.out.printf("单词: %s\n", word.getWord());
+            System.out.printf("音标: %s\n", word.getPhonetic());
+            System.out.printf("释义: %s\n", word.getMeaning());
+            if (!word.getExample().isEmpty()) {
+                System.out.printf("例句: %s\n", word.getExample());
+            }
+            System.out.printf("----------------------------------------\n");
+
+            System.out.print("倒计时: ");
+            for (int i = 5; i >= 1; i--) {
+                System.out.print(i + " ");
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+            System.out.println();
+
+            System.out.printf("\n----------------------------------------\n");
+            System.out.printf("[%d/%d] 【背单词】请根据释义拼写单词\n", current, total);
             System.out.printf("----------------------------------------\n");
             System.out.printf("释义: %s\n", word.getMeaning());
             System.out.printf("音标: %s\n", word.getPhonetic());
@@ -236,19 +259,19 @@ public class Main {
     private void showProgress() {
         UserProgress progress = dataManager.getUserProgress();
         int totalWords = wordBookManager.getTotalWords();
+        int masteredCount = progress.getMasteredWords().size();
 
         System.out.println("\n========================================");
         System.out.println("           学习进度");
         System.out.println("========================================");
         System.out.printf("单词本总单词数: %d\n", totalWords);
-        System.out.printf("已学习单词数: %d\n", progress.getLearnedWords());
-        System.out.printf("已掌握单词数: %d\n", progress.getMasteredWords().size());
+        System.out.printf("已掌握单词数: %d\n", masteredCount);
         System.out.printf("错题数量: %d\n", progress.getWrongWords().size());
         System.out.printf("总答题数: %d\n", progress.getTotalAttempts());
         System.out.printf("总正确率: %.1f%%\n", progress.getAccuracy());
 
         if (totalWords > 0) {
-            double progressPercent = (double) progress.getLearnedWords() / totalWords * 100;
+            double progressPercent = (double) masteredCount / totalWords * 100;
             System.out.printf("学习进度: %.1f%%\n", progressPercent);
         }
         System.out.println("========================================");

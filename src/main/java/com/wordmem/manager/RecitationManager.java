@@ -120,7 +120,6 @@ public class RecitationManager {
             dataManager.getUserProgress().addWrongWord(word.getWord());
         }
 
-        dataManager.getUserProgress().incrementLearned();
         currentIndex++;
 
         if (!hasNextWord()) {
