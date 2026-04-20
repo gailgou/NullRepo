@@ -9,6 +9,7 @@
     "react": "webpack serve --mode development",
     "electron": "NODE_ENV=development electron .",
     "build": "webpack --mode production",
+    "start:prod": "npm run build && electron .",
     "package": "npm run build && electron-builder"
   },
   "repository": {
