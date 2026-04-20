@@ -9,10 +9,30 @@ import java.util.*;
 public class WordBookManager {
     private Set<Word> words;
     private Map<String, Word> wordMap;
+    private DataManager dataManager;
 
-    public WordBookManager() {
+    public WordBookManager(DataManager dataManager) {
+        this.dataManager = dataManager;
         this.words = new LinkedHashSet<>();
         this.wordMap = new HashMap<>();
+        loadFromPersistence();
+    }
+
+    public void loadFromPersistence() {
+        Set<Word> loadedWords = dataManager.loadWordBook();
+        if (loadedWords != null && !loadedWords.isEmpty()) {
+            for (Word word : loadedWords) {
+                words.add(word);
+                wordMap.put(word.getWord(), word);
+            }
+            if (!words.isEmpty()) {
+                System.out.printf("已从本地加载 %d 个单词\n", words.size());
+            }
+        }
+    }
+
+    public void saveToPersistence() {
+        dataManager.saveWordBook(words);
     }
 
     public int loadWordBook(String filePath) throws IOException {
@@ -48,6 +68,11 @@ public class WordBookManager {
         }
 
         System.out.printf("加载完成: 新增 %d 个单词，跳过 %d 个重复单词\n", loadedCount, duplicateCount);
+
+        if (loadedCount > 0) {
+            saveToPersistence();
+        }
+
         return loadedCount;
     }
 

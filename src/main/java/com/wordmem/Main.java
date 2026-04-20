@@ -17,8 +17,8 @@ public class Main {
     private Scanner scanner;
 
     public Main() {
-        wordBookManager = new WordBookManager();
         dataManager = new DataManager();
+        wordBookManager = new WordBookManager(dataManager);
         recitationManager = new RecitationManager(wordBookManager, dataManager);
         scanner = new Scanner(System.in);
     }
@@ -52,6 +52,9 @@ public class Main {
                 case 6:
                     resetProgress();
                     break;
+                case 7:
+                    resetWordBook();
+                    break;
                 case 0:
                     System.out.println("感谢使用，再见！");
                     return;
@@ -69,6 +72,7 @@ public class Main {
         System.out.println("4. 查看学习进度");
         System.out.println("5. 查看学习报告");
         System.out.println("6. 重置学习进度");
+        System.out.println("7. 重置单词本");
         System.out.println("0. 退出程序");
         System.out.println("============================");
     }
@@ -142,38 +146,47 @@ public class Main {
 
     private void runRecitationSession() {
         System.out.println("\n--- 开始背诵 (输入 quit 可随时退出) ---");
+        System.out.println("说明: 根据释义和音标，输入正确的单词拼写");
 
         while (recitationManager.hasNextWord()) {
             Word word = recitationManager.getCurrentWord();
             int current = recitationManager.getCurrentIndex();
             int total = recitationManager.getTotalWordsInSession();
 
-            System.out.printf("\n[%d/%d] 单词: %s\n", current, total, word.getWord());
+            System.out.printf("\n========================================");
+            System.out.printf("\n[%d/%d] 请根据释义拼写单词\n", current, total);
+            System.out.printf("----------------------------------------\n");
+            System.out.printf("释义: %s\n", word.getMeaning());
             System.out.printf("音标: %s\n", word.getPhonetic());
-            System.out.print("请回忆释义，按 Enter 查看答案，或输入 quit 退出: ");
+            System.out.printf("----------------------------------------\n");
+            System.out.print("请输入单词: ");
 
             String input = scanner.nextLine().trim();
+
             if (input.equalsIgnoreCase("quit")) {
                 System.out.println("已退出背诵");
                 return;
             }
 
-            System.out.printf("\n释义: %s\n", word.getMeaning());
+            boolean isCorrect = input.equalsIgnoreCase(word.getWord());
+            recitationManager.submitAnswer(isCorrect);
+
+            System.out.println();
+            if (isCorrect) {
+                System.out.println("✓ 拼写正确！");
+            } else {
+                System.out.println("✗ 拼写错误！");
+                System.out.printf("正确答案: %s\n", word.getWord());
+            }
+
+            System.out.printf("音标: %s\n", word.getPhonetic());
+            System.out.printf("释义: %s\n", word.getMeaning());
             if (!word.getExample().isEmpty()) {
                 System.out.printf("例句: %s\n", word.getExample());
             }
 
-            System.out.print("\n你记住了吗？(y/n): ");
-            String answer = scanner.nextLine().trim().toLowerCase();
-
-            boolean isCorrect = answer.equals("y");
-            recitationManager.submitAnswer(isCorrect);
-
-            if (isCorrect) {
-                System.out.println("✓ 已记录为正确");
-            } else {
-                System.out.println("✗ 已添加到错题本");
-            }
+            System.out.println("按 Enter 继续...");
+            scanner.nextLine();
         }
 
         showReport(recitationManager.getCurrentReport());
@@ -275,6 +288,19 @@ public class Main {
         if (confirm.equals("y")) {
             dataManager.resetProgress();
             System.out.println("学习进度已重置！");
+        } else {
+            System.out.println("已取消重置");
+        }
+    }
+
+    private void resetWordBook() {
+        System.out.print("\n确定要重置单词本吗？这将删除所有已加载的单词。(y/n): ");
+        String confirm = scanner.nextLine().trim().toLowerCase();
+
+        if (confirm.equals("y")) {
+            dataManager.resetWordBook();
+            wordBookManager.clear();
+            System.out.println("单词本已重置！");
         } else {
             System.out.println("已取消重置");
         }
