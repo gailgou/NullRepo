@@ -1,0 +1,24 @@
+# 英文单词记忆工具 - 测试单词本
+# 格式: 单词|音标|释义|例句
+# 每行一个单词，以 # 开头的行为注释
+
+apple|/ˈæpl/|n. 苹果|An apple a day keeps the doctor away.
+banana|/bəˈnænə/|n. 香蕉|Bananas are a good source of potassium.
+computer|/kəmˈpjuːtər/|n. 计算机，电脑|I use my computer for work and entertainment.
+dream|/driːm/|n. 梦；梦想 v. 梦想|I had a strange dream last night.
+elephant|/ˈelɪfənt/|n. 大象|Elephants are the largest land animals on Earth.
+flower|/ˈflaʊər/|n. 花，花卉|The rose is a beautiful flower.
+garden|/ˈɡɑːrdn/|n. 花园 v. 园艺|She spends her weekends working in the garden.
+happiness|/ˈhæpinəs/|n. 幸福，快乐|Money cannot buy true happiness.
+island|/ˈaɪlənd/|n. 岛，岛屿|They went on vacation to a tropical island.
+journey|/ˈdʒɜːrni/|n. 旅行，旅程 v. 旅行|The journey was long but enjoyable.
+knowledge|/ˈnɑːlɪdʒ/|n. 知识，学问|Knowledge is power.
+library|/ˈlaɪbreri/|n. 图书馆|I borrowed three books from the library.
+mountain|/ˈmaʊntən/|n. 山，山脉|The mountain is covered with snow.
+nature|/ˈneɪtʃər/|n. 自然，大自然|We should protect nature for future generations.
+ocean|/ˈoʊʃən/|n. 海洋|The Pacific Ocean is the largest in the world.
+peace|/piːs/|n. 和平；平静|World peace is the ultimate goal.
+question|/ˈkwestʃən/|n. 问题 v. 询问|She answered every question correctly.
+river|/ˈrɪvər/|n. 河，江|The river flows into the sea.
+sunshine|/ˈsʌnʃaɪn/|n. 阳光|We enjoyed the warm sunshine on the beach.
+travel|/ˈtrævl/|v. 旅行 n. 旅行|I love to travel and explore new places.

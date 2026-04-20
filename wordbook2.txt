@@ -1,0 +1,11 @@
+# 英文单词记忆工具 - 测试单词本2（用于测试去重功能）
+# 包含一些重复单词和新单词
+
+apple|/ˈæpl/|n. 苹果（重复，用于测试去重）|This is a duplicate entry.
+banana|/bəˈnænə/|n. 香蕉（重复，用于测试去重）|This is also duplicate.
+universe|/ˈjuːnɪvɜːrs/|n. 宇宙，万物|The universe is infinitely large.
+vacation|/veɪˈkeɪʃn/|n. 假期，休假|We are planning a summer vacation.
+wonderful|/ˈwʌndrfl/|adj. 精彩的，极好的|She gave a wonderful performance.
+xylophone|/ˈzaɪləfoʊn/|n. 木琴|He learned to play the xylophone in music class.
+yesterday|/ˈjestərdeɪ/|n. 昨天 adv. 在昨天|I called you yesterday but you were not home.
+zebra|/ˈziːbrə/|n. 斑马|Zebras are known for their black and white stripes.
