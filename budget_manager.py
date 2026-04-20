@@ -156,6 +156,9 @@ class BudgetManager:
     def delete_fixed_expense(self, expense_id: int) -> bool:
         return self.db.delete_fixed_expense(expense_id)
 
+    def delete_month_data(self, year: int, month: int) -> bool:
+        return self.db.delete_month_data(year, month)
+
     def get_categories(self) -> List[Dict]:
         return self.categories
 

@@ -287,3 +287,25 @@ class DatabaseManager:
         conn.commit()
         conn.close()
         return deleted
+
+    def delete_month_data(self, year: int, month: int) -> bool:
+        budget = self.get_monthly_budget(year, month)
+        if not budget:
+            return False
+        
+        budget_id = budget['id']
+        conn = self.get_connection()
+        cursor = conn.cursor()
+        
+        try:
+            cursor.execute('DELETE FROM transactions WHERE monthly_budget_id = ?', (budget_id,))
+            cursor.execute('DELETE FROM fixed_expenses WHERE monthly_budget_id = ?', (budget_id,))
+            cursor.execute('DELETE FROM monthly_budgets WHERE id = ?', (budget_id,))
+            conn.commit()
+            conn.close()
+            return True
+        except Exception as e:
+            conn.rollback()
+            conn.close()
+            print(f"删除月度数据失败: {e}")
+            return False
