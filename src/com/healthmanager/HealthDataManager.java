@@ -372,7 +372,7 @@ public class HealthDataManager {
             
             DailyRecord latestRecord = currentWeek.get(currentWeek.size() - 1);
             String detailedAdvice = healthService.getDetailedHealthAdvice(
-                    currentPerson, latestRecord, weightChange, currentWeek);
+                    currentPerson, latestRecord, weightChange, currentWeek, false);
             System.out.println(detailedAdvice);
         }
     }
@@ -438,7 +438,7 @@ public class HealthDataManager {
             
             DailyRecord latestRecord = currentMonth.get(currentMonth.size() - 1);
             String detailedAdvice = healthService.getDetailedHealthAdvice(
-                    currentPerson, latestRecord, weightChange, currentMonth);
+                    currentPerson, latestRecord, weightChange, currentMonth, true);
             System.out.println(detailedAdvice);
         }
     }

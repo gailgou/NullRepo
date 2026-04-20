@@ -41,73 +41,139 @@ public class HealthService {
         return weight * (exerciseMinutes / 60.0) * 5.0;
     }
     
+    public double calculateAverageExerciseMinutes(List<DailyRecord> records) {
+        if (records.isEmpty()) return 0.0;
+        return records.stream().mapToDouble(DailyRecord::getExerciseMinutes).average().orElse(0.0);
+    }
+    
+    public double calculateTotalExerciseMinutes(List<DailyRecord> records) {
+        if (records.isEmpty()) return 0.0;
+        return records.stream().mapToDouble(DailyRecord::getExerciseMinutes).sum();
+    }
+    
+    public double calculateAverageCalorieIntake(List<DailyRecord> records) {
+        if (records.isEmpty()) return 0.0;
+        return records.stream().mapToDouble(DailyRecord::getCalorieIntake).average().orElse(0.0);
+    }
+    
+    public double calculateAverageDailyMetabolism(List<DailyRecord> records) {
+        if (records.isEmpty()) return 0.0;
+        return records.stream().mapToDouble(DailyRecord::getDailyMetabolism).average().orElse(0.0);
+    }
+    
+    public double calculateAverageWeight(List<DailyRecord> records) {
+        if (records.isEmpty()) return 0.0;
+        return records.stream().mapToDouble(DailyRecord::getWeight).average().orElse(0.0);
+    }
+    
     public String getDetailedHealthAdvice(PersonInfo person, DailyRecord currentRecord, 
-                                            double weeklyWeightChange, List<DailyRecord> weeklyRecords) {
+                                            double periodWeightChange, List<DailyRecord> periodRecords,
+                                            boolean isMonthly) {
         StringBuilder advice = new StringBuilder("\n========== 详细健康分析 ==========\n\n");
         
-        double currentWeight = currentRecord.getWeight();
-        double calorieIntake = currentRecord.getCalorieIntake();
-        double exerciseMinutes = currentRecord.getExerciseMinutes();
-        double bmr = currentRecord.getDailyMetabolism();
-        double exerciseCalories = calculateExerciseCalories(currentWeight, exerciseMinutes);
-        double totalExpenditure = bmr + exerciseCalories;
-        double calorieBalance = calorieIntake - totalExpenditure;
+        double avgExerciseMinutes = calculateAverageExerciseMinutes(periodRecords);
+        double totalExerciseMinutes = calculateTotalExerciseMinutes(periodRecords);
+        double avgCalorieIntake = calculateAverageCalorieIntake(periodRecords);
+        double avgDailyMetabolism = calculateAverageDailyMetabolism(periodRecords);
+        double avgWeight = calculateAverageWeight(periodRecords);
+        double avgExerciseCalories = calculateExerciseCalories(avgWeight, avgExerciseMinutes);
+        double avgTotalExpenditure = avgDailyMetabolism + avgExerciseCalories;
+        double avgCalorieBalance = avgCalorieIntake - avgTotalExpenditure;
         
-        advice.append(String.format("【热量平衡分析】\n"));
-        advice.append(String.format("  基础代谢率(BMR): %.1f 千卡/天\n", bmr));
-        advice.append(String.format("  运动消耗估算: %.1f 千卡\n", exerciseCalories));
-        advice.append(String.format("  今日总消耗估算: %.1f 千卡\n", totalExpenditure));
-        advice.append(String.format("  今日摄入热量: %.1f 千卡\n", calorieIntake));
-        advice.append(String.format("  热量平衡: %+.1f 千卡\n", calorieBalance));
+        String periodType = isMonthly ? "本月" : "本周";
+        int recommendedWeeklyMinutes = 150;
+        int recommendedMonthlyMinutes = recommendedWeeklyMinutes * 4;
         
-        if (calorieBalance > 500) {
-            advice.append(String.format("  ⚠️ 热量盈余过高(+%.1f千卡)，约可增重 %.1f 公斤\n", 
-                    calorieBalance, calorieBalance / 7700.0));
+        advice.append(String.format("【热量平衡分析（%s日均）】\n", periodType));
+        advice.append(String.format("  %s记录天数: %d 天\n", periodType, periodRecords.size()));
+        advice.append(String.format("  日均基础代谢率(BMR): %.1f 千卡/天\n", avgDailyMetabolism));
+        advice.append(String.format("  日均运动消耗估算: %.1f 千卡\n", avgExerciseCalories));
+        advice.append(String.format("  日均总消耗估算: %.1f 千卡\n", avgTotalExpenditure));
+        advice.append(String.format("  日均摄入热量: %.1f 千卡\n", avgCalorieIntake));
+        advice.append(String.format("  日均热量平衡: %+.1f 千卡\n", avgCalorieBalance));
+        
+        if (avgCalorieBalance > 500) {
+            advice.append(String.format("  ⚠️ 日均热量盈余过高(+%.1f千卡)，每周约可增重 %.1f 公斤\n", 
+                    avgCalorieBalance, (avgCalorieBalance * 7) / 7700.0));
             advice.append("  建议: 减少高热量食物摄入，或增加运动消耗\n");
-        } else if (calorieBalance > 200) {
-            advice.append(String.format("  ℹ️ 轻微热量盈余(+%.1f千卡)，长期可能导致体重缓慢增加\n", calorieBalance));
+        } else if (avgCalorieBalance > 200) {
+            advice.append(String.format("  ℹ️ 日均轻微热量盈余(+%.1f千卡)，长期可能导致体重缓慢增加\n", avgCalorieBalance));
             advice.append("  建议: 可适当减少摄入或增加运动\n");
-        } else if (calorieBalance > -300) {
-            advice.append(String.format("  ✅ 热量接近平衡(%+.1f千卡)，有助于维持当前体重\n", calorieBalance));
-        } else if (calorieBalance > -800) {
-            advice.append(String.format("  ℹ️ 热量缺口(-%.1f千卡)，约可每周减重 %.1f 公斤\n", 
-                    -calorieBalance, (-calorieBalance * 7) / 7700.0));
+        } else if (avgCalorieBalance > -300) {
+            advice.append(String.format("  ✅ 日均热量接近平衡(%+.1f千卡)，有助于维持当前体重\n", avgCalorieBalance));
+        } else if (avgCalorieBalance > -800) {
+            advice.append(String.format("  ℹ️ 日均热量缺口(-%.1f千卡)，每周约可减重 %.1f 公斤\n", 
+                    -avgCalorieBalance, (-avgCalorieBalance * 7) / 7700.0));
             advice.append("  建议: 这个减重速度是健康可持续的\n");
         } else {
-            advice.append(String.format("  ⚠️ 热量缺口过大(-%.1f千卡)，减重速度过快\n", -calorieBalance));
+            advice.append(String.format("  ⚠️ 日均热量缺口过大(-%.1f千卡)，减重速度过快\n", -avgCalorieBalance));
             advice.append("  建议: 请保证基础营养摄入，避免损害健康\n");
         }
         
         advice.append("\n【运动分析】\n");
-        if (exerciseMinutes <= 0) {
-            advice.append("  ⚠️ 今日无运动记录\n");
-            advice.append("  建议: 世界卫生组织推荐每周至少150分钟中等强度运动\n");
-            advice.append("  可尝试每天30分钟快走、慢跑、骑车等有氧运动\n");
-        } else if (exerciseMinutes < 30) {
-            advice.append(String.format("  ℹ️ 今日运动 %.1f 分钟，略低于推荐量\n", exerciseMinutes));
-            advice.append("  建议: 每天运动30-60分钟效果更佳\n");
-        } else if (exerciseMinutes < 90) {
-            advice.append(String.format("  ✅ 今日运动 %.1f 分钟，运动时长良好\n", exerciseMinutes));
+        if (isMonthly) {
+            double monthlyProgressPercent = (totalExerciseMinutes / recommendedMonthlyMinutes) * 100;
+            advice.append(String.format("  本月总运动时长: %.1f 分钟\n", totalExerciseMinutes));
+            advice.append(String.format("  本月日均运动时长: %.1f 分钟\n", avgExerciseMinutes));
+            advice.append(String.format("  推荐标准: 每月约 %d 分钟（每周150分钟）\n", recommendedMonthlyMinutes));
+            advice.append(String.format("  完成进度: %.1f%%\n", Math.min(monthlyProgressPercent, 100.0)));
+            
+            if (totalExerciseMinutes <= 0) {
+                advice.append("  ⚠️ 本月无运动记录\n");
+                advice.append("  建议: 世界卫生组织推荐每周至少150分钟中等强度运动\n");
+                advice.append("  可尝试每天30分钟快走、慢跑、骑车等有氧运动\n");
+            } else if (totalExerciseMinutes < recommendedMonthlyMinutes * 0.5) {
+                advice.append("  ⚠️ 本月运动量严重不足\n");
+                advice.append("  建议: 每周至少安排3-5次运动，每次30分钟以上\n");
+            } else if (totalExerciseMinutes < recommendedMonthlyMinutes) {
+                advice.append("  ℹ️ 本月运动量略低于推荐标准\n");
+                advice.append("  建议: 每周增加1-2次运动，或延长每次运动时间\n");
+            } else if (totalExerciseMinutes < recommendedMonthlyMinutes * 2) {
+                advice.append("  ✅ 本月运动量达到推荐标准，继续保持\n");
+            } else {
+                advice.append("  ℹ️ 本月运动量较大\n");
+                advice.append("  建议: 注意运动后恢复，避免过度训练，适当安排休息日\n");
+            }
         } else {
-            advice.append(String.format("  ℹ️ 今日运动 %.1f 分钟，运动量较大\n", exerciseMinutes));
-            advice.append("  建议: 注意运动后恢复，避免过度训练\n");
+            double weeklyProgressPercent = (totalExerciseMinutes / recommendedWeeklyMinutes) * 100;
+            advice.append(String.format("  本周总运动时长: %.1f 分钟\n", totalExerciseMinutes));
+            advice.append(String.format("  本周日均运动时长: %.1f 分钟\n", avgExerciseMinutes));
+            advice.append(String.format("  推荐标准: 每周 %d 分钟中等强度运动\n", recommendedWeeklyMinutes));
+            advice.append(String.format("  完成进度: %.1f%%\n", Math.min(weeklyProgressPercent, 100.0)));
+            
+            if (totalExerciseMinutes <= 0) {
+                advice.append("  ⚠️ 本周无运动记录\n");
+                advice.append("  建议: 世界卫生组织推荐每周至少150分钟中等强度运动\n");
+                advice.append("  可尝试每天30分钟快走、慢跑、骑车等有氧运动\n");
+            } else if (totalExerciseMinutes < recommendedWeeklyMinutes * 0.5) {
+                advice.append("  ⚠️ 本周运动量严重不足\n");
+                advice.append("  建议: 本周剩余时间安排一些运动，每次30分钟以上\n");
+            } else if (totalExerciseMinutes < recommendedWeeklyMinutes) {
+                advice.append("  ℹ️ 本周运动量略低于推荐标准\n");
+                advice.append("  建议: 可再安排1-2次运动，达到每周150分钟的目标\n");
+            } else if (totalExerciseMinutes < recommendedWeeklyMinutes * 2) {
+                advice.append("  ✅ 本周运动量达到推荐标准，继续保持\n");
+            } else {
+                advice.append("  ℹ️ 本周运动量较大\n");
+                advice.append("  建议: 注意运动后恢复，避免过度训练\n");
+            }
         }
         
         advice.append("\n【体重变化分析】\n");
-        if (Math.abs(weeklyWeightChange) > 0.01) {
-            advice.append(String.format("  本周体重变化: %+.1f 公斤\n", weeklyWeightChange));
+        if (Math.abs(periodWeightChange) > 0.01) {
+            advice.append(String.format("  %s体重变化: %+.1f 公斤\n", periodType, periodWeightChange));
             
-            double monthlyEstimate = weeklyWeightChange * 4;
+            double monthlyEstimate = isMonthly ? periodWeightChange : periodWeightChange * 4;
             if (Math.abs(monthlyEstimate) > 4) {
                 advice.append(String.format("  ⚠️ 按此趋势，每月可能变化约 %+.1f 公斤，速度过快\n", monthlyEstimate));
-                if (weeklyWeightChange > 0) {
+                if (periodWeightChange > 0) {
                     advice.append("  建议: 体重增长过快，需控制饮食并增加运动\n");
                 } else {
                     advice.append("  建议: 体重下降过快，需注意营养摄入，避免节食\n");
                 }
             } else if (Math.abs(monthlyEstimate) > 1) {
                 advice.append(String.format("  ℹ️ 按此趋势，每月可能变化约 %+.1f 公斤\n", monthlyEstimate));
-                if (weeklyWeightChange > 0) {
+                if (periodWeightChange > 0) {
                     advice.append("  建议: 体重缓慢增加，注意保持运动习惯\n");
                 } else {
                     advice.append("  建议: 体重缓慢下降，这是健康的减重速度\n");
@@ -116,7 +182,7 @@ public class HealthService {
                 advice.append("  ✅ 体重基本稳定，继续保持\n");
             }
         } else {
-            advice.append("  本周体重无明显变化\n");
+            advice.append(String.format("  %s体重无明显变化\n", periodType));
         }
         
         advice.append("\n【BMI分析】\n");
@@ -157,10 +223,10 @@ public class HealthService {
             advice.append("  3. 保持良好睡眠，充足睡眠有助于体重管理\n");
         }
         
-        if (calorieIntake > totalExpenditure + 300 && weeklyWeightChange > 0) {
+        if (avgCalorieBalance > 300 && periodWeightChange > 0) {
             advice.append("  4. 当前热量摄入高于消耗，这可能是体重增加的原因\n");
             advice.append("  建议减少高油高糖食物，或增加运动消耗\n");
-        } else if (calorieIntake < totalExpenditure - 300 && weeklyWeightChange < -1) {
+        } else if (avgCalorieBalance < -300 && periodWeightChange < -1) {
             advice.append("  4. 当前热量缺口较大，体重下降明显\n");
             advice.append("  如果是刻意减重，这个速度是健康的；如果不是，请适当增加摄入\n");
         }
@@ -208,11 +274,6 @@ public class HealthService {
                 .filter(r -> !r.getDate().isBefore(startDate) && !r.getDate().isAfter(endDate))
                 .sorted(Comparator.comparing(DailyRecord::getDate))
                 .collect(Collectors.toList());
-    }
-    
-    public double calculateAverageWeight(List<DailyRecord> records) {
-        if (records.isEmpty()) return 0.0;
-        return records.stream().mapToDouble(DailyRecord::getWeight).average().orElse(0.0);
     }
     
     public double calculateWeightChange(List<DailyRecord> currentPeriod, List<DailyRecord> previousPeriod) {
