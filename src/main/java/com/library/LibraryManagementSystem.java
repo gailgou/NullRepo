@@ -248,6 +248,13 @@ public class LibraryManagementSystem {
     }
     
     private void updateBookCopies() {
+        List<Book> allBooks = bookService.getAllBooks();
+        if (allBooks.isEmpty()) {
+            System.out.println("\n⚠️  暂无图书数据，无法更新库存！");
+            System.out.println("请先添加图书。");
+            return;
+        }
+        
         System.out.println("\n--- 更新库存 ---");
         System.out.print("请输入ISBN: ");
         String isbn = scanner.nextLine().trim();
@@ -332,10 +339,46 @@ public class LibraryManagementSystem {
         System.out.print("请输入借阅人姓名: ");
         String borrowerName = scanner.nextLine().trim();
         
-        borrowService.borrowBook(isbn, borrowerName);
+        System.out.print("是否手动录入借阅日期和应还日期？(y/n，默认n): ");
+        String choice = scanner.nextLine().trim().toLowerCase();
+        
+        if ("y".equals(choice)) {
+            LocalDate borrowDate = null;
+            LocalDate dueDate = null;
+            
+            System.out.print("请输入借阅日期 (格式: yyyy-MM-dd，直接回车使用当前日期): ");
+            String borrowDateStr = scanner.nextLine().trim();
+            if (!borrowDateStr.isEmpty()) {
+                try {
+                    borrowDate = LocalDate.parse(borrowDateStr, dateFormatter);
+                } catch (DateTimeParseException e) {
+                    System.out.println("日期格式错误，将使用当前日期！");
+                }
+            }
+            
+            System.out.print("请输入应还日期 (格式: yyyy-MM-dd，直接回车使用默认30天后): ");
+            String dueDateStr = scanner.nextLine().trim();
+            if (!dueDateStr.isEmpty()) {
+                try {
+                    dueDate = LocalDate.parse(dueDateStr, dateFormatter);
+                } catch (DateTimeParseException e) {
+                    System.out.println("日期格式错误，将使用默认日期！");
+                }
+            }
+            
+            borrowService.borrowBook(isbn, borrowerName, borrowDate, dueDate);
+        } else {
+            borrowService.borrowBook(isbn, borrowerName);
+        }
     }
     
     private void returnBook() {
+        List<BorrowRecord> borrowedRecords = borrowService.getCurrentlyBorrowedBooks();
+        if (borrowedRecords.isEmpty()) {
+            System.out.println("\n⚠️  当前无在借图书，无法执行还书操作！");
+            return;
+        }
+        
         System.out.println("\n--- 还书 ---");
         System.out.print("请输入图书ISBN: ");
         String isbn = scanner.nextLine().trim();

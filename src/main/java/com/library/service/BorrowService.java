@@ -23,6 +23,10 @@ public class BorrowService {
     }
     
     public boolean borrowBook(String isbn, String borrowerName) {
+        return borrowBook(isbn, borrowerName, null, null);
+    }
+    
+    public boolean borrowBook(String isbn, String borrowerName, LocalDate borrowDate, LocalDate dueDate) {
         Book book = bookService.findBookByIsbn(isbn);
         if (book == null) {
             System.out.println("错误：未找到ISBN为 " + isbn + " 的图书！");
@@ -39,12 +43,23 @@ public class BorrowService {
             return false;
         }
         
+        LocalDate actualBorrowDate = (borrowDate != null) ? borrowDate : LocalDate.now();
+        LocalDate actualDueDate;
+        
+        if (dueDate != null) {
+            if (dueDate.isBefore(actualBorrowDate)) {
+                System.out.println("错误：应还日期不能早于借阅日期！");
+                return false;
+            }
+            actualDueDate = dueDate;
+        } else {
+            actualDueDate = actualBorrowDate.plusDays(DEFAULT_LOAN_DAYS);
+        }
+        
         String recordId = generateRecordId();
-        LocalDate borrowDate = LocalDate.now();
-        LocalDate dueDate = borrowDate.plusDays(DEFAULT_LOAN_DAYS);
         
         BorrowRecord record = new BorrowRecord(
-            recordId, isbn, book.getTitle(), borrowerName, borrowDate, dueDate
+            recordId, isbn, book.getTitle(), borrowerName, actualBorrowDate, actualDueDate
         );
         
         if (bookService.decreaseAvailableCopies(isbn)) {
@@ -53,8 +68,8 @@ public class BorrowService {
             System.out.println("借阅成功！");
             System.out.println("书名：" + book.getTitle());
             System.out.println("借阅人：" + borrowerName);
-            System.out.println("借阅日期：" + formatDate(borrowDate));
-            System.out.println("应还日期：" + formatDate(dueDate));
+            System.out.println("借阅日期：" + formatDate(actualBorrowDate));
+            System.out.println("应还日期：" + formatDate(actualDueDate));
             return true;
         }
         
