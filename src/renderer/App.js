@@ -408,37 +408,7 @@ function App() {
     }
   };
 
-  const handleBackup = async () => {
-    try {
-      const result = await ipcRenderer.invoke('backup-data');
-      if (result.success) {
-        showNotification('success', result.message);
-      } else {
-        showNotification('info', result.message);
-      }
-    } catch (error) {
-      console.error('备份失败:', error);
-      showNotification('error', '备份失败');
-    }
-  };
 
-  const handleRestore = async () => {
-    try {
-      const result = await ipcRenderer.invoke('restore-data');
-      if (result.success) {
-        if (result.data) {
-          setContacts(result.data.contacts);
-          setGroups(result.data.groups);
-        }
-        showNotification('success', result.message);
-      } else {
-        showNotification('info', result.message);
-      }
-    } catch (error) {
-      console.error('恢复失败:', error);
-      showNotification('error', '恢复失败');
-    }
-  };
 
   const filteredContacts = filterContacts(getContactsByGroup(selectedGroupId));
 
@@ -520,12 +490,6 @@ function App() {
             </button>
             <button className="btn btn-success" onClick={handleImport}>
               导入
-            </button>
-            <button className="btn btn-warning" onClick={handleBackup}>
-              备份
-            </button>
-            <button className="btn btn-warning" onClick={handleRestore}>
-              恢复
             </button>
           </div>
         </div>
@@ -649,73 +613,66 @@ function App() {
             </div>
           ) : (
             <div className="contact-list">
+              <div className="contact-list-header">
+                <div className="list-col-name">姓名</div>
+                <div className="list-col-phone">联系电话</div>
+                <div className="list-col-group">分组</div>
+                <div className="list-col-actions">操作</div>
+              </div>
               {filteredContacts.map(contact => (
                 <div 
                   key={contact.id} 
-                  className="contact-card"
+                  className="contact-row"
                   onClick={() => handleViewContactDetail(contact)}
                 >
-                  <div className="contact-header">
-                    <div className="contact-name">{contact.name}</div>
-                    <div className="contact-actions" onClick={(e) => e.stopPropagation()}>
-                      <button 
-                        className="action-btn edit-btn"
-                        onClick={() => handleEditContact(contact)}
-                      >
-                        编辑
-                      </button>
-                      <button 
-                        className="action-btn delete-btn"
-                        onClick={() => handleDeleteContact(contact)}
-                      >
-                        删除
-                      </button>
-                    </div>
+                  <div className="list-col-name">
+                    <span className="contact-name">{contact.name}</span>
                   </div>
-                  
-                  <div className="contact-info">
-                    <div className="contact-label">联系电话</div>
+                  <div className="list-col-phone">
                     <div className="phone-list">
                       {contact.phones.slice(0, 2).map((phone, index) => (
                         <div key={index} className="phone-item">
-                          <span className="phone-label">{phone.type}</span>
+                          <span className="phone-label">{phone.type}:</span>
                           <span className="phone-number">{phone.number}</span>
                         </div>
                       ))}
                       {contact.phones.length > 2 && (
                         <div className="phone-item">
-                          <span className="phone-label">更多</span>
                           <span className="phone-number">+{contact.phones.length - 2} 个号码</span>
                         </div>
                       )}
                     </div>
                   </div>
-                  
-                  {contact.notes && (
-                    <div className="contact-info">
-                      <div className="contact-label">备注</div>
-                      <div className="contact-value" style={{ 
-                        whiteSpace: 'nowrap', 
-                        overflow: 'hidden', 
-                        textOverflow: 'ellipsis' 
-                      }}>
-                        {contact.notes}
+                  <div className="list-col-group">
+                    {contact.groupIds.length > 0 ? (
+                      <div className="group-tags">
+                        {contact.groupIds.map(groupId => {
+                          const group = getGroupById(groupId);
+                          return group ? (
+                            <span key={groupId} className="group-tag">
+                              {group.name}
+                            </span>
+                          ) : null;
+                        })}
                       </div>
-                    </div>
-                  )}
-                  
-                  {contact.groupIds.length > 0 && (
-                    <div className="contact-group">
-                      {contact.groupIds.map(groupId => {
-                        const group = getGroupById(groupId);
-                        return group ? (
-                          <span key={groupId} className="group-tag">
-                            {group.name}
-                          </span>
-                        ) : null;
-                      })}
-                    </div>
-                  )}
+                    ) : (
+                      <span className="no-group">-</span>
+                    )}
+                  </div>
+                  <div className="list-col-actions" onClick={(e) => e.stopPropagation()}>
+                    <button 
+                      className="action-btn edit-btn"
+                      onClick={() => handleEditContact(contact)}
+                    >
+                      编辑
+                    </button>
+                    <button 
+                      className="action-btn delete-btn"
+                      onClick={() => handleDeleteContact(contact)}
+                    >
+                      删除
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

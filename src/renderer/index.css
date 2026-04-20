@@ -202,48 +202,117 @@ body {
 }
 
 .contact-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 20px;
-}
-
-.contact-card {
   background-color: white;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 20px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
 }
 
-.contact-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-.contact-header {
+.contact-list-header {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 15px;
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #e0e0e0;
+  padding: 15px 20px;
+  font-weight: 600;
+  color: #495057;
+  font-size: 0.95rem;
+}
+
+.contact-row {
+  display: flex;
+  align-items: center;
+  padding: 15px 20px;
+  border-bottom: 1px solid #e0e0e0;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.contact-row:hover {
+  background-color: #f8f9fa;
+}
+
+.contact-row:last-child {
+  border-bottom: none;
+}
+
+.list-col-name {
+  flex: 1.5;
+  min-width: 120px;
+}
+
+.list-col-phone {
+  flex: 2.5;
+  min-width: 200px;
+}
+
+.list-col-group {
+  flex: 1.5;
+  min-width: 150px;
+}
+
+.list-col-actions {
+  flex: 1;
+  min-width: 120px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-start;
 }
 
 .contact-name {
-  font-size: 1.3rem;
+  font-size: 1.05rem;
   font-weight: 600;
   color: #2c3e50;
 }
 
-.contact-actions {
+.phone-list {
   display: flex;
-  gap: 8px;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.phone-item {
+  display: flex;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.phone-label {
+  font-size: 0.8rem;
+  color: #95a5a6;
+  margin-right: 6px;
+}
+
+.phone-number {
+  font-size: 0.9rem;
+  color: #34495e;
+}
+
+.group-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.group-tag {
+  display: inline-block;
+  padding: 3px 8px;
+  background-color: #ecf0f1;
+  color: #34495e;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.no-group {
+  color: #95a5a6;
+  font-size: 0.9rem;
 }
 
 .action-btn {
-  padding: 4px 8px;
+  padding: 5px 10px;
   border: none;
   border-radius: 4px;
   cursor: pointer;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   transition: background-color 0.2s ease;
 }
 
@@ -263,60 +332,6 @@ body {
 
 .delete-btn:hover {
   background-color: #c0392b;
-}
-
-.contact-info {
-  margin-bottom: 10px;
-}
-
-.contact-label {
-  font-size: 0.85rem;
-  color: #7f8c8d;
-  margin-bottom: 4px;
-}
-
-.contact-value {
-  font-size: 0.95rem;
-  color: #34495e;
-}
-
-.phone-list {
-  margin-top: 5px;
-}
-
-.phone-item {
-  display: flex;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.phone-label {
-  font-size: 0.8rem;
-  color: #95a5a6;
-  margin-right: 8px;
-  min-width: 60px;
-}
-
-.phone-number {
-  font-size: 0.95rem;
-  color: #34495e;
-}
-
-.contact-group {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid #e0e0e0;
-}
-
-.group-tag {
-  display: inline-block;
-  padding: 3px 8px;
-  background-color: #ecf0f1;
-  color: #34495e;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  margin-right: 5px;
-  margin-bottom: 5px;
 }
 
 .modal-overlay {
