@@ -1,7 +1,7 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, scrolledtext, filedialog
+from tkinter import ttk, messagebox, filedialog
 from datetime import datetime
-from typing import Optional, Tuple, List, Dict
+from typing import Optional, Tuple, List
 import os
 
 from database_manager import DatabaseManager
@@ -35,11 +35,11 @@ class BudgetApp:
         style.theme_use('clam')
         
         style.configure('Card.TFrame', background='#ffffff')
-        style.configure('Title.TLabel', font=('Microsoft YaHei UI', 14, 'bold'), foreground='#2c3e50')
-        style.configure('Subtitle.TLabel', font=('Microsoft YaHei UI', 11), foreground='#34495e')
-        style.configure('Value.TLabel', font=('Microsoft YaHei UI', 16, 'bold'), foreground='#1abc9c')
-        style.configure('Header.TLabel', font=('Microsoft YaHei UI', 11, 'bold'), foreground='#2c3e50')
-        style.configure('Status.TLabel', font=('Microsoft YaHei UI', 12, 'bold'))
+        style.configure('Title.TLabel', font=('Arial', 14, 'bold'), foreground='#2c3e50')
+        style.configure('Subtitle.TLabel', font=('Arial', 11), foreground='#34495e')
+        style.configure('Value.TLabel', font=('Arial', 16, 'bold'), foreground='#1abc9c')
+        style.configure('Header.TLabel', font=('Arial', 11, 'bold'), foreground='#2c3e50')
+        style.configure('Status.TLabel', font=('Arial', 12, 'bold'))
         
         style.configure('Red.TLabel', foreground='#e74c3c')
         style.configure('Orange.TLabel', foreground='#e67e22')
@@ -47,14 +47,20 @@ class BudgetApp:
         style.configure('Blue.TLabel', foreground='#3498db')
         
         style.configure('Treeview', 
-                       font=('Microsoft YaHei UI', 10),
+                       font=('Arial', 10),
                        rowheight=28,
                        fieldbackground='#ffffff')
         style.configure('Treeview.Heading', 
-                       font=('Microsoft YaHei UI', 10, 'bold'),
+                       font=('Arial', 10, 'bold'),
                        background='#ecf0f1')
         
-        style.configure('Accent.TButton', font=('Microsoft YaHei UI', 10))
+        style.configure('Accent.TButton', font=('Arial', 10))
+        
+        style.configure('TLabelframe.Label', font=('Arial', 10, 'bold'))
+        style.configure('TLabel', font=('Arial', 10))
+        style.configure('TEntry', font=('Arial', 10))
+        style.configure('TCombobox', font=('Arial', 10))
+        style.configure('TButton', font=('Arial', 10))
 
     def _init_data(self):
         available_months = self.bm.get_available_months()
@@ -69,17 +75,17 @@ class BudgetApp:
         menubar = tk.Menu(self.root)
         self.root.config(menu=menubar)
         
-        file_menu = tk.Menu(menubar, tearoff=0, font=('Microsoft YaHei UI', 10))
+        file_menu = tk.Menu(menubar, tearoff=0, font=('Arial', 10))
         menubar.add_cascade(label="文件", menu=file_menu)
         file_menu.add_command(label="导出当前月报表", command=self._export_report)
         file_menu.add_separator()
         file_menu.add_command(label="退出", command=self.root.quit)
         
-        data_menu = tk.Menu(menubar, tearoff=0, font=('Microsoft YaHei UI', 10))
+        data_menu = tk.Menu(menubar, tearoff=0, font=('Arial', 10))
         menubar.add_cascade(label="数据", menu=data_menu)
         data_menu.add_command(label="重新生成测试数据", command=self._regenerate_test_data)
         
-        help_menu = tk.Menu(menubar, tearoff=0, font=('Microsoft YaHei UI', 10))
+        help_menu = tk.Menu(menubar, tearoff=0, font=('Arial', 10))
         menubar.add_cascade(label="帮助", menu=help_menu)
         help_menu.add_command(label="关于", command=self._show_about)
 
@@ -90,10 +96,10 @@ class BudgetApp:
         top_frame = ttk.Frame(main_frame)
         top_frame.pack(fill=tk.X, pady=(0, 15))
         
-        ttk.Label(top_frame, text="选择月份:", font=('Microsoft YaHei UI', 11, 'bold')).pack(side=tk.LEFT, padx=5)
+        ttk.Label(top_frame, text="选择月份:", style='Header.TLabel').pack(side=tk.LEFT, padx=5)
         
         self.month_var = tk.StringVar()
-        self.month_combo = ttk.Combobox(top_frame, textvariable=self.month_var, width=18, state='readonly', font=('Microsoft YaHei UI', 10))
+        self.month_combo = ttk.Combobox(top_frame, textvariable=self.month_var, width=18, state='readonly')
         self.month_combo.pack(side=tk.LEFT, padx=10)
         self.month_combo.bind('<<ComboboxSelected>>', self._on_month_changed)
         
@@ -145,7 +151,9 @@ class BudgetApp:
         content_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         
         ttk.Label(content_frame, text=title, style='Subtitle.TLabel').pack(anchor=tk.W)
-        ttk.Label(content_frame, text=value, style='Value.TLabel', foreground=color_hex).pack(anchor=tk.W)
+        value_label = ttk.Label(content_frame, text=value, style='Value.TLabel')
+        value_label.pack(anchor=tk.W)
+        value_label.configure(foreground=color_hex)
         if subtitle:
             ttk.Label(content_frame, text=subtitle, style='Subtitle.TLabel', foreground='#95a5a6').pack(anchor=tk.W)
         
@@ -170,16 +178,16 @@ class BudgetApp:
         left_frame = ttk.Frame(content_frame)
         left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
         
-        status_frame = ttk.LabelFrame(left_frame, text=" 预算状态 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        status_frame = ttk.LabelFrame(left_frame, text=" 预算状态 ", padding="15")
         status_frame.pack(fill=tk.X, pady=(0, 15))
         
-        self.status_icon_label = ttk.Label(status_frame, text="●", font=('Arial', 24))
+        self.status_icon_label = tk.Label(status_frame, text="●", font=('Arial', 24))
         self.status_icon_label.pack(side=tk.LEFT, padx=10)
         
         self.status_text_label = ttk.Label(status_frame, text="", style='Status.TLabel', wraplength=500)
         self.status_text_label.pack(side=tk.LEFT, padx=10, fill=tk.X, expand=True)
         
-        anomaly_frame = ttk.LabelFrame(left_frame, text=" 异常预警 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        anomaly_frame = ttk.LabelFrame(left_frame, text=" 异常预警 ", padding="15")
         anomaly_frame.pack(fill=tk.BOTH, expand=True)
         
         self.anomaly_tree = ttk.Treeview(anomaly_frame, columns=('category', 'current', 'average', 'change'), show='headings', height=8)
@@ -199,13 +207,13 @@ class BudgetApp:
         self.anomaly_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         anomaly_scroll.pack(side=tk.RIGHT, fill=tk.Y)
         
-        self.no_anomaly_label = ttk.Label(anomaly_frame, text="✅ 未检测到支出异常", 
-                                          font=('Microsoft YaHei UI', 12), foreground='#27ae60')
+        self.no_anomaly_label = tk.Label(anomaly_frame, text="✅ 未检测到支出异常", 
+                                          font=('Arial', 12), foreground='#27ae60')
         
         right_frame = ttk.Frame(content_frame)
         right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(10, 0))
         
-        chart_frame = ttk.LabelFrame(right_frame, text=" 类别消费占比 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        chart_frame = ttk.LabelFrame(right_frame, text=" 类别消费占比 ", padding="15")
         chart_frame.pack(fill=tk.BOTH, expand=True)
         
         self.category_tree = ttk.Treeview(chart_frame, columns=('name', 'amount', 'percentage', 'bar'), show='headings', height=12)
@@ -226,39 +234,39 @@ class BudgetApp:
         chart_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _create_transaction_tab(self):
-        input_frame = ttk.LabelFrame(self.transaction_tab, text=" 添加消费记录 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        input_frame = ttk.LabelFrame(self.transaction_tab, text=" 添加消费记录 ", padding="15")
         input_frame.pack(fill=tk.X, pady=(0, 15))
         
         input_grid = ttk.Frame(input_frame)
         input_grid.pack(fill=tk.X)
         
-        ttk.Label(input_grid, text="金额 (¥):", font=('Microsoft YaHei UI', 10)).grid(row=0, column=0, sticky=tk.W, padx=5, pady=8)
-        self.amount_entry = ttk.Entry(input_grid, width=18, font=('Microsoft YaHei UI', 10))
+        ttk.Label(input_grid, text="金额 (¥):").grid(row=0, column=0, sticky=tk.W, padx=5, pady=8)
+        self.amount_entry = ttk.Entry(input_grid, width=18)
         self.amount_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=8)
         
-        ttk.Label(input_grid, text="描述:", font=('Microsoft YaHei UI', 10)).grid(row=0, column=2, sticky=tk.W, padx=5, pady=8)
-        self.desc_entry = ttk.Entry(input_grid, width=35, font=('Microsoft YaHei UI', 10))
+        ttk.Label(input_grid, text="描述:").grid(row=0, column=2, sticky=tk.W, padx=5, pady=8)
+        self.desc_entry = ttk.Entry(input_grid, width=35)
         self.desc_entry.grid(row=0, column=3, sticky=tk.W, padx=5, pady=8)
         
-        ttk.Label(input_grid, text="类别:", font=('Microsoft YaHei UI', 10)).grid(row=0, column=4, sticky=tk.W, padx=5, pady=8)
+        ttk.Label(input_grid, text="类别:").grid(row=0, column=4, sticky=tk.W, padx=5, pady=8)
         self.category_var = tk.StringVar(value="自动归类")
         categories = ["自动归类"] + self.bm.get_category_names()
         self.category_combo = ttk.Combobox(input_grid, textvariable=self.category_var, values=categories, 
-                                           width=12, state='readonly', font=('Microsoft YaHei UI', 10))
+                                           width=12, state='readonly')
         self.category_combo.grid(row=0, column=5, sticky=tk.W, padx=5, pady=8)
         
-        ttk.Label(input_grid, text="日期:", font=('Microsoft YaHei UI', 10)).grid(row=1, column=0, sticky=tk.W, padx=5, pady=8)
-        self.date_entry = ttk.Entry(input_grid, width=18, font=('Microsoft YaHei UI', 10))
+        ttk.Label(input_grid, text="日期:").grid(row=1, column=0, sticky=tk.W, padx=5, pady=8)
+        self.date_entry = ttk.Entry(input_grid, width=18)
         self.date_entry.insert(0, datetime.now().strftime('%Y-%m-%d'))
         self.date_entry.grid(row=1, column=1, sticky=tk.W, padx=5, pady=8)
         
         add_btn = ttk.Button(input_grid, text="➕ 添加记录", command=self._add_transaction, style='Accent.TButton')
         add_btn.grid(row=1, column=2, sticky=tk.W, padx=15, pady=8)
         
-        self.auto_category_label = ttk.Label(input_grid, text="", foreground='#3498db', font=('Microsoft YaHei UI', 10))
+        self.auto_category_label = ttk.Label(input_grid, text="", foreground='#3498db')
         self.auto_category_label.grid(row=1, column=3, columnspan=3, sticky=tk.W, padx=5, pady=8)
         
-        list_frame = ttk.LabelFrame(self.transaction_tab, text=" 消费记录列表 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        list_frame = ttk.LabelFrame(self.transaction_tab, text=" 消费记录列表 ", padding="15")
         list_frame.pack(fill=tk.BOTH, expand=True)
         
         columns = ('date', 'amount', 'category', 'description', 'id')
@@ -290,38 +298,38 @@ class BudgetApp:
         delete_btn.pack(side=tk.RIGHT, padx=5)
 
     def _create_budget_tab(self):
-        budget_frame = ttk.LabelFrame(self.budget_tab, text=" 月度预算设置 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        budget_frame = ttk.LabelFrame(self.budget_tab, text=" 月度预算设置 ", padding="15")
         budget_frame.pack(fill=tk.X, pady=(0, 15))
         
         budget_grid = ttk.Frame(budget_frame)
         budget_grid.pack(fill=tk.X)
         
-        ttk.Label(budget_grid, text="月度总预算 (¥):", font=('Microsoft YaHei UI', 11, 'bold')).grid(row=0, column=0, sticky=tk.W, padx=5, pady=12)
-        self.budget_entry = ttk.Entry(budget_grid, width=22, font=('Microsoft YaHei UI', 11))
+        ttk.Label(budget_grid, text="月度总预算 (¥):", style='Header.TLabel').grid(row=0, column=0, sticky=tk.W, padx=5, pady=12)
+        self.budget_entry = ttk.Entry(budget_grid, width=22)
         self.budget_entry.grid(row=0, column=1, sticky=tk.W, padx=5, pady=12)
         
         save_budget_btn = ttk.Button(budget_grid, text="💾 保存预算", command=self._save_budget, style='Accent.TButton')
         save_budget_btn.grid(row=0, column=2, sticky=tk.W, padx=25, pady=12)
         
-        fixed_frame = ttk.LabelFrame(self.budget_tab, text=" 固定支出项 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        fixed_frame = ttk.LabelFrame(self.budget_tab, text=" 固定支出项 ", padding="15")
         fixed_frame.pack(fill=tk.BOTH, expand=True)
         
         add_fixed_frame = ttk.Frame(fixed_frame)
         add_fixed_frame.pack(fill=tk.X, pady=(0, 15))
         
-        ttk.Label(add_fixed_frame, text="支出名称:", font=('Microsoft YaHei UI', 10)).pack(side=tk.LEFT, padx=5)
-        self.fixed_name_entry = ttk.Entry(add_fixed_frame, width=18, font=('Microsoft YaHei UI', 10))
+        ttk.Label(add_fixed_frame, text="支出名称:").pack(side=tk.LEFT, padx=5)
+        self.fixed_name_entry = ttk.Entry(add_fixed_frame, width=18)
         self.fixed_name_entry.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(add_fixed_frame, text="金额 (¥):", font=('Microsoft YaHei UI', 10)).pack(side=tk.LEFT, padx=10)
-        self.fixed_amount_entry = ttk.Entry(add_fixed_frame, width=15, font=('Microsoft YaHei UI', 10))
+        ttk.Label(add_fixed_frame, text="金额 (¥):").pack(side=tk.LEFT, padx=10)
+        self.fixed_amount_entry = ttk.Entry(add_fixed_frame, width=15)
         self.fixed_amount_entry.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(add_fixed_frame, text="类别:", font=('Microsoft YaHei UI', 10)).pack(side=tk.LEFT, padx=10)
+        ttk.Label(add_fixed_frame, text="类别:").pack(side=tk.LEFT, padx=10)
         self.fixed_category_var = tk.StringVar()
         fixed_categories = self.bm.get_category_names()
         self.fixed_category_combo = ttk.Combobox(add_fixed_frame, textvariable=self.fixed_category_var, 
-                                                   values=fixed_categories, width=12, state='readonly', font=('Microsoft YaHei UI', 10))
+                                                   values=fixed_categories, width=12, state='readonly')
         self.fixed_category_combo.pack(side=tk.LEFT, padx=5)
         
         add_fixed_btn = ttk.Button(add_fixed_frame, text="➕ 添加固定支出", command=self._add_fixed_expense, style='Accent.TButton')
@@ -358,7 +366,7 @@ class BudgetApp:
         left_frame = ttk.Frame(main_frame)
         left_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
         
-        summary_frame = ttk.LabelFrame(left_frame, text=" 月度报告概览 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        summary_frame = ttk.LabelFrame(left_frame, text=" 月度报告概览 ", padding="15")
         summary_frame.pack(fill=tk.BOTH, expand=True)
         
         columns = ('metric', 'value')
@@ -385,7 +393,7 @@ class BudgetApp:
         right_frame = ttk.Frame(main_frame)
         right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(10, 0))
         
-        category_detail_frame = ttk.LabelFrame(right_frame, text=" 类别消费明细 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        category_detail_frame = ttk.LabelFrame(right_frame, text=" 类别消费明细 ", padding="15")
         category_detail_frame.pack(fill=tk.BOTH, expand=True)
         
         columns = ('name', 'amount', 'count', 'percentage')
@@ -408,7 +416,7 @@ class BudgetApp:
         category_scroll.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _create_compare_tab(self):
-        select_frame = ttk.LabelFrame(self.compare_tab, text=" 选择要对比的月份 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        select_frame = ttk.LabelFrame(self.compare_tab, text=" 选择要对比的月份 ", padding="15")
         select_frame.pack(fill=tk.X, pady=(0, 15))
         
         self.compare_vars = []
@@ -420,7 +428,7 @@ class BudgetApp:
         compare_btn = ttk.Button(select_frame, text="📊 生成对比分析", command=self._generate_comparison, style='Accent.TButton')
         compare_btn.pack(pady=15)
         
-        result_frame = ttk.LabelFrame(self.compare_tab, text=" 对比分析结果 ", padding="15", font=('Microsoft YaHei UI', 10, 'bold'))
+        result_frame = ttk.LabelFrame(self.compare_tab, text=" 对比分析结果 ", padding="15")
         result_frame.pack(fill=tk.BOTH, expand=True)
         
         notebook_inner = ttk.Notebook(result_frame)
@@ -429,7 +437,6 @@ class BudgetApp:
         summary_compare_tab = ttk.Frame(notebook_inner, padding="10")
         notebook_inner.add(summary_compare_tab, text=" 汇总对比 ")
         
-        summary_columns = ('metric',)
         self.compare_summary_tree = ttk.Treeview(summary_compare_tab, columns=[], show='headings', height=15)
         self.compare_summary_tree.pack(fill=tk.BOTH, expand=True)
         
@@ -442,7 +449,6 @@ class BudgetApp:
         category_compare_tab = ttk.Frame(notebook_inner, padding="10")
         notebook_inner.add(category_compare_tab, text=" 类别对比 ")
         
-        category_columns = ('category',)
         self.compare_category_tree = ttk.Treeview(category_compare_tab, columns=[], show='headings', height=15)
         self.compare_category_tree.pack(fill=tk.BOTH, expand=True)
         
@@ -534,16 +540,16 @@ class BudgetApp:
         status = budget_status.get('status', '')
         if status == 'over_budget':
             self.status_icon_label.config(text="🔴", foreground='#e74c3c')
-            self.status_text_label.config(foreground='#e74c3c')
+            self.status_text_label.configure(foreground='#e74c3c')
         elif status == 'warning':
             self.status_icon_label.config(text="🟠", foreground='#e67e22')
-            self.status_text_label.config(foreground='#e67e22')
+            self.status_text_label.configure(foreground='#e67e22')
         elif status == 'caution':
             self.status_icon_label.config(text="🟡", foreground='#f39c12')
-            self.status_text_label.config(foreground='#f39c12')
+            self.status_text_label.configure(foreground='#f39c12')
         else:
             self.status_icon_label.config(text="🟢", foreground='#27ae60')
-            self.status_text_label.config(foreground='#27ae60')
+            self.status_text_label.configure(foreground='#27ae60')
         
         for item in self.anomaly_tree.get_children():
             self.anomaly_tree.delete(item)
@@ -554,7 +560,6 @@ class BudgetApp:
             self.no_anomaly_label.pack_forget()
             
             for a in anomalies:
-                change_color = "red" if a['percentage'] > 150 else "orange"
                 self.anomaly_tree.insert('', tk.END, values=(
                     a['category'],
                     f"¥{a['current_amount']:,.2f}",
