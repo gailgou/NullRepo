@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电商购物平台</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-brand" onclick="showPage('shop')">
+                <span class="brand-icon">🛒</span>
+                <span class="brand-text">电商购物平台</span>
+            </div>
+            <div class="nav-links">
+                <button class="nav-btn" onclick="showPage('shop')">商品列表</button>
+                <div id="user-menu" class="user-menu">
+                    <button class="nav-btn" id="login-btn" onclick="showModal('login')">登录</button>
+                    <button class="nav-btn" id="register-btn" onclick="showModal('register')">注册</button>
+                </div>
+                <div id="logged-in-menu" class="logged-in-menu" style="display: none;">
+                    <span class="user-info">
+                        <span id="username-display"></span>
+                        <span class="balance-badge">余额: ¥<span id="balance-display">0.00</span></span>
+                    </span>
+                    <button class="nav-btn" onclick="showModal('recharge')">充值</button>
+                    <button class="nav-btn" onclick="showPage('orders')">我的订单</button>
+                    <button class="nav-btn" id="admin-btn" style="display: none;" onclick="showPage('admin')">后台管理</button>
+                    <button class="nav-btn logout-btn" onclick="logout()">退出</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div id="shop-page" class="page">
+            <h2 class="page-title">精选商品</h2>
+            <div id="guest-notice" class="notice" style="display: none;">
+                <span>💡 您当前以游客身份浏览，登录后可以购买商品</span>
+            </div>
+            <div id="products-grid" class="products-grid"></div>
+        </div>
+
+        <div id="orders-page" class="page" style="display: none;">
+            <h2 class="page-title">我的订单</h2>
+            <div id="orders-container"></div>
+        </div>
+
+        <div id="admin-page" class="page" style="display: none;">
+            <h2 class="page-title">后台管理 - 商品管理</h2>
+            <div class="admin-actions">
+                <button class="btn btn-primary" onclick="showModal('add-product')">上架新商品</button>
+            </div>
+            <div id="admin-products-grid" class="products-grid"></div>
+        </div>
+    </div>
+
+    <div id="login-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="hideModal('login')">&times;</span>
+            <h3>用户登录</h3>
+            <form id="login-form" class="form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="login-username" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="login-password" required>
+                </div>
+                <div id="login-error" class="error-msg" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block">登录</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="register-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="hideModal('register')">&times;</span>
+            <h3>用户注册</h3>
+            <form id="register-form" class="form">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="register-username" required>
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="register-password" required>
+                </div>
+                <div class="form-group">
+                    <label>确认密码</label>
+                    <input type="password" id="register-confirm" required>
+                </div>
+                <div id="register-error" class="error-msg" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block">注册</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="recharge-modal" class="modal" style="display: none;">
+        <div class="modal-content modal-small">
+            <span class="close-modal" onclick="hideModal('recharge')">&times;</span>
+            <h3>账户充值</h3>
+            <form id="recharge-form" class="form">
+                <div class="form-group">
+                    <label>充值金额 (¥)</label>
+                    <input type="number" id="recharge-amount" min="1" step="1" required placeholder="请输入充值金额">
+                </div>
+                <div class="quick-amounts">
+                    <button type="button" class="quick-btn" onclick="setRechargeAmount(100)">¥100</button>
+                    <button type="button" class="quick-btn" onclick="setRechargeAmount(500)">¥500</button>
+                    <button type="button" class="quick-btn" onclick="setRechargeAmount(1000)">¥1000</button>
+                    <button type="button" class="quick-btn" onclick="setRechargeAmount(5000)">¥5000</button>
+                </div>
+                <div id="recharge-error" class="error-msg" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block">确认充值</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="product-modal" class="modal" style="display: none;">
+        <div class="modal-content modal-large">
+            <span class="close-modal" onclick="hideModal('product')">&times;</span>
+            <div class="product-detail">
+                <img id="detail-image" src="" alt="">
+                <div class="product-info">
+                    <h3 id="detail-name"></h3>
+                    <p class="detail-price">¥<span id="detail-price"></span></p>
+                    <p class="detail-stock">库存: <span id="detail-stock"></span> 件</p>
+                    <p class="detail-description" id="detail-description"></p>
+                    <div class="purchase-section" id="purchase-section" style="display: none;">
+                        <div class="quantity-selector">
+                            <label>购买数量:</label>
+                            <button type="button" onclick="changeQuantity(-1)">-</button>
+                            <input type="number" id="purchase-quantity" value="1" min="1">
+                            <button type="button" onclick="changeQuantity(1)">+</button>
+                        </div>
+                        <p class="total-price">总价: ¥<span id="total-price">0.00</span></p>
+                        <button class="btn btn-primary btn-large" onclick="createOrder()">生成订单</button>
+                        <p class="login-hint" id="login-hint" style="display: none; color: #666; font-size: 13px; margin-top: 10px;">
+                            💡 请先<a href="#" onclick="hideModal('product'); showModal('login');">登录</a>后购买
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="checkout-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="hideModal('checkout')">&times;</span>
+            <h3>确认订单</h3>
+            <div class="checkout-details">
+                <div class="checkout-item">
+                    <img id="checkout-image" src="" alt="">
+                    <div class="checkout-info">
+                        <h4 id="checkout-name"></h4>
+                        <p>单价: ¥<span id="checkout-price"></span></p>
+                        <p>数量: <span id="checkout-quantity"></span> 件</p>
+                    </div>
+                </div>
+                <div class="checkout-summary">
+                    <div class="summary-row">
+                        <span>商品总价</span>
+                        <span>¥<span id="checkout-total">0.00</span></span>
+                    </div>
+                    <div class="summary-row">
+                        <span>当前余额</span>
+                        <span>¥<span id="checkout-balance">0.00</span></span>
+                    </div>
+                    <div class="summary-row total-row" id="balance-row" style="display: none;">
+                        <span>差额</span>
+                        <span style="color: #e74c3c;">需充值 ¥<span id="checkout-diff">0.00</span></span>
+                    </div>
+                </div>
+            </div>
+            <div id="checkout-error" class="error-msg" style="display: none;"></div>
+            <div class="checkout-actions">
+                <button class="btn btn-secondary" onclick="hideModal('checkout')">取消</button>
+                <button class="btn btn-primary" id="pay-btn" onclick="payOrder()">确认付款</button>
+                <button class="btn btn-secondary" id="recharge-btn" style="display: none;" onclick="hideModal('checkout'); showModal('recharge')">去充值</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="add-product-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="hideModal('add-product')">&times;</span>
+            <h3 id="add-product-title">上架新商品</h3>
+            <form id="add-product-form" class="form" enctype="multipart/form-data">
+                <input type="hidden" id="edit-product-id">
+                <div class="form-group">
+                    <label>商品名称 *</label>
+                    <input type="text" id="product-name" required>
+                </div>
+                <div class="form-group">
+                    <label>商品图片</label>
+                    <div class="image-upload-options">
+                        <label class="upload-label">
+                            <input type="file" id="product-image-file" accept="image/*" onchange="previewImage(this)">
+                            <span class="upload-btn">📁 上传本地图片</span>
+                        </label>
+                        <span style="color: #999; font-size: 13px;">或</span>
+                        <input type="url" id="product-image-url" placeholder="输入图片URL">
+                    </div>
+                    <div class="image-preview" id="image-preview" style="display: none; margin-top: 10px;">
+                        <img id="preview-img" src="" alt="预览">
+                        <button type="button" class="btn btn-secondary" onclick="clearPreview()" style="margin-top: 8px; font-size: 12px; padding: 6px 12px;">清除</button>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>库存数量 *</label>
+                        <input type="number" id="product-stock" min="0" required>
+                    </div>
+                    <div class="form-group">
+                        <label>商品价格 (¥) *</label>
+                        <input type="number" id="product-price" min="0.01" step="0.01" required>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>商品描述</label>
+                    <textarea id="product-description" rows="4"></textarea>
+                </div>
+                <div id="product-error" class="error-msg" style="display: none;"></div>
+                <button type="submit" class="btn btn-primary btn-block">保存商品</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="toast" style="display: none;"></div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
