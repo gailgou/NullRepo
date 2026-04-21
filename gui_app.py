@@ -668,17 +668,20 @@ class ActivityApp:
         """创建活动对话框 - 统一使用ttk组件"""
         dialog = tk.Toplevel(self.root)
         dialog.title("✨ 创建新活动")
-        dialog.geometry("600x600")
-        dialog.minsize(550, 550)
+        
+        dialog_width = 650
+        dialog_height = 720
+        
+        screen_width = dialog.winfo_screenwidth()
+        screen_height = dialog.winfo_screenheight()
+        x = (screen_width // 2) - (dialog_width // 2)
+        y = (screen_height // 2) - (dialog_height // 2)
+        
+        dialog.geometry(f'{dialog_width}x{dialog_height}+{x}+{y}')
+        dialog.minsize(dialog_width, dialog_height)
+        
         dialog.transient(self.root)
         dialog.grab_set()
-        
-        dialog.update_idletasks()
-        width = dialog.winfo_width()
-        height = dialog.winfo_height()
-        x = (dialog.winfo_screenwidth() // 2) - (width // 2)
-        y = (dialog.winfo_screenheight() // 2) - (height // 2)
-        dialog.geometry(f'{width}x{height}+{x}+{y}')
         
         main_container = ttk.Frame(dialog, padding="20", style='TFrame')
         main_container.pack(fill=tk.BOTH, expand=True)
@@ -836,17 +839,20 @@ class ActivityApp:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("✏️ 编辑活动")
-        dialog.geometry("600x650")
-        dialog.minsize(550, 600)
+        
+        dialog_width = 680
+        dialog_height = 780
+        
+        screen_width = dialog.winfo_screenwidth()
+        screen_height = dialog.winfo_screenheight()
+        x = (screen_width // 2) - (dialog_width // 2)
+        y = (screen_height // 2) - (dialog_height // 2)
+        
+        dialog.geometry(f'{dialog_width}x{dialog_height}+{x}+{y}')
+        dialog.minsize(dialog_width, dialog_height)
+        
         dialog.transient(self.root)
         dialog.grab_set()
-        
-        dialog.update_idletasks()
-        width = dialog.winfo_width()
-        height = dialog.winfo_height()
-        x = (dialog.winfo_screenwidth() // 2) - (width // 2)
-        y = (dialog.winfo_screenheight() // 2) - (height // 2)
-        dialog.geometry(f'{width}x{height}+{x}+{y}')
         
         main_container = ttk.Frame(dialog, padding="20", style='TFrame')
         main_container.pack(fill=tk.BOTH, expand=True)
