@@ -1055,6 +1055,7 @@ app.put('/api/leaves/:id/approve', authenticate, authorize('teacher'), [
       operationLogs
     });
 
+
     const leaveStart = new Date(updated.startDate);
     const leaveEnd = new Date(updated.endDate);
     leaveStart.setHours(0, 0, 0, 0);
@@ -1078,7 +1079,6 @@ app.put('/api/leaves/:id/approve', authenticate, authorize('teacher'), [
         }
       }
     }
-
     const student = db.findById('students', updated.student);
     const cls = db.findById('classes', updated.class);
     const teacher = db.findById('users', req.user._id);

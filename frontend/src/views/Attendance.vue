@@ -196,9 +196,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useUserStore } from '@/stores/user'
-import { attendanceApi, classApi } from '@/api'
+import { attendanceApi, classApi, studentApi } from '@/api'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 
@@ -270,7 +270,7 @@ const getStatusText = (status) => {
 const canCheckIn = computed(() => {
   if (!selectedClassId.value || !activeDateInfo.value) return false
   const todayRecord = todayRecords.value.find(
-    r => r.class?._id === selectedClassId.value && !r.checkInTime
+    r => (r.class?._id === selectedClassId.value || r.class === selectedClassId.value) && !r.checkInTime
   )
   return !!todayRecord && todayRecord.status !== 'leave'
 })
@@ -296,6 +296,34 @@ const loadClasses = async () => {
     console.error('加载班级列表失败:', error)
   }
 }
+
+watch(selectedClassId, async (newClassId) => {
+  if (!newClassId) {
+    activeDateInfo.value = null
+    return
+  }
+  
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  
+  try {
+    const classResponse = await classApi.getById(newClassId)
+    const classData = classResponse.data.class
+    if (classData && classData.attendanceDates) {
+      const activeDate = classData.attendanceDates.find(
+        d => {
+          const date = new Date(d.date)
+          date.setHours(0, 0, 0, 0)
+          return date.getTime() === today.getTime() && d.isActive
+        }
+      )
+      activeDateInfo.value = activeDate || null
+    }
+  } catch (error) {
+    console.error('获取班级激活日期失败:', error)
+    activeDateInfo.value = null
+  }
+})
 
 const loadRecords = async () => {
   loading.value = true
