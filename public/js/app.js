@@ -1,10 +1,15 @@
 let currentUser = null;
 let currentProduct = null;
 let pendingOrder = null;
+let cartData = { inStock: [], outOfStock: [], total: 0 };
+let selectedCartItems = new Set();
+let pendingCartCheckout = { itemIds: [], totalPrice: 0, details: [] };
+let currentCartTab = 'inStock';
 
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
     loadProducts();
+    loadCart();
     setupEventListeners();
 });
 
@@ -86,12 +91,27 @@ function showError(elementId, message) {
     el.style.display = 'block';
 }
 
-function showToast(message) {
+function showToast(message, options = {}) {
     const toast = document.getElementById('toast');
-    toast.textContent = message;
+    
+    if (options.action && options.actionText) {
+        toast.innerHTML = `
+            <span>${message}</span>
+            <span class="toast-action" onclick="${options.action}">${options.actionText}</span>
+        `;
+    } else {
+        toast.textContent = message;
+    }
+    
     toast.style.display = 'block';
-    setTimeout(() => {
+    
+    if (toast.timeoutId) {
+        clearTimeout(toast.timeoutId);
+    }
+    
+    toast.timeoutId = setTimeout(() => {
         toast.style.display = 'none';
+        toast.innerHTML = '';
     }, 3000);
 }
 
@@ -130,6 +150,7 @@ async function handleLogin(e) {
         if (response.ok) {
             hideModal('login');
             setLoggedInUser(data.user);
+            await mergeCartAfterLogin();
             showToast('登录成功！');
         } else {
             showError('login-error', data.error);
@@ -616,5 +637,478 @@ async function deleteProduct(productId) {
         }
     } catch (error) {
         showToast('删除失败，请重试');
+    }
+}
+
+async function loadCart() {
+    try {
+        const response = await fetch('/api/cart');
+        if (response.ok) {
+            cartData = await response.json();
+            updateCartCount();
+            renderCart();
+        }
+    } catch (error) {
+        console.error('Load cart error:', error);
+    }
+}
+
+function updateCartCount() {
+    const count = cartData.total || 0;
+    const cartBadge = document.getElementById('cart-count');
+    if (cartBadge) {
+        cartBadge.textContent = count;
+        cartBadge.style.display = count > 0 ? 'inline-block' : 'none';
+    }
+}
+
+function renderCart() {
+    const instockContainer = document.getElementById('instock-items');
+    const outstockContainer = document.getElementById('outstock-items');
+    const cartEmpty = document.getElementById('cart-empty');
+    const cartFooter = document.getElementById('cart-footer');
+
+    const instockCount = cartData.inStock ? cartData.inStock.length : 0;
+    const outstockCount = cartData.outOfStock ? cartData.outOfStock.length : 0;
+
+    document.getElementById('instock-count').textContent = instockCount;
+    document.getElementById('outstock-count').textContent = outstockCount;
+
+    if (instockCount === 0 && outstockCount === 0) {
+        cartEmpty.style.display = 'block';
+        cartFooter.style.display = 'none';
+        instockContainer.innerHTML = '';
+        outstockContainer.innerHTML = '';
+        return;
+    }
+
+    cartEmpty.style.display = 'none';
+    cartFooter.style.display = 'flex';
+
+    if (instockCount > 0) {
+        instockContainer.innerHTML = cartData.inStock.map(item => `
+            <div class="cart-item" data-id="${item.id}">
+                <label class="checkbox-label cart-item-checkbox">
+                    <input type="checkbox" class="cart-item-select" data-id="${item.id}" onchange="toggleCartItemSelection(${item.id})" ${selectedCartItems.has(item.id) ? 'checked' : ''}>
+                </label>
+                <img src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f0f0f0%22 width=%2280%22 height=%2280%22/></svg>'}" 
+                     alt="${item.name}" class="cart-item-image">
+                <div class="cart-item-info">
+                    <h4 class="cart-item-name" onclick="viewProduct(${item.product_id})">${item.name}</h4>
+                    <p class="cart-item-price">¥${item.price.toFixed(2)}</p>
+                    <div class="cart-item-quantity">
+                        <button class="qty-btn" onclick="updateCartQuantity(${item.id}, ${item.quantity - 1}, ${item.stock})">-</button>
+                        <input type="number" class="qty-input" value="${item.quantity}" min="1" max="${item.stock}" 
+                               onchange="updateCartQuantity(${item.id}, parseInt(this.value), ${item.stock})">
+                        <button class="qty-btn" onclick="updateCartQuantity(${item.id}, ${item.quantity + 1}, ${item.stock})">+</button>
+                    </div>
+                </div>
+                <div class="cart-item-actions">
+                    <p class="cart-item-subtotal">¥${(item.price * item.quantity).toFixed(2)}</p>
+                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id})">删除</button>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        instockContainer.innerHTML = '<p class="empty-cart-notice">暂无有货商品</p>';
+    }
+
+    if (outstockCount > 0) {
+        outstockContainer.innerHTML = cartData.outOfStock.map(item => `
+            <div class="cart-item out-of-stock" data-id="${item.id}">
+                <div class="out-of-stock-badge">无货</div>
+                <img src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f0f0f0%22 width=%2280%22 height=%2280%22/></svg>'}" 
+                     alt="${item.name}" class="cart-item-image">
+                <div class="cart-item-info">
+                    <h4 class="cart-item-name" onclick="viewProduct(${item.product_id})">${item.name}</h4>
+                    <p class="cart-item-price">¥${item.price.toFixed(2)}</p>
+                    <p class="out-of-stock-text">商品已无货，请删除或等待补货</p>
+                </div>
+                <div class="cart-item-actions">
+                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id})">删除</button>
+                </div>
+            </div>
+        `).join('');
+    } else {
+        outstockContainer.innerHTML = '<p class="empty-cart-notice">暂无无货商品</p>';
+    }
+
+    updateCartSelectionSummary();
+}
+
+function switchCartTab(tab) {
+    currentCartTab = tab;
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    event.target.classList.add('active');
+
+    document.getElementById('cart-instock').style.display = tab === 'inStock' ? 'block' : 'none';
+    document.getElementById('cart-outstock').style.display = tab === 'outOfStock' ? 'block' : 'none';
+    
+    updateCartSelectionSummary();
+}
+
+function toggleCartItemSelection(itemId) {
+    if (selectedCartItems.has(itemId)) {
+        selectedCartItems.delete(itemId);
+    } else {
+        selectedCartItems.add(itemId);
+    }
+    updateCartSelectionSummary();
+}
+
+function toggleSelectAllCart() {
+    if (currentCartTab === 'outOfStock') {
+        const selectAllCheckbox = document.getElementById('select-all-cart');
+        selectAllCheckbox.checked = false;
+        showToast('无货商品无法选择结算');
+        return;
+    }
+
+    const selectAll = document.getElementById('select-all-cart').checked;
+    const inStockIds = cartData.inStock ? cartData.inStock.map(item => item.id) : [];
+    
+    if (selectAll) {
+        inStockIds.forEach(id => selectedCartItems.add(id));
+    } else {
+        inStockIds.forEach(id => selectedCartItems.delete(id));
+    }
+    
+    renderCart();
+}
+
+function updateCartSelectionSummary() {
+    const inStockItems = cartData.inStock || [];
+    const outOfStockItems = cartData.outOfStock || [];
+    const selectedInStock = inStockItems.filter(item => selectedCartItems.has(item.id));
+    
+    let totalCount = 0;
+    let totalPrice = 0;
+    
+    selectedInStock.forEach(item => {
+        totalCount += item.quantity;
+        totalPrice += item.price * item.quantity;
+    });
+
+    document.getElementById('selected-count').textContent = totalCount;
+    document.getElementById('cart-total-price').textContent = totalPrice.toFixed(2);
+
+    const selectAllCheckbox = document.getElementById('select-all-cart');
+    
+    if (currentCartTab === 'inStock') {
+        const allInStockSelected = inStockItems.length > 0 && inStockItems.every(item => selectedCartItems.has(item.id));
+        selectAllCheckbox.checked = allInStockSelected;
+        selectAllCheckbox.disabled = false;
+    } else {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.disabled = outOfStockItems.length > 0;
+    }
+}
+
+async function addToCart(productId, quantity = 1) {
+    try {
+        const response = await fetch('/api/cart/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ product_id: productId, quantity: quantity })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            await loadCart();
+            return { success: true };
+        } else {
+            return { success: false, error: data.error };
+        }
+    } catch (error) {
+        return { success: false, error: '添加失败，请重试' };
+    }
+}
+
+async function addToCartFromDetail() {
+    if (!currentProduct) return;
+    
+    const quantity = parseInt(document.getElementById('purchase-quantity').value) || 1;
+    const result = await addToCart(currentProduct.id, quantity);
+    
+    if (result.success) {
+        hideModal('product');
+        showToast('已加入购物车', {
+            action: "showPage('cart')",
+            actionText: '去购物车'
+        });
+    } else {
+        showToast(result.error);
+    }
+}
+
+async function updateCartQuantity(itemId, quantity, maxStock) {
+    if (quantity < 1) quantity = 1;
+    if (quantity > maxStock) quantity = maxStock;
+
+    try {
+        const response = await fetch(`/api/cart/update/${itemId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quantity: quantity })
+        });
+        
+        if (response.ok) {
+            await loadCart();
+        } else {
+            const data = await response.json();
+            showToast(data.error || '更新失败');
+        }
+    } catch (error) {
+        showToast('更新失败，请重试');
+    }
+}
+
+async function removeFromCart(itemId) {
+    if (!confirm('确定要删除这个商品吗？')) return;
+    
+    try {
+        const response = await fetch(`/api/cart/remove/${itemId}`, {
+            method: 'DELETE'
+        });
+        
+        if (response.ok) {
+            selectedCartItems.delete(itemId);
+            await loadCart();
+            showToast('已从购物车删除');
+        } else {
+            const data = await response.json();
+            showToast(data.error || '删除失败');
+        }
+    } catch (error) {
+        showToast('删除失败，请重试');
+    }
+}
+
+async function clearSelectedCart() {
+    if (selectedCartItems.size === 0) {
+        showToast('请先选择要删除的商品');
+        return;
+    }
+    
+    if (!confirm(`确定要删除选中的 ${selectedCartItems.size} 个商品吗？`)) return;
+    
+    try {
+        for (const itemId of selectedCartItems) {
+            await fetch(`/api/cart/remove/${itemId}`, { method: 'DELETE' });
+        }
+        selectedCartItems.clear();
+        await loadCart();
+        showToast('已删除选中商品');
+    } catch (error) {
+        showToast('删除失败，请重试');
+    }
+}
+
+async function clearAllCart() {
+    if (!confirm('确定要清空购物车吗？')) return;
+    
+    try {
+        const response = await fetch('/api/cart/clear', { method: 'DELETE' });
+        
+        if (response.ok) {
+            selectedCartItems.clear();
+            await loadCart();
+            showToast('购物车已清空');
+        } else {
+            const data = await response.json();
+            showToast(data.error || '清空失败');
+        }
+    } catch (error) {
+        showToast('清空失败，请重试');
+    }
+}
+
+async function mergeCartAfterLogin() {
+    try {
+        const response = await fetch('/api/cart/merge', { method: 'POST' });
+        if (response.ok) {
+            const data = await response.json();
+            if (data.merged > 0) {
+                showToast(`已合并 ${data.merged} 个商品到购物车`);
+            }
+            await loadCart();
+        }
+    } catch (error) {
+        console.error('Merge cart error:', error);
+    }
+}
+
+async function checkoutCart() {
+    if (!currentUser) {
+        showToast('请先登录');
+        showModal('login');
+        return;
+    }
+
+    if (selectedCartItems.size === 0) {
+        showToast('请先选择要结算的商品');
+        return;
+    }
+
+    const inStockItems = cartData.inStock || [];
+    const selectedInStock = inStockItems.filter(item => selectedCartItems.has(item.id));
+    
+    if (selectedInStock.length === 0) {
+        showToast('请选择有货的商品进行结算');
+        return;
+    }
+
+    let totalPrice = 0;
+    const itemIds = [];
+    const details = [];
+
+    selectedInStock.forEach(item => {
+        const itemTotal = item.price * item.quantity;
+        totalPrice += itemTotal;
+        itemIds.push(item.id);
+        details.push({
+            name: item.name,
+            image: item.image,
+            price: item.price,
+            quantity: item.quantity,
+            total: itemTotal
+        });
+    });
+
+    pendingCartCheckout = { itemIds, totalPrice, details };
+
+    document.getElementById('cart-checkout-items').innerHTML = details.map(item => `
+        <div class="checkout-item">
+            <img src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f0f0f0%22 width=%2280%22 height=%2280%22/></svg>'}" alt="${item.name}">
+            <div class="checkout-info">
+                <h4>${item.name}</h4>
+                <p>单价: ¥${item.price.toFixed(2)}</p>
+                <p>数量: ${item.quantity} 件</p>
+                <p style="font-weight: 600; color: #e74c3c;">小计: ¥${item.total.toFixed(2)}</p>
+            </div>
+        </div>
+    `).join('');
+
+    document.getElementById('cart-checkout-total').textContent = totalPrice.toFixed(2);
+    document.getElementById('cart-checkout-balance').textContent = currentUser.balance.toFixed(2);
+
+    const balanceRow = document.getElementById('cart-balance-row');
+    const payBtn = document.getElementById('cart-pay-btn');
+    const rechargeBtn = document.getElementById('cart-recharge-btn');
+
+    if (currentUser.balance >= totalPrice) {
+        balanceRow.style.display = 'none';
+        payBtn.style.display = 'inline-block';
+        rechargeBtn.style.display = 'none';
+    } else {
+        const diff = totalPrice - currentUser.balance;
+        document.getElementById('cart-checkout-diff').textContent = diff.toFixed(2);
+        balanceRow.style.display = 'flex';
+        payBtn.style.display = 'none';
+        rechargeBtn.style.display = 'inline-block';
+    }
+
+    showModal('cart-checkout');
+}
+
+async function payCartCheckout() {
+    if (!pendingCartCheckout.itemIds || pendingCartCheckout.itemIds.length === 0) {
+        showToast('结算数据异常');
+        return;
+    }
+
+    try {
+        const response = await fetch('/api/cart/checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ item_ids: pendingCartCheckout.itemIds })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+            hideModal('cart-checkout');
+            currentUser.balance = data.new_balance;
+            document.getElementById('balance-display').textContent = data.new_balance.toFixed(2);
+            selectedCartItems.clear();
+            await loadCart();
+            showToast(`付款成功！订单号: ${data.order_ids.join(', ')}`);
+        } else {
+            if (data.error === '余额不足') {
+                showToast(`余额不足！需要 ¥${data.required.toFixed(2)}，当前 ¥${data.current.toFixed(2)}`);
+            } else {
+                showToast(data.error || '付款失败');
+            }
+        }
+    } catch (error) {
+        showToast('付款失败，请重试');
+    }
+}
+
+function renderProducts(products, containerId, isAdmin) {
+    const container = document.getElementById(containerId);
+    
+    if (products.length === 0) {
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="icon">📦</div>
+                <p>暂无商品</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = products.map(product => `
+        <div class="product-card" onclick="${isAdmin ? '' : `viewProduct(${product.id})`}">
+            <img src="${product.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 200 200%22><rect fill=%22%23f0f0f0%22 width=%22200%22 height=%22200%22/><text x=%22100%22 y=%22110%22 text-anchor=%22middle%22 fill=%22%23999%22>暂无图片</text></svg>'}" 
+                 alt="${product.name}" class="product-image">
+            <div class="product-content">
+                <h4 class="product-name">${product.name}</h4>
+                <p class="product-price">¥${product.price.toFixed(2)}</p>
+                <p class="product-stock ${product.stock <= 10 ? 'low' : ''}">
+                    库存: ${product.stock} 件${product.stock <= 10 ? ' (库存紧张)' : ''}
+                </p>
+                ${isAdmin ? `
+                    <div class="admin-card-actions">
+                        <button class="btn btn-secondary" onclick="event.stopPropagation(); editProduct(${product.id})">编辑</button>
+                        <button class="btn btn-danger" onclick="event.stopPropagation(); deleteProduct(${product.id})">删除</button>
+                    </div>
+                ` : `
+                    <div class="product-actions">
+                        <button class="btn btn-secondary" onclick="event.stopPropagation(); quickAddToCart(${product.id})">加入购物车</button>
+                        <button class="btn btn-primary" onclick="event.stopPropagation(); viewProduct(${product.id})">查看详情</button>
+                    </div>
+                `}
+            </div>
+        </div>
+    `).join('');
+}
+
+async function quickAddToCart(productId) {
+    const result = await addToCart(productId, 1);
+    
+    if (result.success) {
+        showToast('已加入购物车', {
+            action: "showPage('cart')",
+            actionText: '去购物车'
+        });
+    } else {
+        showToast(result.error);
+    }
+}
+
+function showPage(page) {
+    document.querySelectorAll('.page').forEach(p => p.style.display = 'none');
+    document.getElementById(`${page}-page`).style.display = 'block';
+    
+    if (page === 'shop') {
+        loadProducts();
+    } else if (page === 'orders') {
+        loadOrders();
+    } else if (page === 'admin') {
+        loadAdminProducts();
+    } else if (page === 'cart') {
+        loadCart();
     }
 }

@@ -15,6 +15,9 @@
             </div>
             <div class="nav-links">
                 <button class="nav-btn" onclick="showPage('shop')">商品列表</button>
+                <button class="nav-btn cart-btn" onclick="showPage('cart')">
+                    购物车 <span id="cart-count" class="cart-badge">0</span>
+                </button>
                 <div id="user-menu" class="user-menu">
                     <button class="nav-btn" id="login-btn" onclick="showModal('login')">登录</button>
                     <button class="nav-btn" id="register-btn" onclick="showModal('register')">注册</button>
@@ -45,6 +48,40 @@
         <div id="orders-page" class="page" style="display: none;">
             <h2 class="page-title">我的订单</h2>
             <div id="orders-container"></div>
+        </div>
+
+        <div id="cart-page" class="page" style="display: none;">
+            <h2 class="page-title">我的购物车</h2>
+            <div class="cart-tabs">
+                <button class="tab-btn active" onclick="switchCartTab('inStock')">有货商品 <span id="instock-count" class="tab-count">0</span></button>
+                <button class="tab-btn" onclick="switchCartTab('outOfStock')">无货商品 <span id="outstock-count" class="tab-count">0</span></button>
+            </div>
+            <div id="cart-instock" class="cart-section">
+                <div id="instock-items" class="cart-items"></div>
+            </div>
+            <div id="cart-outstock" class="cart-section" style="display: none;">
+                <div id="outstock-items" class="cart-items"></div>
+            </div>
+            <div id="cart-empty" class="empty-state" style="display: none;">
+                <div class="icon">🛒</div>
+                <p>购物车空空如也</p>
+                <button class="btn btn-primary" onclick="showPage('shop')">去逛逛</button>
+            </div>
+            <div id="cart-footer" class="cart-footer" style="display: none;">
+                <div class="cart-actions-left">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="select-all-cart" onchange="toggleSelectAllCart()">
+                        全选
+                    </label>
+                    <button class="btn btn-danger btn-small" onclick="clearSelectedCart()">删除选中</button>
+                    <button class="btn btn-secondary btn-small" onclick="clearAllCart()">清空购物车</button>
+                </div>
+                <div class="cart-summary">
+                    <span>已选 <span id="selected-count">0</span> 件商品</span>
+                    <span class="total-price">合计: ¥<span id="cart-total-price">0.00</span></span>
+                    <button class="btn btn-primary btn-large" id="cart-checkout-btn" onclick="checkoutCart()">去结算</button>
+                </div>
+            </div>
         </div>
 
         <div id="admin-page" class="page" style="display: none;">
@@ -137,12 +174,53 @@
                             <button type="button" onclick="changeQuantity(1)">+</button>
                         </div>
                         <p class="total-price">总价: ¥<span id="total-price">0.00</span></p>
-                        <button class="btn btn-primary btn-large" onclick="createOrder()">立即购买</button>
+                        <div class="purchase-buttons">
+                            <button class="btn btn-secondary btn-large" onclick="addToCartFromDetail()">加入购物车</button>
+                            <button class="btn btn-primary btn-large" onclick="createOrder()">立即购买</button>
+                        </div>
                         <p class="login-hint" id="login-hint" style="display: none; color: #666; font-size: 13px; margin-top: 10px;">
                             💡 请先<a href="#" onclick="hideModal('product'); showModal('login');">登录</a>后购买
                         </p>
                     </div>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-success-modal" class="modal" style="display: none;">
+        <div class="modal-content modal-small">
+            <div class="success-icon">✓</div>
+            <h3 class="success-title">已加入购物车</h3>
+            <div class="cart-success-actions">
+                <button class="btn btn-secondary" onclick="hideModal('cart-success'); showPage('shop')">继续购物</button>
+                <button class="btn btn-primary" onclick="hideModal('cart-success'); showPage('cart')">查看购物车</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cart-checkout-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="hideModal('cart-checkout')">&times;</span>
+            <h3>确认订单</h3>
+            <div id="cart-checkout-items" class="checkout-items"></div>
+            <div class="checkout-summary">
+                <div class="summary-row total-row">
+                    <span>商品总价</span>
+                    <span>¥<span id="cart-checkout-total">0.00</span></span>
+                </div>
+                <div class="summary-row">
+                    <span>当前余额</span>
+                    <span>¥<span id="cart-checkout-balance">0.00</span></span>
+                </div>
+                <div class="summary-row total-row" id="cart-balance-row" style="display: none;">
+                    <span>差额</span>
+                    <span style="color: #e74c3c;">需充值 ¥<span id="cart-checkout-diff">0.00</span></span>
+                </div>
+            </div>
+            <div class="checkout-actions">
+                <button class="btn btn-secondary" onclick="hideModal('cart-checkout')">取消</button>
+                <button class="btn btn-primary" id="cart-pay-btn" onclick="payCartCheckout()">确认付款</button>
+                <button class="btn btn-secondary" id="cart-recharge-btn" style="display: none;" onclick="hideModal('cart-checkout'); showModal('recharge')">去充值</button>
             </div>
         </div>
     </div>
