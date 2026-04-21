@@ -165,12 +165,12 @@ class RegistrationManager:
             log_operation("报名失败", f"活动已关闭: {activity_id}", "WARNING")
             return {"success": False, "message": "活动已关闭，无法报名"}
         
-        # 检查是否过期
+        # 检查是否过期（活动结束后才算过期）
         current_time = datetime.now()
-        start_time = datetime.strptime(activity["start_time"], "%Y-%m-%d %H:%M:%S")
-        if current_time > start_time:
+        end_time = datetime.strptime(activity["end_time"], "%Y-%m-%d %H:%M:%S")
+        if current_time > end_time:
             log_operation("报名失败", f"活动已过期: {activity_id}", "WARNING")
-            return {"success": False, "message": "活动已过期，无法报名"}
+            return {"success": False, "message": "活动已结束，无法报名"}
         
         # 检查学号唯一性
         if self._is_student_registered(activity_id, student_id):
