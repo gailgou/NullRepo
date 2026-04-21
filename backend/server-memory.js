@@ -1055,29 +1055,6 @@ app.put('/api/leaves/:id/approve', authenticate, authorize('teacher'), [
       operationLogs
     });
 
-    const leaveStart = new Date(updated.startDate);
-    const leaveEnd = new Date(updated.endDate);
-    leaveStart.setHours(0, 0, 0, 0);
-    leaveEnd.setHours(23, 59, 59, 999);
-
-    const records = db.find('attendanceRecords', {
-      student: updated.student,
-      class: updated.class
-    });
-
-    for (const record of records) {
-      const recordDate = new Date(record.date);
-      recordDate.setHours(0, 0, 0, 0);
-      
-      if (recordDate >= leaveStart && recordDate <= leaveEnd) {
-        if (record.status === 'absent') {
-          db.update('attendanceRecords', record._id, {
-            status: 'leave',
-            leaveApplication: updated._id
-          });
-        }
-      }
-    }
 
     const student = db.findById('students', updated.student);
     const cls = db.findById('classes', updated.class);
