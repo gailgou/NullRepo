@@ -531,6 +531,20 @@ body {
     font-size: 14px;
     z-index: 3000;
     animation: toastIn 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.toast-action {
+    color: #667eea;
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.toast-action:hover {
+    color: #764ba2;
 }
 
 @keyframes toastIn {

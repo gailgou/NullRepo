@@ -4,6 +4,7 @@ let pendingOrder = null;
 let cartData = { inStock: [], outOfStock: [], total: 0 };
 let selectedCartItems = new Set();
 let pendingCartCheckout = { itemIds: [], totalPrice: 0, details: [] };
+let currentCartTab = 'inStock';
 
 document.addEventListener('DOMContentLoaded', () => {
     checkAuth();
@@ -90,12 +91,27 @@ function showError(elementId, message) {
     el.style.display = 'block';
 }
 
-function showToast(message) {
+function showToast(message, options = {}) {
     const toast = document.getElementById('toast');
-    toast.textContent = message;
+    
+    if (options.action && options.actionText) {
+        toast.innerHTML = `
+            <span>${message}</span>
+            <span class="toast-action" onclick="${options.action}">${options.actionText}</span>
+        `;
+    } else {
+        toast.textContent = message;
+    }
+    
     toast.style.display = 'block';
-    setTimeout(() => {
+    
+    if (toast.timeoutId) {
+        clearTimeout(toast.timeoutId);
+    }
+    
+    toast.timeoutId = setTimeout(() => {
         toast.style.display = 'none';
+        toast.innerHTML = '';
     }, 3000);
 }
 
@@ -721,11 +737,14 @@ function renderCart() {
 }
 
 function switchCartTab(tab) {
+    currentCartTab = tab;
     document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
     event.target.classList.add('active');
 
     document.getElementById('cart-instock').style.display = tab === 'inStock' ? 'block' : 'none';
     document.getElementById('cart-outstock').style.display = tab === 'outOfStock' ? 'block' : 'none';
+    
+    updateCartSelectionSummary();
 }
 
 function toggleCartItemSelection(itemId) {
@@ -738,6 +757,13 @@ function toggleCartItemSelection(itemId) {
 }
 
 function toggleSelectAllCart() {
+    if (currentCartTab === 'outOfStock') {
+        const selectAllCheckbox = document.getElementById('select-all-cart');
+        selectAllCheckbox.checked = false;
+        showToast('无货商品无法选择结算');
+        return;
+    }
+
     const selectAll = document.getElementById('select-all-cart').checked;
     const inStockIds = cartData.inStock ? cartData.inStock.map(item => item.id) : [];
     
@@ -752,6 +778,7 @@ function toggleSelectAllCart() {
 
 function updateCartSelectionSummary() {
     const inStockItems = cartData.inStock || [];
+    const outOfStockItems = cartData.outOfStock || [];
     const selectedInStock = inStockItems.filter(item => selectedCartItems.has(item.id));
     
     let totalCount = 0;
@@ -766,8 +793,15 @@ function updateCartSelectionSummary() {
     document.getElementById('cart-total-price').textContent = totalPrice.toFixed(2);
 
     const selectAllCheckbox = document.getElementById('select-all-cart');
-    const allInStockSelected = inStockItems.length > 0 && inStockItems.every(item => selectedCartItems.has(item.id));
-    selectAllCheckbox.checked = allInStockSelected;
+    
+    if (currentCartTab === 'inStock') {
+        const allInStockSelected = inStockItems.length > 0 && inStockItems.every(item => selectedCartItems.has(item.id));
+        selectAllCheckbox.checked = allInStockSelected;
+        selectAllCheckbox.disabled = false;
+    } else {
+        selectAllCheckbox.checked = false;
+        selectAllCheckbox.disabled = outOfStockItems.length > 0;
+    }
 }
 
 async function addToCart(productId, quantity = 1) {
@@ -799,7 +833,10 @@ async function addToCartFromDetail() {
     
     if (result.success) {
         hideModal('product');
-        showModal('cart-success');
+        showToast('已加入购物车', {
+            action: "showPage('cart')",
+            actionText: '去购物车'
+        });
     } else {
         showToast(result.error);
     }
@@ -1052,7 +1089,10 @@ async function quickAddToCart(productId) {
     const result = await addToCart(productId, 1);
     
     if (result.success) {
-        showModal('cart-success');
+        showToast('已加入购物车', {
+            action: "showPage('cart')",
+            actionText: '去购物车'
+        });
     } else {
         showToast(result.error);
     }
