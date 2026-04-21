@@ -344,13 +344,25 @@ class ClipboardHistoryCard(QWidget):
     
     def init_ui(self):
         """初始化界面"""
-        # 设置属性确保样式表正确应用
+        # 设置属性确保样式表正确应用和背景透明
         self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WA_TranslucentBackground, True)  # 背景透明，避免圆角外黑色
+        self.setAutoFillBackground(False)  # 不自动填充背景
         
         # 主布局
         main_layout = QVBoxLayout(self)
-        main_layout.setContentsMargins(16, 16, 16, 16)
-        main_layout.setSpacing(12)
+        main_layout.setContentsMargins(0, 0, 0, 0)  # 移除边距，让圆角正确显示
+        main_layout.setSpacing(0)
+        
+        # 创建内部容器，确保背景正确
+        container = QWidget()
+        container.setAttribute(Qt.WA_StyledBackground, True)
+        container.setAutoFillBackground(True)
+        
+        # 内部布局
+        container_layout = QVBoxLayout(container)
+        container_layout.setContentsMargins(16, 16, 16, 16)
+        container_layout.setSpacing(12)
         
         # 顶部行：时间和操作按钮
         top_layout = QHBoxLayout()
@@ -444,7 +456,7 @@ class ClipboardHistoryCard(QWidget):
         buttons_layout.addWidget(self.delete_btn)
         
         top_layout.addLayout(buttons_layout)
-        main_layout.addLayout(top_layout)
+        container_layout.addLayout(top_layout)
         
         # 内容区域
         content_layout = QVBoxLayout()
@@ -472,16 +484,16 @@ class ClipboardHistoryCard(QWidget):
         content_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         content_layout.addWidget(content_label)
         
-        main_layout.addLayout(content_layout)
+        container_layout.addLayout(content_layout)
         
-        # 设置卡片样式 - 使用%格式化
-        card_style = """
-            ClipboardHistoryCard {
+        # 设置容器样式 - 使用%格式化
+        container_style = """
+            QWidget {
                 background-color: %s;
                 border: 1px solid %s;
                 border-radius: 16px;
             }
-            ClipboardHistoryCard:hover {
+            QWidget:hover {
                 border-color: %s;
                 background-color: %s;
             }
@@ -491,10 +503,10 @@ class ClipboardHistoryCard(QWidget):
             COLORS['primary'],
             COLORS['card_background']
         )
-        self.setStyleSheet(card_style)
+        container.setStyleSheet(container_style)
         
-        # 确保布局没有额外的间距影响圆角显示
-        main_layout.setSpacing(12)
+        # 将容器添加到主布局
+        main_layout.addWidget(container)
         
         # 设置最小高度
         self.setMinimumHeight(120)
