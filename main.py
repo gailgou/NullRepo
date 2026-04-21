@@ -3,10 +3,11 @@ import logging
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QVBoxLayout, QHBoxLayout, 
     QWidget, QListWidget, QListWidgetItem, QPushButton, 
-    QLineEdit, QComboBox, QLabel, QMessageBox, QSplitter
+    QLineEdit, QComboBox, QLabel, QMessageBox, QFrame,
+    QSpacerItem, QSizePolicy, QButtonGroup, QScrollArea
 )
-from PyQt5.QtCore import QTimer, Qt, pyqtSignal, QObject
-from PyQt5.QtGui import QClipboard
+from PyQt5.QtCore import QTimer, Qt, pyqtSignal, QObject, QSize
+from PyQt5.QtGui import QClipboard, QFont, QColor, QPalette
 from datetime import datetime
 import json
 import os
@@ -21,6 +22,32 @@ logging.basicConfig(
     ]
 )
 logger = logging.getLogger(__name__)
+
+# 颜色主题定义
+COLORS = {
+    'primary': '#6366f1',  # 主色调：靛蓝色
+    'primary_hover': '#4f46e5',
+    'secondary': '#10b981',  # 次要色：绿色
+    'secondary_hover': '#059669',
+    'danger': '#ef4444',  # 危险色：红色
+    'danger_hover': '#dc2626',
+    'warning': '#f59e0b',  # 警告色：橙色
+    'warning_hover': '#d97706',
+    'background': '#f8fafc',  # 背景色：浅灰
+    'card_background': '#ffffff',  # 卡片背景：白色
+    'text_primary': '#1e293b',  # 主要文字：深灰
+    'text_secondary': '#64748b',  # 次要文字：中灰
+    'text_light': '#94a3b8',  # 浅色文字：浅灰
+    'border': '#e2e8f0',  # 边框色
+    'shadow': 'rgba(0, 0, 0, 0.1)',  # 阴影色
+}
+
+# 分类颜色映射
+CATEGORY_COLORS = {
+    '工作': {'bg': '#dbeafe', 'text': '#1e40af', 'border': '#93c5fd'},
+    '娱乐': {'bg': '#fce7f3', 'text': '#9d174d', 'border': '#f9a8d4'},
+    '其他': {'bg': '#f3f4f6', 'text': '#374151', 'border': '#d1d5db'},
+}
 
 class ClipboardSignal(QObject):
     """剪贴板信号类，用于线程安全地传递剪贴板变化"""
@@ -170,7 +197,7 @@ class DataStorage:
         logger.info(f"按分类 '{category}' 筛选，找到 {len(results)} 条记录")
         return results
     
-    def _create_summary(self, content: str, max_length: int = 30) -> str:
+    def _create_summary(self, content: str, max_length: int = 50) -> str:
         """创建内容摘要"""
         # 移除换行和多余空格
         cleaned = ' '.join(content.split())
@@ -178,8 +205,103 @@ class DataStorage:
             return cleaned
         return cleaned[:max_length] + "..."
 
-class ClipboardHistoryItem(QWidget):
-    """剪贴板历史记录项控件"""
+class StyledButton(QPushButton):
+    """自定义样式按钮"""
+    
+    def __init__(self, text: str, button_type: str = 'primary', parent=None):
+        super().__init__(text, parent)
+        self.button_type = button_type
+        self.setCursor(Qt.PointingHandCursor)
+        self.init_style()
+    
+    def init_style(self):
+        """初始化按钮样式"""
+        if self.button_type == 'primary':
+            bg_color = COLORS['primary']
+            bg_hover = COLORS['primary_hover']
+        elif self.button_type == 'secondary':
+            bg_color = COLORS['secondary']
+            bg_hover = COLORS['secondary_hover']
+        elif self.button_type == 'danger':
+            bg_color = COLORS['danger']
+            bg_hover = COLORS['danger_hover']
+        elif self.button_type == 'warning':
+            bg_color = COLORS['warning']
+            bg_hover = COLORS['warning_hover']
+        else:  # default/ghost
+            bg_color = COLORS['card_background']
+            bg_hover = COLORS['background']
+        
+        self.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {bg_color};
+                color: {'white' if self.button_type != 'ghost' else COLORS['text_primary']};
+                border: none;
+                border-radius: 6px;
+                padding: 8px 16px;
+                font-size: 13px;
+                font-weight: 500;
+            }}
+            QPushButton:hover {{
+                background-color: {bg_hover};
+            }}
+            QPushButton:pressed {{
+                background-color: {bg_hover};
+            }}
+        """)
+
+class CategoryButton(QPushButton):
+    """分类标签按钮"""
+    
+    def __init__(self, category: str, is_selected: bool = False, parent=None):
+        super().__init__(category, parent)
+        self.category = category
+        self.is_selected = is_selected
+        self.setCursor(Qt.PointingHandCursor)
+        self.setCheckable(True)
+        self.setChecked(is_selected)
+        self.init_style()
+    
+    def init_style(self):
+        """初始化分类按钮样式"""
+        if self.category in CATEGORY_COLORS:
+            colors = CATEGORY_COLORS[self.category]
+            bg_color = colors['bg'] if self.is_selected else COLORS['card_background']
+            text_color = colors['text']
+            border_color = colors['border']
+        else:
+            bg_color = COLORS['primary'] if self.is_selected else COLORS['card_background']
+            text_color = 'white' if self.is_selected else COLORS['text_primary']
+            border_color = COLORS['primary'] if self.is_selected else COLORS['border']
+        
+        self.setStyleSheet(f"""
+            QPushButton {{
+                background-color: {bg_color};
+                color: {text_color};
+                border: 2px solid {border_color};
+                border-radius: 16px;
+                padding: 6px 16px;
+                font-size: 13px;
+                font-weight: 500;
+            }}
+            QPushButton:hover {{
+                background-color: {COLORS['primary'] if self.category == '全部' else CATEGORY_COLORS.get(self.category, {}).get('bg', COLORS['background'])};
+            }}
+        """)
+    
+    def setSelected(self, selected: bool):
+        """设置选中状态"""
+        self.is_selected = selected
+        self.setChecked(selected)
+        self.init_style()
+
+class ClipboardHistoryCard(QFrame):
+    """剪贴板历史记录卡片"""
+    
+    # 定义信号
+    copy_clicked = pyqtSignal(str)  # 复制按钮点击，传递record_id
+    category_changed = pyqtSignal(str, str)  # 分类改变，传递record_id和category
+    delete_clicked = pyqtSignal(str)  # 删除按钮点击，传递record_id
     
     def __init__(self, record: dict, parent=None):
         super().__init__(parent)
@@ -188,51 +310,168 @@ class ClipboardHistoryItem(QWidget):
     
     def init_ui(self):
         """初始化界面"""
-        layout = QVBoxLayout(self)
+        self.setFrameShape(QFrame.StyledPanel)
+        self.setFrameShadow(QFrame.Raised)
         
-        # 第一行：时间和分类
+        # 主布局
+        main_layout = QVBoxLayout(self)
+        main_layout.setContentsMargins(16, 16, 16, 16)
+        main_layout.setSpacing(12)
+        
+        # 顶部行：时间和操作按钮
         top_layout = QHBoxLayout()
         
         # 时间标签
         time_str = datetime.fromisoformat(self.record['timestamp']).strftime('%Y-%m-%d %H:%M:%S')
         time_label = QLabel(f"⏰ {time_str}")
-        time_label.setStyleSheet("color: #666; font-size: 12px;")
-        top_layout.addWidget(time_label)
-        
-        # 分类标签
-        category_label = QLabel(f"🏷️ {self.record['category']}")
-        category_label.setStyleSheet("""
-            background-color: #e0e0e0;
-            color: #333;
-            padding: 2px 8px;
-            border-radius: 10px;
+        time_label.setStyleSheet(f"""
+            color: {COLORS['text_secondary']};
             font-size: 12px;
         """)
-        top_layout.addWidget(category_label)
+        top_layout.addWidget(time_label)
         
         top_layout.addStretch()
-        layout.addLayout(top_layout)
         
-        # 第二行：内容摘要
-        content_label = QLabel(self.record['summary'])
-        content_label.setStyleSheet("font-size: 14px; font-weight: bold;")
-        content_label.setWordWrap(True)
-        layout.addWidget(content_label)
+        # 操作按钮组
+        buttons_layout = QHBoxLayout()
+        buttons_layout.setSpacing(8)
         
-        # 设置样式
-        self.setStyleSheet("""
-            ClipboardHistoryItem {
-                background-color: #f9f9f9;
-                border: 1px solid #ddd;
-                border-radius: 5px;
-                padding: 10px;
-                margin: 5px;
-            }
-            ClipboardHistoryItem:hover {
-                background-color: #f0f0f0;
-                border-color: #ccc;
-            }
+        # 复制按钮
+        self.copy_btn = StyledButton("📋 复制", 'primary')
+        self.copy_btn.setToolTip("复制到剪贴板")
+        self.copy_btn.clicked.connect(self.on_copy_clicked)
+        buttons_layout.addWidget(self.copy_btn)
+        
+        # 分类选择下拉框
+        self.category_combo = QComboBox()
+        self.category_combo.addItems(['工作', '娱乐', '其他'])
+        self.category_combo.setCurrentText(self.record['category'])
+        self.category_combo.setToolTip("选择分类")
+        self.category_combo.setCursor(Qt.PointingHandCursor)
+        self.category_combo.currentIndexChanged.connect(self.on_category_changed)
+        
+        # 设置分类下拉框样式
+        category_colors = CATEGORY_COLORS.get(self.record['category'], CATEGORY_COLORS['其他'])
+        self.category_combo.setStyleSheet(f"""
+            QComboBox {{
+                background-color: {category_colors['bg']};
+                color: {category_colors['text']};
+                border: 2px solid {category_colors['border']};
+                border-radius: 16px;
+                padding: 6px 16px;
+                font-size: 13px;
+                font-weight: 500;
+                min-width: 80px;
+            }}
+            QComboBox::drop-down {{
+                border: none;
+                padding-right: 8px;
+            }}
+            QComboBox QAbstractItemView {{
+                background-color: {COLORS['card_background']};
+                border: 1px solid {COLORS['border']};
+                border-radius: 8px;
+                selection-background-color: {COLORS['primary']};
+                selection-color: white;
+            }}
         """)
+        buttons_layout.addWidget(self.category_combo)
+        
+        # 删除按钮
+        self.delete_btn = StyledButton("🗑️", 'danger')
+        self.delete_btn.setToolTip("删除此记录")
+        self.delete_btn.setFixedWidth(40)
+        self.delete_btn.clicked.connect(self.on_delete_clicked)
+        buttons_layout.addWidget(self.delete_btn)
+        
+        top_layout.addLayout(buttons_layout)
+        main_layout.addLayout(top_layout)
+        
+        # 内容区域
+        content_layout = QVBoxLayout()
+        content_layout.setSpacing(8)
+        
+        # 完整内容标签（显示更多内容）
+        # 先处理换行，让内容更易读
+        display_content = self.record['content']
+        # 如果内容太长，只显示前200字符
+        if len(display_content) > 200:
+            display_content = display_content[:200] + "\n...（点击复制查看完整内容）"
+        
+        content_label = QLabel(display_content)
+        content_label.setStyleSheet(f"""
+            color: {COLORS['text_primary']};
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.5;
+            padding: 12px;
+            background-color: {COLORS['background']};
+            border-radius: 8px;
+            border-left: 4px solid {COLORS['primary']};
+        """)
+        content_label.setWordWrap(True)
+        content_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        content_layout.addWidget(content_label)
+        
+        main_layout.addLayout(content_layout)
+        
+        # 设置卡片样式
+        self.setStyleSheet(f"""
+            ClipboardHistoryCard {{
+                background-color: {COLORS['card_background']};
+                border: 1px solid {COLORS['border']};
+                border-radius: 12px;
+            }}
+            ClipboardHistoryCard:hover {{
+                border-color: {COLORS['primary']};
+            }}
+        """)
+        
+        # 设置最小高度
+        self.setMinimumHeight(120)
+    
+    def on_copy_clicked(self):
+        """复制按钮点击处理"""
+        logger.info(f"点击复制按钮: {self.record['summary']}")
+        self.copy_clicked.emit(self.record['id'])
+    
+    def on_category_changed(self, index: int):
+        """分类改变处理"""
+        new_category = self.category_combo.currentText()
+        if new_category != self.record['category']:
+            logger.info(f"分类改变: {self.record['id']} 从 '{self.record['category']}' 到 '{new_category}'")
+            self.record['category'] = new_category
+            # 更新样式
+            category_colors = CATEGORY_COLORS.get(new_category, CATEGORY_COLORS['其他'])
+            self.category_combo.setStyleSheet(f"""
+                QComboBox {{
+                    background-color: {category_colors['bg']};
+                    color: {category_colors['text']};
+                    border: 2px solid {category_colors['border']};
+                    border-radius: 16px;
+                    padding: 6px 16px;
+                    font-size: 13px;
+                    font-weight: 500;
+                    min-width: 80px;
+                }}
+                QComboBox::drop-down {{
+                    border: none;
+                    padding-right: 8px;
+                }}
+                QComboBox QAbstractItemView {{
+                    background-color: {COLORS['card_background']};
+                    border: 1px solid {COLORS['border']};
+                    border-radius: 8px;
+                    selection-background-color: {COLORS['primary']};
+                    selection-color: white;
+                }}
+            """)
+            self.category_changed.emit(self.record['id'], new_category)
+    
+    def on_delete_clicked(self):
+        """删除按钮点击处理"""
+        logger.info(f"点击删除按钮: {self.record['summary']}")
+        self.delete_clicked.emit(self.record['id'])
     
     def get_record_id(self) -> str:
         """获取记录ID"""
@@ -256,6 +495,10 @@ class MainWindow(QMainWindow):
         # 连接信号
         self.clipboard_manager.signal.clipboard_changed.connect(self.on_clipboard_changed)
         
+        # 当前筛选状态
+        self.current_category = "全部"
+        self.search_keyword = ""
+        
         # 初始化UI
         self.init_ui()
         
@@ -269,8 +512,9 @@ class MainWindow(QMainWindow):
     
     def init_ui(self):
         """初始化界面"""
-        self.setWindowTitle("剪贴板历史管理工具")
-        self.setGeometry(100, 100, 800, 600)
+        self.setWindowTitle("📋 剪贴板历史管理工具")
+        self.setGeometry(100, 100, 900, 700)
+        self.setMinimumSize(700, 500)
         
         # 中心部件
         central_widget = QWidget()
@@ -278,72 +522,164 @@ class MainWindow(QMainWindow):
         
         # 主布局
         main_layout = QVBoxLayout(central_widget)
+        main_layout.setContentsMargins(24, 24, 24, 24)
+        main_layout.setSpacing(20)
         
-        # 顶部控制栏
-        top_layout = QHBoxLayout()
+        # 顶部标题栏
+        header_layout = QVBoxLayout()
+        header_layout.setSpacing(12)
+        
+        # 标题
+        title_label = QLabel("📋 剪贴板历史管理工具")
+        title_label.setStyleSheet(f"""
+            color: {COLORS['text_primary']};
+            font-size: 28px;
+            font-weight: bold;
+        """)
+        header_layout.addWidget(title_label)
+        
+        # 副标题
+        subtitle_label = QLabel("自动捕获剪贴板内容，支持分类、搜索和快速复制")
+        subtitle_label.setStyleSheet(f"""
+            color: {COLORS['text_secondary']};
+            font-size: 14px;
+        """)
+        header_layout.addWidget(subtitle_label)
+        
+        main_layout.addLayout(header_layout)
+        
+        # 搜索和控制栏
+        control_layout = QHBoxLayout()
+        control_layout.setSpacing(16)
         
         # 搜索框
         self.search_edit = QLineEdit()
-        self.search_edit.setPlaceholderText("🔍 搜索关键词...")
+        self.search_edit.setPlaceholderText("🔍 搜索剪贴板内容...")
         self.search_edit.textChanged.connect(self.on_search_changed)
-        top_layout.addWidget(self.search_edit)
-        
-        # 分类筛选
-        self.category_combo = QComboBox()
-        self.category_combo.addItems(["全部", "工作", "娱乐", "其他"])
-        self.category_combo.currentIndexChanged.connect(self.on_category_changed)
-        top_layout.addWidget(QLabel("分类:"))
-        top_layout.addWidget(self.category_combo)
+        self.search_edit.setStyleSheet(f"""
+            QLineEdit {{
+                background-color: {COLORS['card_background']};
+                color: {COLORS['text_primary']};
+                border: 2px solid {COLORS['border']};
+                border-radius: 10px;
+                padding: 12px 16px;
+                font-size: 14px;
+            }}
+            QLineEdit:focus {{
+                border-color: {COLORS['primary']};
+            }}
+        """)
+        control_layout.addWidget(self.search_edit, stretch=2)
         
         # 清空按钮
-        self.clear_button = QPushButton("🗑️ 清空全部")
+        self.clear_button = StyledButton("🗑️ 清空全部", 'danger')
         self.clear_button.clicked.connect(self.on_clear_all)
-        top_layout.addWidget(self.clear_button)
+        control_layout.addWidget(self.clear_button)
         
-        main_layout.addLayout(top_layout)
+        main_layout.addLayout(control_layout)
         
-        # 历史记录列表
-        self.history_list = QListWidget()
-        self.history_list.itemClicked.connect(self.on_item_clicked)
-        main_layout.addWidget(self.history_list)
+        # 分类筛选栏
+        category_layout = QHBoxLayout()
+        category_layout.setSpacing(12)
         
-        # 底部状态栏
+        # 分类标签
+        category_label = QLabel("分类筛选:")
+        category_label.setStyleSheet(f"""
+            color: {COLORS['text_secondary']};
+            font-size: 14px;
+            font-weight: 500;
+        """)
+        category_layout.addWidget(category_label)
+        
+        # 分类按钮组
+        self.category_buttons = []
+        categories = ["全部", "工作", "娱乐", "其他"]
+        
+        for i, category in enumerate(categories):
+            btn = CategoryButton(category, is_selected=(i == 0))
+            btn.clicked.connect(lambda checked, c=category: self.on_category_button_clicked(c))
+            self.category_buttons.append(btn)
+            category_layout.addWidget(btn)
+        
+        category_layout.addStretch()
+        main_layout.addLayout(category_layout)
+        
+        # 历史记录区域
+        history_container = QVBoxLayout()
+        history_container.setSpacing(0)
+        
+        # 状态栏
         self.status_label = QLabel(f"共 {len(self.data_storage.history)} 条记录")
-        main_layout.addWidget(self.status_label)
+        self.status_label.setStyleSheet(f"""
+            color: {COLORS['text_secondary']};
+            font-size: 13px;
+            padding: 8px 0;
+        """)
+        history_container.addWidget(self.status_label)
         
-        # 设置样式
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: #f5f5f5;
-            }
-            QLineEdit, QComboBox, QPushButton {
-                padding: 8px;
-                border: 1px solid #ccc;
-                border-radius: 4px;
-                font-size: 14px;
-            }
-            QPushButton {
-                background-color: #4CAF50;
-                color: white;
+        # 滚动区域
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
+        scroll_area.setStyleSheet(f"""
+            QScrollArea {{
+                background-color: transparent;
                 border: none;
-            }
-            QPushButton:hover {
-                background-color: #45a049;
-            }
-            QListWidget {
-                background-color: white;
-                border: 1px solid #ddd;
-                border-radius: 4px;
-            }
-            QListWidget::item {
-                padding: 5px;
-            }
-            QLabel {
-                font-size: 14px;
-            }
+            }}
+            QScrollBar:vertical {{
+                background-color: {COLORS['background']};
+                width: 10px;
+                border-radius: 5px;
+            }}
+            QScrollBar::handle:vertical {{
+                background-color: {COLORS['text_light']};
+                border-radius: 5px;
+                min-height: 30px;
+            }}
+            QScrollBar::handle:vertical:hover {{
+                background-color: {COLORS['text_secondary']};
+            }}
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+                height: 0px;
+            }}
+        """)
+        
+        # 历史记录容器
+        self.history_widget = QWidget()
+        self.history_layout = QVBoxLayout(self.history_widget)
+        self.history_layout.setContentsMargins(0, 0, 0, 0)
+        self.history_layout.setSpacing(16)
+        self.history_layout.addStretch()
+        
+        scroll_area.setWidget(self.history_widget)
+        history_container.addWidget(scroll_area, stretch=1)
+        
+        main_layout.addLayout(history_container, stretch=1)
+        
+        # 设置整体样式
+        self.setStyleSheet(f"""
+            QMainWindow {{
+                background-color: {COLORS['background']};
+            }}
+            QWidget {{
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            }}
         """)
         
         logger.info("UI初始化完成")
+    
+    def on_category_button_clicked(self, category: str):
+        """分类按钮点击处理"""
+        logger.info(f"分类按钮点击: {category}")
+        
+        # 更新按钮状态
+        for btn in self.category_buttons:
+            btn.setSelected(btn.category == category)
+        
+        # 更新当前分类
+        self.current_category = category
+        self.load_history()
     
     def on_clipboard_changed(self, content: str):
         """剪贴板内容变化处理"""
@@ -356,11 +692,16 @@ class MainWindow(QMainWindow):
     def load_history(self):
         """加载历史记录到列表"""
         logger.debug("加载历史记录到列表")
-        self.history_list.clear()
+        
+        # 清除现有内容（保留最后一个stretch）
+        while self.history_layout.count() > 1:
+            item = self.history_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
         
         # 获取当前筛选条件
-        category = self.category_combo.currentText()
-        search_keyword = self.search_edit.text()
+        category = self.current_category
+        search_keyword = self.search_keyword
         
         # 应用筛选
         records = self.data_storage.filter_by_category(category)
@@ -372,37 +713,76 @@ class MainWindow(QMainWindow):
         
         # 添加到列表
         for record in records:
-            item = QListWidgetItem(self.history_list)
-            item_widget = ClipboardHistoryItem(record)
-            item.setSizeHint(item_widget.sizeHint())
-            self.history_list.setItemWidget(item, item_widget)
+            card = ClipboardHistoryCard(record)
+            card.copy_clicked.connect(self.on_card_copy_clicked)
+            card.category_changed.connect(self.on_card_category_changed)
+            card.delete_clicked.connect(self.on_card_delete_clicked)
+            self.history_layout.insertWidget(self.history_layout.count() - 1, card)
+        
+        # 更新状态栏
+        if search_keyword:
+            self.status_label.setText(f"搜索 '{search_keyword}' 找到 {len(records)} 条记录（共 {len(self.data_storage.history)} 条）")
+        elif category != "全部":
+            self.status_label.setText(f"分类 '{category}' 共 {len(records)} 条记录（共 {len(self.data_storage.history)} 条）")
+        else:
+            self.status_label.setText(f"共 {len(self.data_storage.history)} 条记录")
         
         logger.debug(f"加载了 {len(records)} 条记录到列表")
     
     def on_search_changed(self, text: str):
         """搜索关键词变化处理"""
         logger.info(f"搜索关键词变化: '{text}'")
+        self.search_keyword = text
         self.load_history()
     
     def on_category_changed(self, index: int):
-        """分类筛选变化处理"""
-        category = self.category_combo.currentText()
-        logger.info(f"分类筛选变化: '{category}'")
-        self.load_history()
+        """分类筛选变化处理（保留兼容性）"""
+        pass
     
-    def on_item_clicked(self, item: QListWidgetItem):
-        """列表项点击处理"""
-        item_widget = self.history_list.itemWidget(item)
-        if item_widget:
-            record = item_widget.get_record()
-            logger.info(f"点击记录: {record['summary']} (ID: {record['id']})")
-            
-            # 复制到剪贴板
-            self.clipboard.setText(record['content'])
-            logger.info(f"已复制到剪贴板: {record['summary']}")
-            
-            # 显示提示
-            QMessageBox.information(self, "提示", f"已复制到剪贴板:\n{record['content'][:100]}{'...' if len(record['content']) > 100 else ''}")
+    def on_card_copy_clicked(self, record_id: str):
+        """卡片复制按钮点击处理"""
+        # 找到对应的记录
+        for record in self.data_storage.history:
+            if record['id'] == record_id:
+                # 复制到剪贴板
+                self.clipboard.setText(record['content'])
+                logger.info(f"已复制到剪贴板: {record['summary']}")
+                
+                # 显示提示
+                QMessageBox.information(self, "提示", f"✅ 已复制到剪贴板:\n\n{record['content'][:200]}{'...' if len(record['content']) > 200 else ''}")
+                return
+    
+    def on_card_category_changed(self, record_id: str, category: str):
+        """卡片分类改变处理"""
+        if self.data_storage.update_category(record_id, category):
+            self.load_history()
+            logger.info(f"已将记录 {record_id} 分类设置为: {category}")
+    
+    def on_card_delete_clicked(self, record_id: str):
+        """卡片删除按钮点击处理"""
+        logger.info(f"尝试删除记录: {record_id}")
+        
+        # 找到对应的记录用于显示
+        record_to_delete = None
+        for record in self.data_storage.history:
+            if record['id'] == record_id:
+                record_to_delete = record
+                break
+        
+        # 确认对话框
+        reply = QMessageBox.question(
+            self, '确认删除', 
+            f"确定要删除这条记录吗？\n\n{record_to_delete['summary'] if record_to_delete else ''}",
+            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+        
+        if reply == QMessageBox.Yes:
+            if self.data_storage.delete_record(record_id):
+                self.load_history()
+                self.status_label.setText(f"共 {len(self.data_storage.history)} 条记录")
+                logger.info(f"已删除记录: {record_id}")
+        else:
+            logger.info("用户取消删除操作")
     
     def on_clear_all(self):
         """清空全部处理"""
@@ -410,7 +790,7 @@ class MainWindow(QMainWindow):
         
         # 确认对话框
         reply = QMessageBox.question(
-            self, '确认', '确定要清空所有历史记录吗？',
+            self, '确认清空', '确定要清空所有历史记录吗？\n\n此操作不可恢复！',
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         
@@ -422,68 +802,25 @@ class MainWindow(QMainWindow):
         else:
             logger.info("用户取消清空操作")
     
+    def on_item_clicked(self, item):
+        """列表项点击处理（保留兼容性）"""
+        pass
+    
     def contextMenuEvent(self, event):
-        """右键菜单事件"""
-        # 获取点击的项
-        item = self.history_list.itemAt(self.history_list.mapFromGlobal(event.globalPos()))
-        if item:
-            item_widget = self.history_list.itemWidget(item)
-            if item_widget:
-                record = item_widget.get_record()
-                logger.debug(f"右键菜单: {record['summary']}")
-                
-                # 创建菜单
-                from PyQt5.QtWidgets import QMenu
-                menu = QMenu(self)
-                
-                # 复制到剪贴板
-                copy_action = menu.addAction("📋 复制到剪贴板")
-                copy_action.triggered.connect(lambda: self.copy_to_clipboard(record))
-                
-                # 分类子菜单
-                category_menu = menu.addMenu("🏷️ 设置分类")
-                for category in ["工作", "娱乐", "其他"]:
-                    action = category_menu.addAction(category)
-                    action.triggered.connect(
-                        lambda checked, c=category: self.set_category(record['id'], c)
-                    )
-                
-                # 删除操作
-                delete_action = menu.addAction("🗑️ 删除此记录")
-                delete_action.triggered.connect(lambda: self.delete_record(record['id']))
-                
-                # 显示菜单
-                menu.exec_(event.globalPos())
+        """右键菜单事件（不再使用）"""
+        pass
     
     def copy_to_clipboard(self, record: dict):
-        """复制到剪贴板"""
-        self.clipboard.setText(record['content'])
-        logger.info(f"已复制到剪贴板: {record['summary']}")
-        QMessageBox.information(self, "提示", f"已复制到剪贴板:\n{record['content'][:100]}{'...' if len(record['content']) > 100 else ''}")
+        """复制到剪贴板（保留兼容性）"""
+        pass
     
     def set_category(self, record_id: str, category: str):
-        """设置分类"""
-        if self.data_storage.update_category(record_id, category):
-            self.load_history()
-            logger.info(f"已将记录 {record_id} 分类设置为: {category}")
+        """设置分类（保留兼容性）"""
+        pass
     
     def delete_record(self, record_id: str):
-        """删除记录"""
-        logger.info(f"尝试删除记录: {record_id}")
-        
-        # 确认对话框
-        reply = QMessageBox.question(
-            self, '确认', '确定要删除这条记录吗？',
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-        )
-        
-        if reply == QMessageBox.Yes:
-            if self.data_storage.delete_record(record_id):
-                self.load_history()
-                self.status_label.setText(f"共 {len(self.data_storage.history)} 条记录")
-                logger.info(f"已删除记录: {record_id}")
-        else:
-            logger.info("用户取消删除操作")
+        """删除记录（保留兼容性）"""
+        pass
     
     def closeEvent(self, event):
         """窗口关闭事件"""
@@ -499,7 +836,7 @@ def main():
     
     # 设置应用程序属性
     app.setApplicationName("剪贴板历史管理工具")
-    app.setApplicationVersion("1.0.0")
+    app.setApplicationVersion("2.0.0")
     
     # 创建并显示主窗口
     window = MainWindow()
