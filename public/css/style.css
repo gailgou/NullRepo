@@ -544,6 +544,131 @@ body {
     }
 }
 
+.image-upload-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.upload-label {
+    cursor: pointer;
+}
+
+.upload-label input[type="file"] {
+    display: none;
+}
+
+.upload-btn {
+    display: inline-block;
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: opacity 0.3s;
+}
+
+.upload-btn:hover {
+    opacity: 0.9;
+}
+
+.image-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.image-preview img {
+    max-width: 200px;
+    max-height: 150px;
+    border-radius: 8px;
+    border: 2px solid #e9ecef;
+    object-fit: contain;
+}
+
+.checkout-details {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+.checkout-item {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid #e9ecef;
+}
+
+.checkout-item img {
+    width: 80px;
+    height: 80px;
+    object-fit: cover;
+    border-radius: 8px;
+    background: #f0f0f0;
+}
+
+.checkout-info h4 {
+    font-size: 16px;
+    margin-bottom: 8px;
+}
+
+.checkout-info p {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 4px;
+}
+
+.checkout-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.summary-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 15px;
+}
+
+.summary-row.total-row {
+    padding-top: 12px;
+    border-top: 1px solid #e9ecef;
+}
+
+.summary-row span:last-child {
+    font-weight: 600;
+}
+
+.checkout-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+.pay-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.order-card {
+    flex-wrap: wrap;
+}
+
+.order-actions {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+}
+
 @media (max-width: 768px) {
     .nav-container {
         flex-direction: column;
