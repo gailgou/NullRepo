@@ -749,8 +749,13 @@ class MainWindow(QMainWindow):
         
         # 历史记录容器
         self.history_widget = QWidget()
+        self.history_widget.setAttribute(Qt.WA_StyledBackground, True)
+        self.history_widget.setAutoFillBackground(True)
+        # 设置历史记录容器的背景色
+        self.history_widget.setStyleSheet(f"background-color: {COLORS['background']};")
+        
         self.history_layout = QVBoxLayout(self.history_widget)
-        self.history_layout.setContentsMargins(0, 0, 0, 0)
+        self.history_layout.setContentsMargins(8, 8, 8, 8)  # 添加一点边距
         self.history_layout.setSpacing(16)
         self.history_layout.addStretch()
         
@@ -759,15 +764,40 @@ class MainWindow(QMainWindow):
         
         main_layout.addLayout(history_container, stretch=1)
         
-        # 设置整体样式 - 使用%格式化
+        # 设置整体样式 - 使用%格式化，确保所有组件有正确背景色
         main_style = """
             QMainWindow {
                 background-color: %s;
             }
             QWidget {
+                background-color: %s;
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
             }
-        """ % COLORS['background']
+            QFrame {
+                background-color: %s;
+            }
+            QScrollArea {
+                background-color: %s;
+                border: none;
+            }
+            QAbstractScrollArea {
+                background-color: %s;
+            }
+            QListView {
+                background-color: %s;
+            }
+            QListWidget {
+                background-color: %s;
+            }
+        """ % (
+            COLORS['background'],
+            COLORS['background'],
+            COLORS['background'],
+            COLORS['background'],
+            COLORS['background'],
+            COLORS['background'],
+            COLORS['background']
+        )
         self.setStyleSheet(main_style)
         
         logger.info("UI初始化完成")
