@@ -487,7 +487,7 @@ function renderOrders(orders) {
             <span class="order-total">¥${order.total_price.toFixed(2)}</span>
             ${order.status === 'unpaid' ? `
                 <div class="order-actions">
-                    <button class="btn btn-primary" onclick="payOrderFromList(${order.id}, ${order.product_id}, '${order.product_name.replace(/'/g, "\\'")}', ${order.price}, ${order.quantity}, ${order.total_price})">去付款</button>
+                    <button class="btn btn-primary" onclick="payOrderFromList(${order.id}, ${order.product_id}, '${order.product_name.replace(/'/g, "\\'")}', ${order.product_price}, ${order.quantity}, ${order.total_price})">去付款</button>
                 </div>
             ` : ''}
         </div>
