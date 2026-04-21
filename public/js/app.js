@@ -406,6 +406,7 @@ async function payOrder() {
             currentUser.balance = data.new_balance;
             document.getElementById('balance-display').textContent = data.new_balance.toFixed(2);
             loadProducts();
+            loadOrders();
             pendingOrder = null;
             showToast(`付款成功！订单号: ${data.order_id}`);
         } else {
