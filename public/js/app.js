@@ -2,7 +2,8 @@ let currentUser = null;
 let currentProduct = null;
 let pendingOrder = null;
 let cartData = { inStock: [], outOfStock: [], total: 0 };
-let selectedCartItems = new Set();
+let selectedInStockItems = new Set();
+let selectedOutOfStockItems = new Set();
 let pendingCartCheckout = { itemIds: [], totalPrice: 0, details: [] };
 let currentCartTab = 'inStock';
 
@@ -687,9 +688,9 @@ function renderCart() {
 
     if (instockCount > 0) {
         instockContainer.innerHTML = cartData.inStock.map(item => `
-            <div class="cart-item" data-id="${item.id}">
+            <div class="cart-item" data-id="${item.id}" data-type="instock">
                 <label class="checkbox-label cart-item-checkbox">
-                    <input type="checkbox" class="cart-item-select" data-id="${item.id}" onchange="toggleCartItemSelection(${item.id})" ${selectedCartItems.has(item.id) ? 'checked' : ''}>
+                    <input type="checkbox" class="cart-item-select" data-id="${item.id}" onchange="toggleCartItemSelection(${item.id}, 'instock')" ${selectedInStockItems.has(item.id) ? 'checked' : ''}>
                 </label>
                 <img src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f0f0f0%22 width=%2280%22 height=%2280%22/></svg>'}" 
                      alt="${item.name}" class="cart-item-image">
@@ -705,7 +706,7 @@ function renderCart() {
                 </div>
                 <div class="cart-item-actions">
                     <p class="cart-item-subtotal">¥${(item.price * item.quantity).toFixed(2)}</p>
-                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id})">删除</button>
+                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id}, 'instock')">删除</button>
                 </div>
             </div>
         `).join('');
@@ -715,9 +716,9 @@ function renderCart() {
 
     if (outstockCount > 0) {
         outstockContainer.innerHTML = cartData.outOfStock.map(item => `
-            <div class="cart-item out-of-stock" data-id="${item.id}">
+            <div class="cart-item out-of-stock" data-id="${item.id}" data-type="outstock">
                 <label class="checkbox-label cart-item-checkbox">
-                    <input type="checkbox" class="cart-item-select" data-id="${item.id}" onchange="toggleCartItemSelection(${item.id})" ${selectedCartItems.has(item.id) ? 'checked' : ''}>
+                    <input type="checkbox" class="cart-item-select" data-id="${item.id}" onchange="toggleCartItemSelection(${item.id}, 'outstock')" ${selectedOutOfStockItems.has(item.id) ? 'checked' : ''}>
                 </label>
                 <div class="out-of-stock-badge">无货</div>
                 <img src="${item.image || 'data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 80 80%22><rect fill=%22%23f0f0f0%22 width=%2280%22 height=%2280%22/></svg>'}" 
@@ -728,7 +729,7 @@ function renderCart() {
                     <p class="out-of-stock-text">商品已无货，请删除或等待补货</p>
                 </div>
                 <div class="cart-item-actions">
-                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id})">删除</button>
+                    <button class="btn btn-danger btn-small" onclick="removeFromCart(${item.id}, 'outstock')">删除</button>
                 </div>
             </div>
         `).join('');
@@ -750,29 +751,40 @@ function switchCartTab(tab) {
     updateCartSelectionSummary();
 }
 
-function toggleCartItemSelection(itemId) {
-    if (selectedCartItems.has(itemId)) {
-        selectedCartItems.delete(itemId);
+function toggleCartItemSelection(itemId, type) {
+    if (type === 'instock') {
+        if (selectedInStockItems.has(itemId)) {
+            selectedInStockItems.delete(itemId);
+        } else {
+            selectedInStockItems.add(itemId);
+        }
     } else {
-        selectedCartItems.add(itemId);
+        if (selectedOutOfStockItems.has(itemId)) {
+            selectedOutOfStockItems.delete(itemId);
+        } else {
+            selectedOutOfStockItems.add(itemId);
+        }
     }
     updateCartSelectionSummary();
 }
 
 function toggleSelectAllCart() {
     const selectAll = document.getElementById('select-all-cart').checked;
-    let itemIds = [];
     
     if (currentCartTab === 'inStock') {
-        itemIds = cartData.inStock ? cartData.inStock.map(item => item.id) : [];
+        const itemIds = cartData.inStock ? cartData.inStock.map(item => item.id) : [];
+        if (selectAll) {
+            itemIds.forEach(id => selectedInStockItems.add(id));
+        } else {
+            itemIds.forEach(id => selectedInStockItems.delete(id));
+        }
     } else {
-        itemIds = cartData.outOfStock ? cartData.outOfStock.map(item => item.id) : [];
-    }
-    
-    if (selectAll) {
-        itemIds.forEach(id => selectedCartItems.add(id));
-    } else {
-        itemIds.forEach(id => selectedCartItems.delete(id));
+        const itemIds = cartData.outOfStock ? cartData.outOfStock.map(item => item.id) : [];
+        if (selectAll) {
+            itemIds.forEach(id => selectedOutOfStockItems.add(id));
+        } else {
+            itemIds.forEach(id => selectedOutOfStockItems.delete(id));
+        }
     }
     
     renderCart();
@@ -781,20 +793,22 @@ function toggleSelectAllCart() {
 function updateCartSelectionSummary() {
     const inStockItems = cartData.inStock || [];
     const outOfStockItems = cartData.outOfStock || [];
-    const selectedInStock = inStockItems.filter(item => selectedCartItems.has(item.id));
-    const selectedOutOfStock = outOfStockItems.filter(item => selectedCartItems.has(item.id));
     
     let totalCount = 0;
     let totalPrice = 0;
     
     if (currentCartTab === 'inStock') {
-        selectedInStock.forEach(item => {
-            totalCount += item.quantity;
-            totalPrice += item.price * item.quantity;
+        inStockItems.forEach(item => {
+            if (selectedInStockItems.has(item.id)) {
+                totalCount += item.quantity;
+                totalPrice += item.price * item.quantity;
+            }
         });
     } else {
-        selectedOutOfStock.forEach(item => {
-            totalCount += item.quantity;
+        outOfStockItems.forEach(item => {
+            if (selectedOutOfStockItems.has(item.id)) {
+                totalCount += item.quantity;
+            }
         });
     }
 
@@ -805,11 +819,11 @@ function updateCartSelectionSummary() {
     const checkoutBtn = document.getElementById('cart-checkout-btn');
     
     if (currentCartTab === 'inStock') {
-        const allInStockSelected = inStockItems.length > 0 && inStockItems.every(item => selectedCartItems.has(item.id));
+        const allInStockSelected = inStockItems.length > 0 && inStockItems.every(item => selectedInStockItems.has(item.id));
         selectAllCheckbox.checked = allInStockSelected;
         selectAllCheckbox.disabled = false;
         
-        if (selectedInStock.length > 0 && selectedOutOfStock.length === 0) {
+        if (selectedInStockItems.size > 0) {
             checkoutBtn.disabled = false;
             checkoutBtn.style.opacity = '1';
         } else {
@@ -817,7 +831,7 @@ function updateCartSelectionSummary() {
             checkoutBtn.style.opacity = '0.5';
         }
     } else {
-        const allOutOfStockSelected = outOfStockItems.length > 0 && outOfStockItems.every(item => selectedCartItems.has(item.id));
+        const allOutOfStockSelected = outOfStockItems.length > 0 && outOfStockItems.every(item => selectedOutOfStockItems.has(item.id));
         selectAllCheckbox.checked = allOutOfStockSelected;
         selectAllCheckbox.disabled = false;
         
@@ -855,7 +869,7 @@ async function addToCartFromDetail() {
     
     if (result.success) {
         showToast('已加入购物车', {
-            action: "showPage('cart')",
+            action: "hideModal('product'); showPage('cart')",
             actionText: '去购物车'
         });
     } else {
@@ -885,7 +899,7 @@ async function updateCartQuantity(itemId, quantity, maxStock) {
     }
 }
 
-async function removeFromCart(itemId) {
+async function removeFromCart(itemId, type) {
     if (!confirm('确定要删除这个商品吗？')) return;
     
     try {
@@ -894,7 +908,11 @@ async function removeFromCart(itemId) {
         });
         
         if (response.ok) {
-            selectedCartItems.delete(itemId);
+            if (type === 'instock') {
+                selectedInStockItems.delete(itemId);
+            } else {
+                selectedOutOfStockItems.delete(itemId);
+            }
             await loadCart();
             showToast('已从购物车删除');
         } else {
@@ -907,18 +925,25 @@ async function removeFromCart(itemId) {
 }
 
 async function clearSelectedCart() {
-    if (selectedCartItems.size === 0) {
+    let currentSelectedItems;
+    if (currentCartTab === 'inStock') {
+        currentSelectedItems = selectedInStockItems;
+    } else {
+        currentSelectedItems = selectedOutOfStockItems;
+    }
+    
+    if (currentSelectedItems.size === 0) {
         showToast('请先选择要删除的商品');
         return;
     }
     
-    if (!confirm(`确定要删除选中的 ${selectedCartItems.size} 个商品吗？`)) return;
+    if (!confirm(`确定要删除选中的 ${currentSelectedItems.size} 个商品吗？`)) return;
     
     try {
-        for (const itemId of selectedCartItems) {
+        for (const itemId of currentSelectedItems) {
             await fetch(`/api/cart/remove/${itemId}`, { method: 'DELETE' });
         }
-        selectedCartItems.clear();
+        currentSelectedItems.clear();
         await loadCart();
         showToast('已删除选中商品');
     } catch (error) {
@@ -933,7 +958,8 @@ async function clearAllCart() {
         const response = await fetch('/api/cart/clear', { method: 'DELETE' });
         
         if (response.ok) {
-            selectedCartItems.clear();
+            selectedInStockItems.clear();
+            selectedOutOfStockItems.clear();
             await loadCart();
             showToast('购物车已清空');
         } else {
@@ -967,13 +993,13 @@ async function checkoutCart() {
         return;
     }
 
-    if (selectedCartItems.size === 0) {
+    if (selectedInStockItems.size === 0) {
         showToast('请先选择要结算的商品');
         return;
     }
 
     const inStockItems = cartData.inStock || [];
-    const selectedInStock = inStockItems.filter(item => selectedCartItems.has(item.id));
+    const selectedInStock = inStockItems.filter(item => selectedInStockItems.has(item.id));
     
     if (selectedInStock.length === 0) {
         showToast('请选择有货的商品进行结算');
