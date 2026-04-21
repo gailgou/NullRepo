@@ -18,7 +18,8 @@ const attendanceRecordSchema = new mongoose.Schema({
   status: {
     type: String,
     required: true,
-    enum: ['normal', 'late', 'early_leave', 'absent', 'leave']
+    enum: ['normal', 'late', 'early_leave', 'absent', 'leave', 'pending'],
+    default: 'pending'
   },
   checkInTime: {
     type: Date

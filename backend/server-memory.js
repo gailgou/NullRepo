@@ -646,7 +646,7 @@ app.post('/api/attendance/activate', authenticate, authorize('teacher'), [
         student: studentId,
         class: classId,
         date: attendanceDate,
-        status: approvedLeaves.length > 0 ? 'leave' : 'absent',
+        status: approvedLeaves.length > 0 ? 'leave' : 'pending',
         leaveApplication: approvedLeaves.length > 0 ? approvedLeaves[0]._id : null
       });
     }
@@ -657,6 +657,72 @@ app.post('/api/attendance/activate', authenticate, authorize('teacher'), [
     });
   } catch (error) {
     res.status(500).json({ message: '激活签到失败', error: error.message });
+  }
+});
+
+app.post('/api/attendance/end', authenticate, authorize('teacher'), [
+  body('classId').notEmpty().withMessage('班级ID不能为空'),
+  body('date').notEmpty().withMessage('考勤日期不能为空'),
+  logOperation('attendance', '结束当日签到')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { classId, date } = req.body;
+
+    const classData = db.find('classes', {
+      _id: classId,
+      teacher: req.user._id
+    })[0];
+    
+    if (!classData) {
+      return res.status(404).json({ message: '班级不存在或您没有权限管理此班级' });
+    }
+
+    const attendanceDate = new Date(date);
+    attendanceDate.setHours(0, 0, 0, 0);
+
+    const dateIndex = classData.attendanceDates.findIndex(
+      d => new Date(d.date).toDateString() === attendanceDate.toDateString()
+    );
+
+    if (dateIndex === -1) {
+      return res.status(404).json({ message: '该日期未设置考勤' });
+    }
+
+    if (!classData.attendanceDates[dateIndex].isActive) {
+      return res.status(400).json({ message: '该日期签到尚未激活' });
+    }
+
+    classData.attendanceDates[dateIndex].isActive = false;
+    db.update('classes', classId, { attendanceDates: classData.attendanceDates });
+
+    const records = db.find('attendanceRecords', {
+      class: classId
+    }).filter(r => {
+      const recordDate = new Date(r.date);
+      recordDate.setHours(0, 0, 0, 0);
+      return recordDate.getTime() === attendanceDate.getTime();
+    });
+
+    let updatedCount = 0;
+    for (const record of records) {
+      if (record.status === 'pending') {
+        db.update('attendanceRecords', record._id, { status: 'absent' });
+        updatedCount++;
+      }
+    }
+
+    res.json({
+      message: `签到已结束，${updatedCount} 名未签到学生标记为缺勤`,
+      attendanceDate: classData.attendanceDates[dateIndex],
+      updatedCount
+    });
+  } catch (error) {
+    res.status(500).json({ message: '结束签到失败', error: error.message });
   }
 });
 
@@ -1071,7 +1137,7 @@ app.put('/api/leaves/:id/approve', authenticate, authorize('teacher'), [
       recordDate.setHours(0, 0, 0, 0);
       
       if (recordDate >= leaveStart && recordDate <= leaveEnd) {
-        if (record.status === 'absent') {
+        if (record.status === 'absent' || record.status === 'pending') {
           db.update('attendanceRecords', record._id, {
             status: 'leave',
             leaveApplication: updated._id
@@ -1169,9 +1235,11 @@ app.get('/api/statistics/dashboard', authenticate, async (req, res) => {
     const earlyLeaveCount = records.filter(r => r.status === 'early_leave').length;
     const absentCount = records.filter(r => r.status === 'absent').length;
     const leaveCount = records.filter(r => r.status === 'leave').length;
+    const pendingCount = records.filter(r => r.status === 'pending').length;
 
+    const finalRecords = records.length - pendingCount;
     const totalAttendance = normalCount + lateCount + earlyLeaveCount + leaveCount;
-    const attendanceRate = records.length > 0 ? ((totalAttendance / records.length) * 100).toFixed(1) : 0;
+    const attendanceRate = finalRecords > 0 ? ((totalAttendance / finalRecords) * 100).toFixed(1) : 0;
 
     res.json({
       dashboard: {
@@ -1186,7 +1254,8 @@ app.get('/api/statistics/dashboard', authenticate, async (req, res) => {
           late: lateCount,
           early_leave: earlyLeaveCount,
           absent: absentCount,
-          leave: leaveCount
+          leave: leaveCount,
+          pending: pendingCount
         }
       }
     });
@@ -1221,6 +1290,9 @@ app.get('/api/statistics/class/:classId', authenticate, async (req, res) => {
     const earlyLeaveCount = records.filter(r => r.status === 'early_leave').length;
     const absentCount = records.filter(r => r.status === 'absent').length;
     const leaveCount = records.filter(r => r.status === 'leave').length;
+    const pendingCount = records.filter(r => r.status === 'pending').length;
+
+    const finalRecords = records.length - pendingCount;
 
     const studentStats = [];
     for (const studentId of classData.students) {
@@ -1230,10 +1302,12 @@ app.get('/api/statistics/class/:classId', authenticate, async (req, res) => {
       const studentEarlyLeaveCount = studentRecords.filter(r => r.status === 'early_leave').length;
       const studentAbsentCount = studentRecords.filter(r => r.status === 'absent').length;
       const studentLeaveCount = studentRecords.filter(r => r.status === 'leave').length;
+      const studentPendingCount = studentRecords.filter(r => r.status === 'pending').length;
       
       const total = studentRecords.length;
+      const studentFinal = total - studentPendingCount;
       const presentCount = studentNormalCount + studentLateCount + studentEarlyLeaveCount + studentLeaveCount;
-      const rate = total > 0 ? ((presentCount / total) * 100).toFixed(1) : 0;
+      const rate = studentFinal > 0 ? ((presentCount / studentFinal) * 100).toFixed(1) : 0;
 
       const student = db.findById('students', studentId);
       studentStats.push({
@@ -1244,6 +1318,7 @@ app.get('/api/statistics/class/:classId', authenticate, async (req, res) => {
         early_leave: studentEarlyLeaveCount,
         absent: studentAbsentCount,
         leave: studentLeaveCount,
+        pending: studentPendingCount,
         attendanceRate: parseFloat(rate)
       });
     }
@@ -1259,7 +1334,8 @@ app.get('/api/statistics/class/:classId', authenticate, async (req, res) => {
           late: lateCount,
           early_leave: earlyLeaveCount,
           absent: absentCount,
-          leave: leaveCount
+          leave: leaveCount,
+          pending: pendingCount
         },
         studentStats
       }
@@ -1302,10 +1378,12 @@ app.get('/api/statistics/student/:studentId', authenticate, async (req, res) => 
     const earlyLeaveCount = records.filter(r => r.status === 'early_leave').length;
     const absentCount = records.filter(r => r.status === 'absent').length;
     const leaveCount = records.filter(r => r.status === 'leave').length;
+    const pendingCount = records.filter(r => r.status === 'pending').length;
 
     const total = records.length;
+    const finalRecords = total - pendingCount;
     const presentCount = normalCount + lateCount + earlyLeaveCount + leaveCount;
-    const rate = total > 0 ? ((presentCount / total) * 100).toFixed(1) : 0;
+    const rate = finalRecords > 0 ? ((presentCount / finalRecords) * 100).toFixed(1) : 0;
 
     res.json({
       statistics: {
@@ -1317,7 +1395,8 @@ app.get('/api/statistics/student/:studentId', authenticate, async (req, res) => 
           late: lateCount,
           early_leave: earlyLeaveCount,
           absent: absentCount,
-          leave: leaveCount
+          leave: leaveCount,
+          pending: pendingCount
         },
         records: records.sort((a, b) => new Date(b.date) - new Date(a.date))
       }

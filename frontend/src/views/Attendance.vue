@@ -87,6 +87,14 @@
                 <el-button type="primary" @click="showSetDateDialog = true">
                   设置考勤日期
                 </el-button>
+                <el-button 
+                  type="danger" 
+                  :disabled="!filter.classId" 
+                  :loading="endLoading"
+                  @click="endAttendance"
+                >
+                  结束今日签到
+                </el-button>
               </div>
             </div>
           </template>
@@ -217,6 +225,7 @@ const todayRecords = ref([])
 
 const showSetDateDialog = ref(false)
 const setDateLoading = ref(false)
+const endLoading = ref(false)
 const dateFormRef = ref(null)
 
 const filter = reactive({
@@ -251,7 +260,8 @@ const getStatusType = (status) => {
     late: 'warning',
     early_leave: 'warning',
     absent: 'danger',
-    leave: 'info'
+    leave: 'info',
+    pending: ''
   }
   return types[status] || ''
 }
@@ -262,7 +272,8 @@ const getStatusText = (status) => {
     late: '迟到',
     early_leave: '早退',
     absent: '缺勤',
-    leave: '请假'
+    leave: '请假',
+    pending: '待签到'
   }
   return texts[status] || status
 }
@@ -290,7 +301,16 @@ const loadClasses = async () => {
     classes.value = allClasses
     
     if (!isTeacher.value) {
-      myClasses.value = allClasses
+      const studentResponse = await studentApi.getAll()
+      const allStudents = studentResponse.data.students || []
+      const currentUser = userStore.user
+      const myStudent = allStudents.find(s => s.user?._id === currentUser._id)
+      
+      if (myStudent) {
+        myClasses.value = allClasses.filter(cls => cls._id === myStudent.class?._id || cls._id === myStudent.class)
+      } else {
+        myClasses.value = []
+      }
     }
   } catch (error) {
     console.error('加载班级列表失败:', error)
@@ -404,6 +424,27 @@ const setAttendanceDate = async () => {
     ElMessage.error(error.response?.data?.message || '设置失败')
   } finally {
     setDateLoading.value = false
+  }
+}
+
+const endAttendance = async () => {
+  if (!filter.classId) {
+    ElMessage.warning('请先选择班级')
+    return
+  }
+  
+  endLoading.value = true
+  try {
+    const response = await attendanceApi.end({
+      classId: filter.classId,
+      date: new Date()
+    })
+    ElMessage.success(response.data.message)
+    loadRecords()
+  } catch (error) {
+    ElMessage.error(error.response?.data?.message || '结束签到失败')
+  } finally {
+    endLoading.value = false
   }
 }
 

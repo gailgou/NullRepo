@@ -114,7 +114,7 @@ router.post('/activate', authenticate, authorize('teacher'), [
         student: student._id,
         class: classId,
         date: attendanceDate,
-        status: approvedLeave ? 'leave' : 'absent',
+        status: approvedLeave ? 'leave' : 'pending',
         leaveApplication: approvedLeave ? approvedLeave._id : null
       });
       await record.save();
@@ -126,6 +126,65 @@ router.post('/activate', authenticate, authorize('teacher'), [
     });
   } catch (error) {
     res.status(500).json({ message: '激活签到失败', error: error.message });
+  }
+});
+
+router.post('/end', authenticate, authorize('teacher'), [
+  body('classId').notEmpty().withMessage('班级ID不能为空'),
+  body('date').notEmpty().withMessage('考勤日期不能为空'),
+  logOperation('attendance', '结束当日签到')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({ errors: errors.array() });
+    }
+
+    const { classId, date } = req.body;
+
+    const classData = await Class.findOne({
+      _id: classId,
+      teacher: req.user._id
+    });
+    
+    if (!classData) {
+      return res.status(404).json({ message: '班级不存在或您没有权限管理此班级' });
+    }
+
+    const attendanceDate = new Date(date);
+    attendanceDate.setHours(0, 0, 0, 0);
+
+    const dateIndex = classData.attendanceDates.findIndex(
+      d => new Date(d.date).toDateString() === attendanceDate.toDateString()
+    );
+
+    if (dateIndex === -1) {
+      return res.status(404).json({ message: '该日期未设置考勤' });
+    }
+
+    if (!classData.attendanceDates[dateIndex].isActive) {
+      return res.status(400).json({ message: '该日期签到尚未激活' });
+    }
+
+    classData.attendanceDates[dateIndex].isActive = false;
+    await classData.save();
+
+    const result = await AttendanceRecord.updateMany(
+      {
+        class: classId,
+        date: attendanceDate,
+        status: 'pending'
+      },
+      { status: 'absent' }
+    );
+
+    res.json({
+      message: `签到已结束，${result.modifiedCount} 名未签到学生标记为缺勤`,
+      attendanceDate: classData.attendanceDates[dateIndex],
+      updatedCount: result.modifiedCount
+    });
+  } catch (error) {
+    res.status(500).json({ message: '结束签到失败', error: error.message });
   }
 });
 

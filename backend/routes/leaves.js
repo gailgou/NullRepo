@@ -3,6 +3,7 @@ const { body, validationResult } = require('express-validator');
 const Student = require('../models/Student');
 const Class = require('../models/Class');
 const LeaveApplication = require('../models/LeaveApplication');
+const AttendanceRecord = require('../models/AttendanceRecord');
 const { authenticate, authorize } = require('../middleware/auth');
 const { logOperation } = require('../middleware/logger');
 
@@ -179,12 +180,31 @@ router.put('/:id/approve', authenticate, authorize('teacher'), [
     });
 
     await application.save();
+    
+    const leaveStart = new Date(application.startDate);
+    const leaveEnd = new Date(application.endDate);
+    leaveStart.setHours(0, 0, 0, 0);
+    leaveEnd.setHours(23, 59, 59, 999);
+
+    const result = await AttendanceRecord.updateMany(
+      {
+        student: application.student,
+        class: application.class,
+        date: { $gte: leaveStart, $lte: leaveEnd },
+        status: { $in: ['pending', 'absent'] }
+      },
+      { 
+        status: 'leave',
+        leaveApplication: application._id
+      }
+    );
+
     await application.populate('student', 'name studentId');
     await application.populate('class', 'name');
     await application.populate('teacher', 'name');
 
     res.json({
-      message: '请假申请已批准',
+      message: `请假申请已批准，${result.modifiedCount} 条考勤记录已更新为请假状态`,
       application
     });
   } catch (error) {

@@ -78,6 +78,7 @@ export const studentApi = {
 export const attendanceApi = {
   setDate: (data) => request.post('/attendance/set-date', data),
   activate: (data) => request.post('/attendance/activate', data),
+  end: (data) => request.post('/attendance/end', data),
   checkIn: (data) => request.post('/attendance/check-in', data),
   checkOut: (data) => request.post('/attendance/check-out', data),
   getRecords: (params) => request.get('/attendance/records', { params })
