@@ -46,11 +46,13 @@ class ActivityApp:
         
         style.configure('TNotebook', background='#F5F5F5')
         style.configure('TNotebook.Tab', 
-                       padding=[20, 10], 
+                       padding=[25, 15], 
                        font=('Microsoft YaHei', 11, 'bold'))
         style.map('TNotebook.Tab',
                  background=[('selected', PRIMARY_COLOR), ('!selected', '#E0E0E0')],
-                 foreground=[('selected', 'white'), ('!selected', '#333333')])
+                 foreground=[('selected', 'white'), ('!selected', '#666666')],
+                 padding=[('selected', [28, 18]), ('!selected', [25, 15])],
+                 font=[('selected', ('Microsoft YaHei', 12, 'bold')), ('!selected', ('Microsoft YaHei', 11))])
         
         style.configure('TButton', 
                        padding=[12, 8], 
@@ -711,9 +713,20 @@ class ActivityApp:
                 widget.grid(row=i*2+1, column=0, sticky=tk.W, pady=(0, 5))
                 widgets[label] = widget
             elif widget_type == 'text':
-                widget = tk.Text(form_frame, width=width, height=3, 
+                widget = tk.Text(form_frame, width=65, height=5, 
                                 font=('Microsoft YaHei', 10),
-                                relief=tk.SOLID, bd=1)
+                                bg='white',
+                                fg='#333333',
+                                insertbackground='#333333',
+                                selectbackground='#4A90D9',
+                                selectforeground='white',
+                                relief=tk.SOLID, 
+                                bd=1,
+                                highlightbackground='#E0E0E0',
+                                highlightcolor='#4A90D9',
+                                highlightthickness=1,
+                                padx=8,
+                                pady=6)
                 widget.grid(row=i*2+1, column=0, sticky=tk.W, pady=(0, 5))
                 widgets[label] = widget
         
@@ -862,9 +875,20 @@ class ActivityApp:
         name_entry.grid(row=1, column=0, sticky=tk.W, pady=(0, 5))
         
         ttk.Label(form_frame, text="活动描述:").grid(row=2, column=0, sticky=tk.W, pady=(10, 2))
-        desc_text = tk.Text(form_frame, width=50, height=3, 
+        desc_text = tk.Text(form_frame, width=65, height=5, 
                             font=('Microsoft YaHei', 10),
-                            relief=tk.SOLID, bd=1)
+                            bg='white',
+                            fg='#333333',
+                            insertbackground='#333333',
+                            selectbackground='#4A90D9',
+                            selectforeground='white',
+                            relief=tk.SOLID, 
+                            bd=1,
+                            highlightbackground='#E0E0E0',
+                            highlightcolor='#4A90D9',
+                            highlightthickness=1,
+                            padx=8,
+                            pady=6)
         desc_text.insert(tk.END, activity.get("description", ""))
         desc_text.grid(row=3, column=0, sticky=tk.W, pady=(0, 5))
         
