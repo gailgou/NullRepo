@@ -13,10 +13,11 @@ class ActivityApp:
     def __init__(self, root):
         self.root = root
         self.root.title("校园/社团活动报名签到系统")
-        self.root.geometry("1000x700")
-        self.root.minsize(800, 600)
+        self.root.geometry("1100x750")
+        self.root.minsize(900, 650)
         
-        # 初始化管理器
+        self.setup_styles()
+        
         self.activity_manager = ActivityManager()
         self.registration_manager = RegistrationManager(self.activity_manager)
         self.attendance_manager = AttendanceManager(self.activity_manager, self.registration_manager)
@@ -27,278 +28,547 @@ class ActivityApp:
             self.activity_manager, self.registration_manager, self.attendance_manager
         )
         
-        # 创建界面
         self.create_widgets()
-        
-        # 刷新活动列表
         self.refresh_activities_list()
         
         log_operation("系统启动", "活动报名签到系统已启动")
     
+    def setup_styles(self):
+        """设置界面样式"""
+        style = ttk.Style()
+        
+        available_themes = style.theme_names()
+        if 'clam' in available_themes:
+            style.theme_use('clam')
+        
+        PRIMARY_COLOR = "#4A90D9"
+        DANGER_COLOR = "#C62828"
+        
+        style.configure('TNotebook', background='#F5F5F5')
+        style.configure('TNotebook.Tab', 
+                       padding=[20, 10], 
+                       font=('Microsoft YaHei', 11, 'bold'))
+        style.map('TNotebook.Tab',
+                 background=[('selected', PRIMARY_COLOR), ('!selected', '#E0E0E0')],
+                 foreground=[('selected', 'white'), ('!selected', '#333333')])
+        
+        style.configure('TButton', 
+                       padding=[12, 8], 
+                       font=('Microsoft YaHei', 10))
+        
+        style.configure('TLabelframe', 
+                       background='white',
+                       borderwidth=2)
+        style.configure('TLabelframe.Label', 
+                       font=('Microsoft YaHei', 11, 'bold'),
+                       foreground=PRIMARY_COLOR)
+        
+        style.configure('TLabel', 
+                       font=('Microsoft YaHei', 10),
+                       background='white')
+        
+        style.configure('TEntry', 
+                       padding=[8, 8],
+                       font=('Microsoft YaHei', 10))
+        
+        style.configure('TCombobox', 
+                       padding=[8, 8],
+                       font=('Microsoft YaHei', 10))
+        
+        style.configure('Treeview',
+                       font=('Microsoft YaHei', 10),
+                       rowheight=28,
+                       background='white',
+                       fieldbackground='white',
+                       foreground='#333333')
+        style.configure('Treeview.Heading',
+                       font=('Microsoft YaHei', 10, 'bold'),
+                       background=PRIMARY_COLOR,
+                       foreground='white',
+                       padding=[8, 10])
+        style.map('Treeview',
+                 background=[('selected', PRIMARY_COLOR)],
+                 foreground=[('selected', 'white')])
+        
+        style.configure('TCheckbutton',
+                       font=('Microsoft YaHei', 10),
+                       background='white')
+        
+        style.configure('TRadiobutton',
+                       font=('Microsoft YaHei', 10),
+                       background='white')
+        
+        style.configure('TFrame', background='white')
+        
+        style.configure('Primary.TButton',
+                       font=('Microsoft YaHei', 11, 'bold'),
+                       padding=[20, 10],
+                       background=PRIMARY_COLOR,
+                       foreground='white')
+        style.map('Primary.TButton',
+                 background=[('active', '#357ABD'), ('!disabled', PRIMARY_COLOR)])
+        
+        style.configure('Success.TButton',
+                       font=('Microsoft YaHei', 11, 'bold'),
+                       padding=[20, 10],
+                       background='#2E7D32',
+                       foreground='white')
+        style.map('Success.TButton',
+                 background=[('active', '#1B5E20'), ('!disabled', '#2E7D32')])
+        
+        style.configure('Danger.TButton',
+                       font=('Microsoft YaHei', 11, 'bold'),
+                       padding=[20, 10],
+                       background=DANGER_COLOR,
+                       foreground='white')
+        style.map('Danger.TButton',
+                 background=[('active', '#8E0000'), ('!disabled', DANGER_COLOR)])
+    
     def create_widgets(self):
         """创建界面组件"""
-        # 创建主框架
-        self.main_frame = ttk.Frame(self.root, padding="10")
+        self.main_frame = ttk.Frame(self.root, padding="15", style='TFrame')
         self.main_frame.pack(fill=tk.BOTH, expand=True)
         
-        # 创建标签页
-        self.notebook = ttk.Notebook(self.main_frame)
-        self.notebook.pack(fill=tk.BOTH, expand=True)
+        title_frame = ttk.Frame(self.main_frame, style='TFrame')
+        title_frame.pack(fill=tk.X, pady=(0, 15))
         
-        # 创建各个标签页
+        title_label = ttk.Label(title_frame, 
+                                text="🎯 校园/社团活动报名签到系统",
+                                font=('Microsoft YaHei', 18, 'bold'),
+                                foreground='#4A90D9')
+        title_label.pack()
+        
+        subtitle_label = ttk.Label(title_frame,
+                                   text="本地JSON存储 | 纯本地运行 | 无需联网",
+                                   font=('Microsoft YaHei', 10),
+                                   foreground='#666666')
+        subtitle_label.pack(pady=(5, 0))
+        
+        self.notebook = ttk.Notebook(self.main_frame)
+        self.notebook.pack(fill=tk.BOTH, expand=True, pady=(10, 0))
+        
         self.create_activities_tab()
         self.create_registration_tab()
         self.create_attendance_tab()
         self.create_statistics_tab()
         self.create_export_tab()
         
-        # 刷新所有活动下拉框
         self.refresh_activity_combos()
         
-        # 状态栏
+        status_frame = tk.Frame(self.root, bg='#E0E0E0', relief=tk.SUNKEN, bd=1)
+        status_frame.pack(side=tk.BOTTOM, fill=tk.X)
+        
         self.status_var = tk.StringVar()
-        self.status_var.set("就绪")
-        self.status_bar = ttk.Label(self.root, textvariable=self.status_var, relief=tk.SUNKEN, anchor=tk.W)
-        self.status_bar.pack(side=tk.BOTTOM, fill=tk.X)
+        self.status_var.set("✓ 系统就绪 - 欢迎使用活动报名签到系统")
+        status_label = tk.Label(status_frame, 
+                                textvariable=self.status_var, 
+                                font=('Microsoft YaHei', 9),
+                                bg='#E0E0E0',
+                                fg='#666666',
+                                anchor=tk.W,
+                                padx=10,
+                                pady=3)
+        status_label.pack(fill=tk.X)
     
     def create_activities_tab(self):
         """创建活动管理标签页"""
-        activities_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(activities_frame, text="活动管理")
+        activities_frame = ttk.Frame(self.notebook, padding="15", style='TFrame')
+        self.notebook.add(activities_frame, text="  📋 活动管理  ")
         
-        # 左侧：活动列表
-        list_frame = ttk.LabelFrame(activities_frame, text="活动列表", padding="10")
-        list_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        btn_top_frame = ttk.Frame(activities_frame, style='TFrame')
+        btn_top_frame.pack(fill=tk.X, pady=(0, 10))
         
-        # 活动列表Treeview
-        columns = ("ID", "名称", "状态", "报名/上限", "开始时间", "结束时间")
-        self.activities_tree = ttk.Treeview(list_frame, columns=columns, show="headings", height=15)
+        ttk.Button(btn_top_frame, text="✨ 创建新活动", 
+                  command=self.create_activity_dialog,
+                  style='Primary.TButton').pack(side=tk.LEFT, padx=5)
+        ttk.Button(btn_top_frame, text="🔄 刷新列表", 
+                  command=self.refresh_activities_list,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        
+        list_frame = ttk.LabelFrame(activities_frame, text=" 活动列表 ", padding="10")
+        list_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
+        
+        columns = ("ID", "名称", "状态", "报名/上限", "开始时间", "结束时间", "地点")
+        self.activities_tree = ttk.Treeview(list_frame, columns=columns, show="headings", height=10)
+        
+        column_widths = {
+            "ID": 110,
+            "名称": 180,
+            "状态": 80,
+            "报名/上限": 100,
+            "开始时间": 150,
+            "结束时间": 150,
+            "地点": 120
+        }
         
         for col in columns:
             self.activities_tree.heading(col, text=col)
-            self.activities_tree.column(col, width=100 if col == "ID" else 150)
+            self.activities_tree.column(col, width=column_widths[col], minwidth=60)
         
-        self.activities_tree.pack(fill=tk.BOTH, expand=True)
+        tree_scroll = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.activities_tree.yview)
+        self.activities_tree.configure(yscrollcommand=tree_scroll.set)
+        
+        self.activities_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        tree_scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        
         self.activities_tree.bind("<<TreeviewSelect>>", self.on_activity_select)
         
-        # 活动操作按钮
-        btn_frame = ttk.Frame(list_frame)
-        btn_frame.pack(fill=tk.X, pady=(10, 0))
+        detail_frame = ttk.LabelFrame(activities_frame, text=" 活动详情 ", padding="10")
+        detail_frame.pack(fill=tk.BOTH, expand=True)
         
-        ttk.Button(btn_frame, text="创建活动", command=self.create_activity_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="编辑活动", command=self.edit_activity_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="关闭活动", command=self.close_activity).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame, text="刷新列表", command=self.refresh_activities_list).pack(side=tk.LEFT, padx=5)
+        detail_toolbar = ttk.Frame(detail_frame, style='TFrame')
+        detail_toolbar.pack(fill=tk.X, pady=(0, 10))
         
-        # 右侧：活动详情
-        detail_frame = ttk.LabelFrame(activities_frame, text="活动详情", padding="10")
-        detail_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True)
+        ttk.Button(detail_toolbar, text="✏️ 编辑活动", 
+                  command=self.edit_activity_dialog,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        ttk.Button(detail_toolbar, text="🚫 关闭活动", 
+                  command=self.close_activity,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
         
-        # 活动详情显示
-        self.activity_detail_text = tk.Text(detail_frame, wrap=tk.WORD, font=("Arial", 10))
+        self.activity_detail_text = tk.Text(detail_frame, 
+                                            wrap=tk.WORD, 
+                                            font=('Microsoft YaHei', 11),
+                                            bg='white',
+                                            fg='#333333',
+                                            padx=15,
+                                            pady=15,
+                                            relief=tk.SOLID,
+                                            bd=1,
+                                            highlightbackground='#E0E0E0')
         self.activity_detail_text.pack(fill=tk.BOTH, expand=True)
+        self.activity_detail_text.config(state=tk.DISABLED)
+        
+        self.show_activity_detail_empty()
+    
+    def show_activity_detail_empty(self):
+        """显示空的活动详情"""
+        self.activity_detail_text.config(state=tk.NORMAL)
+        self.activity_detail_text.delete(1.0, tk.END)
+        
+        empty_text = """
+📌 请从上方列表选择一个活动查看详情
+
+💡 提示：
+   • 点击「创建新活动」可以添加新活动
+   • 点击活动列表中的任意一行查看详情
+   • 选中活动后可以编辑或关闭活动
+"""
+        self.activity_detail_text.insert(tk.END, empty_text)
+        self.activity_detail_text.tag_add("title", "2.0", "2.50")
+        self.activity_detail_text.tag_config("title", foreground="#4A90D9", font=('Microsoft YaHei', 12, 'bold'))
         self.activity_detail_text.config(state=tk.DISABLED)
     
     def create_registration_tab(self):
         """创建报名标签页"""
-        registration_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(registration_frame, text="报名管理")
+        registration_frame = ttk.Frame(self.notebook, padding="15", style='TFrame')
+        self.notebook.add(registration_frame, text="  📝 报名管理  ")
         
-        # 上部分：报名表单
-        form_frame = ttk.LabelFrame(registration_frame, text="学生报名", padding="10")
-        form_frame.pack(fill=tk.X, pady=(0, 10))
+        form_frame = ttk.LabelFrame(registration_frame, text=" 学生报名 ", padding="15")
+        form_frame.pack(fill=tk.X, pady=(0, 15))
         
-        # 活动选择
-        ttk.Label(form_frame, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        form_grid = ttk.Frame(form_frame, style='TFrame')
+        form_grid.pack(fill=tk.X)
+        
+        ttk.Label(form_grid, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=8)
         self.reg_activity_var = tk.StringVar()
-        self.reg_activity_combo = ttk.Combobox(form_frame, textvariable=self.reg_activity_var, width=40)
-        self.reg_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=5, padx=5)
+        self.reg_activity_combo = ttk.Combobox(form_grid, textvariable=self.reg_activity_var, width=45, state='readonly')
+        self.reg_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=8, padx=10)
         
-        # 学号
-        ttk.Label(form_frame, text="学号:").grid(row=0, column=2, sticky=tk.W, pady=5, padx=(20, 0))
-        self.reg_student_id = ttk.Entry(form_frame, width=20)
-        self.reg_student_id.grid(row=0, column=3, sticky=tk.W, pady=5, padx=5)
+        ttk.Label(form_grid, text="学号:").grid(row=0, column=2, sticky=tk.W, pady=8, padx=(20, 0))
+        self.reg_student_id = ttk.Entry(form_grid, width=25)
+        self.reg_student_id.grid(row=0, column=3, sticky=tk.W, pady=8, padx=10)
         
-        # 姓名
-        ttk.Label(form_frame, text="姓名:").grid(row=1, column=0, sticky=tk.W, pady=5)
-        self.reg_student_name = ttk.Entry(form_frame, width=20)
-        self.reg_student_name.grid(row=1, column=1, sticky=tk.W, pady=5, padx=5)
+        ttk.Label(form_grid, text="姓名:").grid(row=1, column=0, sticky=tk.W, pady=8)
+        self.reg_student_name = ttk.Entry(form_grid, width=25)
+        self.reg_student_name.grid(row=1, column=1, sticky=tk.W, pady=8, padx=10)
         
-        # 班级
-        ttk.Label(form_frame, text="班级:").grid(row=1, column=2, sticky=tk.W, pady=5, padx=(20, 0))
-        self.reg_student_class = ttk.Entry(form_frame, width=20)
-        self.reg_student_class.grid(row=1, column=3, sticky=tk.W, pady=5, padx=5)
+        ttk.Label(form_grid, text="班级:").grid(row=1, column=2, sticky=tk.W, pady=8, padx=(20, 0))
+        self.reg_student_class = ttk.Entry(form_grid, width=25)
+        self.reg_student_class.grid(row=1, column=3, sticky=tk.W, pady=8, padx=10)
         
-        # 联系方式
-        ttk.Label(form_frame, text="联系方式:").grid(row=2, column=0, sticky=tk.W, pady=5)
-        self.reg_contact = ttk.Entry(form_frame, width=40)
-        self.reg_contact.grid(row=2, column=1, columnspan=3, sticky=tk.W, pady=5, padx=5)
+        ttk.Label(form_grid, text="联系方式:").grid(row=2, column=0, sticky=tk.W, pady=8)
+        self.reg_contact = ttk.Entry(form_grid, width=60)
+        self.reg_contact.grid(row=2, column=1, columnspan=3, sticky=tk.W, pady=8, padx=10)
         
-        # 报名按钮
-        ttk.Button(form_frame, text="提交报名", command=self.submit_registration).grid(row=3, column=0, columnspan=4, pady=10)
+        btn_reg_frame = ttk.Frame(form_frame, style='TFrame')
+        btn_reg_frame.pack(fill=tk.X, pady=(15, 0))
         
-        # 下部分：报名列表
-        list_frame = ttk.LabelFrame(registration_frame, text="报名列表", padding="10")
+        ttk.Button(btn_reg_frame, text="✅ 提交报名", 
+                  command=self.submit_registration,
+                  style='Success.TButton').pack(pady=5)
+        
+        list_frame = ttk.LabelFrame(registration_frame, text=" 报名列表 ", padding="10")
         list_frame.pack(fill=tk.BOTH, expand=True)
         
-        # 筛选活动
-        filter_frame = ttk.Frame(list_frame)
+        filter_frame = ttk.Frame(list_frame, style='TFrame')
         filter_frame.pack(fill=tk.X, pady=(0, 10))
         
         ttk.Label(filter_frame, text="筛选活动:").pack(side=tk.LEFT)
-        self.reg_filter_activity = ttk.Combobox(filter_frame, width=40)
+        self.reg_filter_activity = ttk.Combobox(filter_frame, width=45, state='readonly')
         self.reg_filter_activity.pack(side=tk.LEFT, padx=10)
-        ttk.Button(filter_frame, text="刷新", command=self.refresh_registrations_list).pack(side=tk.LEFT)
-        ttk.Button(filter_frame, text="显示全部", command=self.show_all_registrations).pack(side=tk.LEFT, padx=10)
         
-        # 报名列表Treeview
+        ttk.Button(filter_frame, text="🔄 刷新", 
+                  command=self.refresh_registrations_list_by_filter,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        ttk.Button(filter_frame, text="📋 显示全部", 
+                  command=self.show_all_registrations,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        
         columns = ("活动名称", "学号", "姓名", "班级", "联系方式", "报名时间")
-        self.registrations_tree = ttk.Treeview(list_frame, columns=columns, show="headings", height=10)
+        self.registrations_tree = ttk.Treeview(list_frame, columns=columns, show="headings", height=8)
+        
+        column_widths_reg = {
+            "活动名称": 180,
+            "学号": 100,
+            "姓名": 80,
+            "班级": 120,
+            "联系方式": 120,
+            "报名时间": 150
+        }
         
         for col in columns:
             self.registrations_tree.heading(col, text=col)
-            self.registrations_tree.column(col, width=120)
+            self.registrations_tree.column(col, width=column_widths_reg[col], minwidth=60)
         
-        self.registrations_tree.pack(fill=tk.BOTH, expand=True)
+        reg_scroll = ttk.Scrollbar(list_frame, orient=tk.VERTICAL, command=self.registrations_tree.yview)
+        self.registrations_tree.configure(yscrollcommand=reg_scroll.set)
+        
+        self.registrations_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        reg_scroll.pack(side=tk.RIGHT, fill=tk.Y)
     
     def create_attendance_tab(self):
         """创建签到标签页"""
-        attendance_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(attendance_frame, text="签到管理")
+        attendance_frame = ttk.Frame(self.notebook, padding="15", style='TFrame')
+        self.notebook.add(attendance_frame, text="  ✅ 签到管理  ")
         
-        # 上部分：签到/签退操作
-        action_frame = ttk.LabelFrame(attendance_frame, text="签到/签退操作", padding="10")
-        action_frame.pack(fill=tk.X, pady=(0, 10))
+        action_frame = ttk.LabelFrame(attendance_frame, text=" 签到/签退操作 ", padding="15")
+        action_frame.pack(fill=tk.X, pady=(0, 15))
         
-        # 活动选择
-        ttk.Label(action_frame, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=5)
+        action_grid = ttk.Frame(action_frame, style='TFrame')
+        action_grid.pack(fill=tk.X)
+        
+        ttk.Label(action_grid, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=8)
         self.att_activity_var = tk.StringVar()
-        self.att_activity_combo = ttk.Combobox(action_frame, textvariable=self.att_activity_var, width=40)
-        self.att_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=5, padx=5)
+        self.att_activity_combo = ttk.Combobox(action_grid, textvariable=self.att_activity_var, width=45, state='readonly')
+        self.att_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=8, padx=10)
         
-        # 学号
-        ttk.Label(action_frame, text="学号:").grid(row=0, column=2, sticky=tk.W, pady=5, padx=(20, 0))
-        self.att_student_id = ttk.Entry(action_frame, width=20)
-        self.att_student_id.grid(row=0, column=3, sticky=tk.W, pady=5, padx=5)
+        ttk.Label(action_grid, text="学号:").grid(row=0, column=2, sticky=tk.W, pady=8, padx=(20, 0))
+        self.att_student_id = ttk.Entry(action_grid, width=25)
+        self.att_student_id.grid(row=0, column=3, sticky=tk.W, pady=8, padx=10)
         
-        # 签到/签退按钮
-        btn_frame2 = ttk.Frame(action_frame)
-        btn_frame2.grid(row=1, column=0, columnspan=4, pady=10)
+        btn_att_frame = ttk.Frame(action_frame, style='TFrame')
+        btn_att_frame.pack(fill=tk.X, pady=(15, 0))
         
-        ttk.Button(btn_frame2, text="签到", command=self.check_in).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame2, text="签退", command=self.check_out).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame2, text="刷新活动列表", command=self.refresh_activity_combos).pack(side=tk.LEFT, padx=10)
+        btn_att_inner = ttk.Frame(btn_att_frame, style='TFrame')
+        btn_att_inner.pack()
         
-        # 下部分：签到列表
-        list_frame2 = ttk.LabelFrame(attendance_frame, text="签到列表", padding="10")
+        ttk.Button(btn_att_inner, text="✅ 签到", 
+                  command=self.check_in,
+                  style='Success.TButton').pack(side=tk.LEFT, padx=10)
+        ttk.Button(btn_att_inner, text="👋 签退", 
+                  command=self.check_out,
+                  style='TButton').pack(side=tk.LEFT, padx=10)
+        
+        list_frame2 = ttk.LabelFrame(attendance_frame, text=" 签到列表 ", padding="10")
         list_frame2.pack(fill=tk.BOTH, expand=True)
         
-        # 筛选活动
-        filter_frame2 = ttk.Frame(list_frame2)
+        filter_frame2 = ttk.Frame(list_frame2, style='TFrame')
         filter_frame2.pack(fill=tk.X, pady=(0, 10))
         
         ttk.Label(filter_frame2, text="筛选活动:").pack(side=tk.LEFT)
-        self.att_filter_activity = ttk.Combobox(filter_frame2, width=40)
+        self.att_filter_activity = ttk.Combobox(filter_frame2, width=45, state='readonly')
         self.att_filter_activity.pack(side=tk.LEFT, padx=10)
-        ttk.Button(filter_frame2, text="刷新", command=self.refresh_attendances_list).pack(side=tk.LEFT)
-        ttk.Button(filter_frame2, text="显示全部", command=self.show_all_attendances).pack(side=tk.LEFT, padx=10)
         
-        # 签到列表Treeview
+        ttk.Button(filter_frame2, text="🔄 刷新", 
+                  command=self.refresh_attendances_list_by_filter,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        ttk.Button(filter_frame2, text="📋 显示全部", 
+                  command=self.show_all_attendances,
+                  style='TButton').pack(side=tk.LEFT, padx=5)
+        
         columns = ("活动名称", "学号", "姓名", "班级", "签到时间", "签退时间", "状态")
-        self.attendances_tree = ttk.Treeview(list_frame2, columns=columns, show="headings", height=10)
+        self.attendances_tree = ttk.Treeview(list_frame2, columns=columns, show="headings", height=8)
+        
+        column_widths_att = {
+            "活动名称": 180,
+            "学号": 100,
+            "姓名": 80,
+            "班级": 100,
+            "签到时间": 150,
+            "签退时间": 150,
+            "状态": 80
+        }
         
         for col in columns:
             self.attendances_tree.heading(col, text=col)
-            self.attendances_tree.column(col, width=120)
+            self.attendances_tree.column(col, width=column_widths_att[col], minwidth=60)
         
-        self.attendances_tree.pack(fill=tk.BOTH, expand=True)
+        att_scroll = ttk.Scrollbar(list_frame2, orient=tk.VERTICAL, command=self.attendances_tree.yview)
+        self.attendances_tree.configure(yscrollcommand=att_scroll.set)
+        
+        self.attendances_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        att_scroll.pack(side=tk.RIGHT, fill=tk.Y)
     
     def create_statistics_tab(self):
         """创建统计标签页"""
-        statistics_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(statistics_frame, text="统计分析")
+        statistics_frame = ttk.Frame(self.notebook, padding="15", style='TFrame')
+        self.notebook.add(statistics_frame, text="  📊 统计分析  ")
         
-        # 活动选择
-        select_frame = ttk.LabelFrame(statistics_frame, text="选择活动", padding="10")
-        select_frame.pack(fill=tk.X, pady=(0, 10))
+        select_frame = ttk.LabelFrame(statistics_frame, text=" 选择活动 ", padding="15")
+        select_frame.pack(fill=tk.X, pady=(0, 15))
         
-        ttk.Label(select_frame, text="活动:").pack(side=tk.LEFT)
-        self.stat_activity_combo = ttk.Combobox(select_frame, width=50)
-        self.stat_activity_combo.pack(side=tk.LEFT, padx=10)
+        select_inner = ttk.Frame(select_frame, style='TFrame')
+        select_inner.pack(fill=tk.X)
         
-        # 班级筛选
-        ttk.Label(select_frame, text="班级筛选:").pack(side=tk.LEFT, padx=(20, 0))
-        self.stat_class_combo = ttk.Combobox(select_frame, width=30)
-        self.stat_class_combo.pack(side=tk.LEFT, padx=10)
-        self.stat_class_combo.bind("<<ComboboxSelected>>", self.on_class_filter_change)
+        ttk.Label(select_inner, text="活动:").grid(row=0, column=0, sticky=tk.W, pady=8)
+        self.stat_activity_combo = ttk.Combobox(select_inner, width=50, state='readonly')
+        self.stat_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=8, padx=10)
+        self.stat_activity_combo.bind("<<ComboboxSelected>>", self.on_stat_activity_select)
         
-        ttk.Button(select_frame, text="查看统计", command=self.show_statistics).pack(side=tk.LEFT, padx=10)
-        ttk.Button(select_frame, text="刷新", command=self.refresh_statistics_combos).pack(side=tk.LEFT, padx=5)
+        ttk.Label(select_inner, text="班级筛选:").grid(row=0, column=2, sticky=tk.W, pady=8, padx=(20, 0))
+        self.stat_class_combo = ttk.Combobox(select_inner, width=30, state='readonly')
+        self.stat_class_combo.grid(row=0, column=3, sticky=tk.W, pady=8, padx=10)
+        self.stat_class_combo.bind("<<ComboboxSelected>>", self.on_stat_class_select)
         
-        # 统计结果显示
-        result_frame = ttk.LabelFrame(statistics_frame, text="统计结果", padding="10")
+        btn_stat_frame = ttk.Frame(select_frame, style='TFrame')
+        btn_stat_frame.pack(fill=tk.X, pady=(15, 0))
+        
+        ttk.Button(btn_stat_frame, text="📊 查看统计", 
+                  command=self.show_statistics,
+                  style='Primary.TButton').pack(pady=5)
+        
+        result_frame = ttk.LabelFrame(statistics_frame, text=" 统计结果 ", padding="10")
         result_frame.pack(fill=tk.BOTH, expand=True)
         
-        self.statistics_text = tk.Text(result_frame, wrap=tk.WORD, font=("Arial", 12))
+        self.statistics_text = tk.Text(result_frame, 
+                                        wrap=tk.WORD, 
+                                        font=('Microsoft YaHei', 11),
+                                        bg='white',
+                                        fg='#333333',
+                                        padx=15,
+                                        pady=15,
+                                        relief=tk.SOLID,
+                                        bd=1,
+                                        highlightbackground='#E0E0E0')
         self.statistics_text.pack(fill=tk.BOTH, expand=True)
+        self.statistics_text.config(state=tk.DISABLED)
+        
+        self.show_statistics_empty()
+    
+    def show_statistics_empty(self):
+        """显示空的统计提示"""
+        self.statistics_text.config(state=tk.NORMAL)
+        self.statistics_text.delete(1.0, tk.END)
+        
+        empty_text = """
+📊 统计分析
+
+请从上方选择一个活动，然后点击「查看统计」按钮
+
+💡 可查看的统计信息：
+   • 报名人数统计
+   • 签到人数统计
+   • 签到率计算
+   • 按班级筛选统计
+   • 各班级报名和签到情况
+"""
+        self.statistics_text.insert(tk.END, empty_text)
+        self.statistics_text.tag_add("title", "2.0", "2.10")
+        self.statistics_text.tag_config("title", foreground="#4A90D9", font=('Microsoft YaHei', 14, 'bold'))
         self.statistics_text.config(state=tk.DISABLED)
     
     def create_export_tab(self):
         """创建导出标签页"""
-        export_frame = ttk.Frame(self.notebook, padding="10")
-        self.notebook.add(export_frame, text="数据导出")
+        export_frame = ttk.Frame(self.notebook, padding="15", style='TFrame')
+        self.notebook.add(export_frame, text="  💾 数据导出  ")
         
-        # 导出区域
-        export_section = ttk.LabelFrame(export_frame, text="导出数据", padding="10")
-        export_section.pack(fill=tk.X, pady=(0, 20))
+        export_section = ttk.LabelFrame(export_frame, text=" 导出数据 ", padding="15")
+        export_section.pack(fill=tk.X, pady=(0, 15))
         
-        # 活动选择
-        ttk.Label(export_section, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=5)
-        self.exp_activity_combo = ttk.Combobox(export_section, width=50)
-        self.exp_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=5, padx=10)
+        export_inner = ttk.Frame(export_section, style='TFrame')
+        export_inner.pack(fill=tk.X)
         
-        # 导出按钮
-        btn_frame3 = ttk.Frame(export_section)
-        btn_frame3.grid(row=1, column=0, columnspan=2, pady=10)
+        ttk.Label(export_inner, text="选择活动:").grid(row=0, column=0, sticky=tk.W, pady=8)
+        self.exp_activity_combo = ttk.Combobox(export_inner, width=50, state='readonly')
+        self.exp_activity_combo.grid(row=0, column=1, sticky=tk.W, pady=8, padx=10)
         
-        ttk.Button(btn_frame3, text="导出报名表", command=self.export_registrations).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame3, text="导出签到表", command=self.export_attendances).pack(side=tk.LEFT, padx=10)
-        ttk.Button(btn_frame3, text="刷新活动列表", command=self.refresh_export_combos).pack(side=tk.LEFT, padx=10)
+        btn_exp_frame = ttk.Frame(export_section, style='TFrame')
+        btn_exp_frame.pack(fill=tk.X, pady=(15, 0))
         
-        # 清空数据区域
-        clear_section = ttk.LabelFrame(export_frame, text="清空数据（危险操作）", padding="10")
-        clear_section.pack(fill=tk.X, pady=(0, 20))
+        btn_exp_inner = ttk.Frame(btn_exp_frame, style='TFrame')
+        btn_exp_inner.pack()
         
-        ttk.Label(clear_section, text="警告：此操作将清空所有活动、报名、签到数据！", foreground="red").pack(pady=10)
+        ttk.Button(btn_exp_inner, text="📝 导出报名表", 
+                  command=self.export_registrations,
+                  style='Primary.TButton').pack(side=tk.LEFT, padx=10)
+        ttk.Button(btn_exp_inner, text="✅ 导出签到表", 
+                  command=self.export_attendances,
+                  style='Success.TButton').pack(side=tk.LEFT, padx=10)
         
-        self.clear_confirm_var = tk.BooleanVar(value=False)
-        ttk.Checkbutton(clear_section, text="我确认要清空所有数据（需勾选两次）", variable=self.clear_confirm_var, command=self.on_clear_confirm_change).pack(pady=5)
+        clear_section = ttk.LabelFrame(export_frame, text=" 清空数据 ", padding="15")
+        clear_section.pack(fill=tk.X, pady=(0, 15))
         
-        self.clear_confirm_var2 = tk.BooleanVar(value=False)
-        self.clear_confirm_check2 = ttk.Checkbutton(clear_section, text="再次确认：数据清空后不可恢复", variable=self.clear_confirm_var2, state=tk.DISABLED, command=self.on_clear_confirm_change)
-        self.clear_confirm_check2.pack(pady=5)
+        clear_inner = ttk.Frame(clear_section, style='TFrame')
+        clear_inner.pack(fill=tk.X)
         
-        self.clear_button = ttk.Button(clear_section, text="清空所有数据", command=self.clear_all_data, state=tk.DISABLED)
-        self.clear_button.pack(pady=10)
+        warning_label = ttk.Label(clear_inner, 
+                                  text="⚠️  警告：清空数据将删除所有活动、报名、签到数据！此操作不可撤销！",
+                                  font=('Microsoft YaHei', 10, 'bold'),
+                                  foreground='#C62828')
+        warning_label.pack(pady=10)
         
-        # 日志区域
-        log_section = ttk.LabelFrame(export_frame, text="操作日志", padding="10")
+        ttk.Button(clear_inner, text="🗑️  清空所有数据", 
+                  command=self.clear_all_data,
+                  style='Danger.TButton').pack(pady=10)
+        
+        log_section = ttk.LabelFrame(export_frame, text=" 操作日志 ", padding="10")
         log_section.pack(fill=tk.BOTH, expand=True)
         
-        self.log_text = tk.Text(log_section, wrap=tk.WORD, font=("Courier", 9))
+        log_toolbar = ttk.Frame(log_section, style='TFrame')
+        log_toolbar.pack(fill=tk.X, pady=(0, 10))
+        
+        ttk.Label(log_toolbar, text="📋 activity_sign.log", 
+                 font=('Microsoft YaHei', 10, 'bold'),
+                 foreground='#4A90D9').pack(side=tk.LEFT)
+        
+        ttk.Button(log_toolbar, text="🔄 刷新日志", 
+                  command=self.refresh_log_display,
+                  style='TButton').pack(side=tk.RIGHT, padx=5)
+        ttk.Button(log_toolbar, text="📂 打开日志文件", 
+                  command=self.open_log_file,
+                  style='TButton').pack(side=tk.RIGHT, padx=5)
+        
+        self.log_text = tk.Text(log_section, 
+                                wrap=tk.WORD, 
+                                font=('Consolas', 9),
+                                bg='#F5F5F5',
+                                fg='#333333',
+                                padx=10,
+                                pady=10,
+                                relief=tk.SOLID,
+                                bd=1,
+                                highlightbackground='#E0E0E0')
         self.log_text.pack(fill=tk.BOTH, expand=True)
         
-        btn_frame4 = ttk.Frame(log_section)
-        btn_frame4.pack(fill=tk.X, pady=(10, 0))
-        
-        ttk.Button(btn_frame4, text="刷新日志", command=self.refresh_log_display).pack(side=tk.LEFT, padx=5)
-        ttk.Button(btn_frame4, text="打开日志文件", command=self.open_log_file).pack(side=tk.LEFT, padx=5)
+        self.refresh_log_display()
     
-    # ========== 辅助方法 ==========
+    def on_stat_activity_select(self, event):
+        """统计页面活动选择变化"""
+        activity_selection = self.stat_activity_combo.get()
+        if activity_selection:
+            activity_id = activity_selection.split(" - ")[0]
+            classes = self.statistics_manager.get_all_classes(activity_id)
+            class_list = ["全部班级"] + classes
+            self.stat_class_combo['values'] = class_list
+            self.stat_class_combo.set("全部班级")
+    
+    def on_stat_class_select(self, event):
+        """统计页面班级选择变化"""
+        pass
     
     def refresh_activities_list(self):
         """刷新活动列表"""
-        # 清空现有数据
         for item in self.activities_tree.get_children():
             self.activities_tree.delete(item)
         
@@ -309,21 +579,28 @@ class ActivityApp:
             status_text = "进行中" if activity["status"] == "active" else "已关闭"
             count_text = f"{reg_count}/{activity['max_participants']}"
             
+            tag = "active" if activity["status"] == "active" else "closed"
+            
             self.activities_tree.insert("", tk.END, values=(
                 activity["id"],
                 activity["name"],
                 status_text,
                 count_text,
                 activity["start_time"],
-                activity["end_time"]
-            ))
+                activity["end_time"],
+                activity.get("location", "")
+            ), tags=(tag,))
         
-        self.update_status("活动列表已刷新")
+        self.activities_tree.tag_configure("active", foreground='#2E7D32')
+        self.activities_tree.tag_configure("closed", foreground='#9E9E9E')
+        
+        self.update_status(f"✓ 活动列表已刷新，共 {len(activities)} 个活动")
     
     def on_activity_select(self, event):
         """活动选择事件"""
         selection = self.activities_tree.selection()
         if not selection:
+            self.show_activity_detail_empty()
             return
         
         item = self.activities_tree.item(selection[0])
@@ -340,73 +617,141 @@ class ActivityApp:
         
         reg_count = self.registration_manager.get_registration_count(activity["id"])
         check_in_count = self.attendance_manager.get_check_in_count(activity["id"])
+        remaining = activity['max_participants'] - reg_count
         
-        detail = f"""活动详情
-{'='*50}
+        status_text = "🟢 进行中" if activity["status"] == "active" else "⚪ 已关闭"
+        
+        detail = f"""📋 活动详情
 
-活动ID: {activity['id']}
-活动名称: {activity['name']}
-活动状态: {'进行中' if activity['status'] == 'active' else '已关闭'}
-活动地点: {activity.get('location', '未设置')}
+{'═'*60}
 
-活动描述:
-{activity['description']}
+📌 基本信息
+{'─'*50}
+  活动ID:      {activity['id']}
+  活动名称:    {activity['name']}
+  活动状态:    {status_text}
+  活动地点:    {activity.get('location', '未设置')}
 
-人数设置:
-  报名上限: {activity['max_participants']} 人
-  已报名: {reg_count} 人
-  剩余名额: {activity['max_participants'] - reg_count} 人
+📝 活动描述
+{'─'*50}
+  {activity['description'] if activity.get('description') else '暂无描述'}
 
-时间信息:
-  开始时间: {activity['start_time']}
-  结束时间: {activity['end_time']}
-  创建时间: {activity['created_at']}
-  更新时间: {activity['updated_at']}
+👥 人数信息
+{'─'*50}
+  报名上限:    {activity['max_participants']} 人
+  已报名:      {reg_count} 人
+  剩余名额:    {remaining} 人
 
-签到统计:
-  已签到: {check_in_count} 人
+⏰ 时间信息
+{'─'*50}
+  开始时间:    {activity['start_time']}
+  结束时间:    {activity['end_time']}
+  创建时间:    {activity['created_at']}
+  更新时间:    {activity['updated_at']}
+
+✅ 签到统计
+{'─'*50}
+  已签到:      {check_in_count} 人
+  签到率:      {(check_in_count/reg_count*100 if reg_count > 0 else 0):.1f}%
+
+{'═'*60}
 """
         
         self.activity_detail_text.insert(tk.END, detail)
+        self.activity_detail_text.tag_add("title", "1.0", "1.10")
+        self.activity_detail_text.tag_config("title", foreground="#4A90D9", font=('Microsoft YaHei', 13, 'bold'))
         self.activity_detail_text.config(state=tk.DISABLED)
     
     def create_activity_dialog(self):
-        """创建活动对话框"""
+        """创建活动对话框 - 统一使用ttk组件"""
         dialog = tk.Toplevel(self.root)
-        dialog.title("创建新活动")
-        dialog.geometry("500x450")
+        dialog.title("✨ 创建新活动")
+        dialog.geometry("600x600")
+        dialog.minsize(550, 550)
         dialog.transient(self.root)
         dialog.grab_set()
         
-        # 表单字段
-        ttk.Label(dialog, text="活动名称:").pack(anchor=tk.W, padx=20, pady=(20, 5))
-        name_entry = ttk.Entry(dialog, width=50)
-        name_entry.pack(padx=20)
+        dialog.update_idletasks()
+        width = dialog.winfo_width()
+        height = dialog.winfo_height()
+        x = (dialog.winfo_screenwidth() // 2) - (width // 2)
+        y = (dialog.winfo_screenheight() // 2) - (height // 2)
+        dialog.geometry(f'{width}x{height}+{x}+{y}')
         
-        ttk.Label(dialog, text="活动描述:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        desc_text = tk.Text(dialog, width=50, height=5)
-        desc_text.pack(padx=20)
+        main_container = ttk.Frame(dialog, padding="20", style='TFrame')
+        main_container.pack(fill=tk.BOTH, expand=True)
         
-        ttk.Label(dialog, text="活动地点:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        location_entry = ttk.Entry(dialog, width=50)
-        location_entry.pack(padx=20)
+        title_label = ttk.Label(main_container, 
+                                text="✨ 创建新活动",
+                                font=('Microsoft YaHei', 16, 'bold'),
+                                foreground='#4A90D9')
+        title_label.pack(pady=(0, 15))
         
-        ttk.Label(dialog, text="人数上限:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        max_entry = ttk.Entry(dialog, width=20)
+        separator = ttk.Separator(main_container, orient=tk.HORIZONTAL)
+        separator.pack(fill=tk.X, pady=(0, 15))
+        
+        form_frame = ttk.Frame(main_container, style='TFrame')
+        form_frame.pack(fill=tk.BOTH, expand=True)
+        
+        fields = [
+            ("活动名称:", 'entry', 50),
+            ("活动描述:", 'text', 3),
+            ("活动地点:", 'entry', 50),
+            ("人数上限:", 'entry', 20),
+        ]
+        
+        widgets = {}
+        
+        for i, (label, widget_type, width) in enumerate(fields):
+            label_widget = ttk.Label(form_frame, text=label)
+            label_widget.grid(row=i*2, column=0, sticky=tk.W, pady=(10, 2))
+            
+            if widget_type == 'entry':
+                widget = ttk.Entry(form_frame, width=width)
+                widget.grid(row=i*2+1, column=0, sticky=tk.W, pady=(0, 5))
+                widgets[label] = widget
+            elif widget_type == 'text':
+                widget = tk.Text(form_frame, width=width, height=3, 
+                                font=('Microsoft YaHei', 10),
+                                relief=tk.SOLID, bd=1)
+                widget.grid(row=i*2+1, column=0, sticky=tk.W, pady=(0, 5))
+                widgets[label] = widget
+        
+        name_entry = widgets["活动名称:"]
+        desc_text = widgets["活动描述:"]
+        location_entry = widgets["活动地点:"]
+        max_entry = widgets["人数上限:"]
         max_entry.insert(0, "100")
-        max_entry.pack(padx=20, anchor=tk.W)
         
         current_time = datetime.now().strftime("%Y-%m-%d %H:%M")
         
-        ttk.Label(dialog, text="开始时间 (格式: YYYY-MM-DD HH:MM):").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        start_entry = ttk.Entry(dialog, width=30)
-        start_entry.insert(0, current_time)
-        start_entry.pack(padx=20, anchor=tk.W)
+        time_label = ttk.Label(form_frame, text="活动时间:")
+        time_label.grid(row=8, column=0, sticky=tk.W, pady=(10, 2))
         
-        ttk.Label(dialog, text="结束时间 (格式: YYYY-MM-DD HH:MM):").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        end_entry = ttk.Entry(dialog, width=30)
-        end_entry.insert(0, current_time.replace(current_time.split()[1], "23:59"))
-        end_entry.pack(padx=20, anchor=tk.W)
+        time_frame = ttk.Frame(form_frame, style='TFrame')
+        time_frame.grid(row=9, column=0, sticky=tk.W, pady=(0, 5))
+        
+        ttk.Label(time_frame, text="开始时间:").pack(side=tk.LEFT)
+        start_entry = ttk.Entry(time_frame, width=20)
+        start_entry.insert(0, current_time)
+        start_entry.pack(side=tk.LEFT, padx=5)
+        
+        ttk.Label(time_frame, text="  至  ").pack(side=tk.LEFT)
+        
+        ttk.Label(time_frame, text="结束时间:").pack(side=tk.LEFT)
+        end_entry = ttk.Entry(time_frame, width=20)
+        default_end = current_time.replace(current_time.split()[1], "23:59")
+        end_entry.insert(0, default_end)
+        end_entry.pack(side=tk.LEFT, padx=5)
+        
+        hint_label = ttk.Label(form_frame, 
+                              text="💡 时间格式: YYYY-MM-DD HH:MM (如: 2024-01-15 14:30)",
+                              font=('Microsoft YaHei', 9),
+                              foreground='#666666')
+        hint_label.grid(row=10, column=0, sticky=tk.W, pady=(5, 0))
+        
+        btn_frame = ttk.Frame(main_container, style='TFrame')
+        btn_frame.pack(fill=tk.X, pady=(20, 0))
         
         def save_activity():
             name = name_entry.get().strip()
@@ -417,7 +762,7 @@ class ActivityApp:
             end_str = end_entry.get().strip()
             
             if not name:
-                messagebox.showerror("错误", "活动名称不能为空")
+                messagebox.showerror("错误", "活动名称不能为空", parent=dialog)
                 return
             
             try:
@@ -425,18 +770,18 @@ class ActivityApp:
                 if max_participants <= 0:
                     raise ValueError
             except ValueError:
-                messagebox.showerror("错误", "人数上限必须是正整数")
+                messagebox.showerror("错误", "人数上限必须是正整数", parent=dialog)
                 return
             
             try:
                 start_time = datetime.strptime(start_str, "%Y-%m-%d %H:%M")
                 end_time = datetime.strptime(end_str, "%Y-%m-%d %H:%M")
             except ValueError:
-                messagebox.showerror("错误", "时间格式错误，请使用 YYYY-MM-DD HH:MM 格式")
+                messagebox.showerror("错误", "时间格式错误，请使用 YYYY-MM-DD HH:MM 格式", parent=dialog)
                 return
             
             if start_time >= end_time:
-                messagebox.showerror("错误", "开始时间必须早于结束时间")
+                messagebox.showerror("错误", "开始时间必须早于结束时间", parent=dialog)
                 return
             
             self.activity_manager.create_activity(
@@ -448,12 +793,18 @@ class ActivityApp:
                 location=location
             )
             
-            messagebox.showinfo("成功", "活动创建成功")
+            messagebox.showinfo("成功", "🎉 活动创建成功！", parent=dialog)
             dialog.destroy()
             self.refresh_activities_list()
             self.refresh_all_combos()
         
-        ttk.Button(dialog, text="创建", command=save_activity).pack(pady=20)
+        def cancel():
+            dialog.destroy()
+        
+        ttk.Button(btn_frame, text="取消", command=cancel).pack(side=tk.RIGHT, padx=10)
+        ttk.Button(btn_frame, text="✅ 创建活动", 
+                  command=save_activity,
+                  style='Primary.TButton').pack(side=tk.RIGHT, padx=10)
     
     def edit_activity_dialog(self):
         """编辑活动对话框"""
@@ -471,48 +822,96 @@ class ActivityApp:
             return
         
         dialog = tk.Toplevel(self.root)
-        dialog.title("编辑活动")
-        dialog.geometry("500x450")
+        dialog.title("✏️ 编辑活动")
+        dialog.geometry("600x650")
+        dialog.minsize(550, 600)
         dialog.transient(self.root)
         dialog.grab_set()
         
-        # 表单字段
-        ttk.Label(dialog, text="活动名称:").pack(anchor=tk.W, padx=20, pady=(20, 5))
-        name_entry = ttk.Entry(dialog, width=50)
+        dialog.update_idletasks()
+        width = dialog.winfo_width()
+        height = dialog.winfo_height()
+        x = (dialog.winfo_screenwidth() // 2) - (width // 2)
+        y = (dialog.winfo_screenheight() // 2) - (height // 2)
+        dialog.geometry(f'{width}x{height}+{x}+{y}')
+        
+        main_container = ttk.Frame(dialog, padding="20", style='TFrame')
+        main_container.pack(fill=tk.BOTH, expand=True)
+        
+        title_label = ttk.Label(main_container, 
+                                text="✏️ 编辑活动",
+                                font=('Microsoft YaHei', 16, 'bold'),
+                                foreground='#4A90D9')
+        title_label.pack(pady=(0, 5))
+        
+        subtitle_label = ttk.Label(main_container,
+                                   text=f"编辑: {activity['name']}",
+                                   font=('Microsoft YaHei', 10),
+                                   foreground='#666666')
+        subtitle_label.pack(pady=(0, 10))
+        
+        separator = ttk.Separator(main_container, orient=tk.HORIZONTAL)
+        separator.pack(fill=tk.X, pady=(0, 15))
+        
+        form_frame = ttk.Frame(main_container, style='TFrame')
+        form_frame.pack(fill=tk.BOTH, expand=True)
+        
+        ttk.Label(form_frame, text="活动名称:").grid(row=0, column=0, sticky=tk.W, pady=(10, 2))
+        name_entry = ttk.Entry(form_frame, width=50)
         name_entry.insert(0, activity["name"])
-        name_entry.pack(padx=20)
+        name_entry.grid(row=1, column=0, sticky=tk.W, pady=(0, 5))
         
-        ttk.Label(dialog, text="活动描述:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        desc_text = tk.Text(dialog, width=50, height=5)
+        ttk.Label(form_frame, text="活动描述:").grid(row=2, column=0, sticky=tk.W, pady=(10, 2))
+        desc_text = tk.Text(form_frame, width=50, height=3, 
+                            font=('Microsoft YaHei', 10),
+                            relief=tk.SOLID, bd=1)
         desc_text.insert(tk.END, activity.get("description", ""))
-        desc_text.pack(padx=20)
+        desc_text.grid(row=3, column=0, sticky=tk.W, pady=(0, 5))
         
-        ttk.Label(dialog, text="活动地点:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        location_entry = ttk.Entry(dialog, width=50)
+        ttk.Label(form_frame, text="活动地点:").grid(row=4, column=0, sticky=tk.W, pady=(10, 2))
+        location_entry = ttk.Entry(form_frame, width=50)
         location_entry.insert(0, activity.get("location", ""))
-        location_entry.pack(padx=20)
+        location_entry.grid(row=5, column=0, sticky=tk.W, pady=(0, 5))
         
-        ttk.Label(dialog, text="人数上限:").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        max_entry = ttk.Entry(dialog, width=20)
+        ttk.Label(form_frame, text="人数上限:").grid(row=6, column=0, sticky=tk.W, pady=(10, 2))
+        max_entry = ttk.Entry(form_frame, width=20)
         max_entry.insert(0, str(activity["max_participants"]))
-        max_entry.pack(padx=20, anchor=tk.W)
+        max_entry.grid(row=7, column=0, sticky=tk.W, pady=(0, 5))
         
-        ttk.Label(dialog, text="开始时间 (格式: YYYY-MM-DD HH:MM):").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        start_entry = ttk.Entry(dialog, width=30)
+        ttk.Label(form_frame, text="活动时间:").grid(row=8, column=0, sticky=tk.W, pady=(10, 2))
+        
+        time_frame = ttk.Frame(form_frame, style='TFrame')
+        time_frame.grid(row=9, column=0, sticky=tk.W, pady=(0, 5))
+        
+        ttk.Label(time_frame, text="开始时间:").pack(side=tk.LEFT)
+        start_entry = ttk.Entry(time_frame, width=20)
         start_entry.insert(0, activity["start_time"][:16])
-        start_entry.pack(padx=20, anchor=tk.W)
+        start_entry.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(dialog, text="结束时间 (格式: YYYY-MM-DD HH:MM):").pack(anchor=tk.W, padx=20, pady=(10, 5))
-        end_entry = ttk.Entry(dialog, width=30)
+        ttk.Label(time_frame, text="  至  ").pack(side=tk.LEFT)
+        
+        ttk.Label(time_frame, text="结束时间:").pack(side=tk.LEFT)
+        end_entry = ttk.Entry(time_frame, width=20)
         end_entry.insert(0, activity["end_time"][:16])
-        end_entry.pack(padx=20, anchor=tk.W)
+        end_entry.pack(side=tk.LEFT, padx=5)
         
-        ttk.Label(dialog, text="活动状态:").pack(anchor=tk.W, padx=20, pady=(10, 5))
+        ttk.Label(form_frame, text="活动状态:").grid(row=10, column=0, sticky=tk.W, pady=(10, 2))
         status_var = tk.StringVar(value=activity["status"])
-        status_frame = ttk.Frame(dialog)
-        status_frame.pack(padx=20, anchor=tk.W)
-        ttk.Radiobutton(status_frame, text="进行中", value="active", variable=status_var).pack(side=tk.LEFT)
-        ttk.Radiobutton(status_frame, text="已关闭", value="closed", variable=status_var).pack(side=tk.LEFT, padx=20)
+        
+        status_frame = ttk.Frame(form_frame, style='TFrame')
+        status_frame.grid(row=11, column=0, sticky=tk.W, pady=(0, 5))
+        
+        ttk.Radiobutton(status_frame, text="🟢 进行中", value="active", variable=status_var).pack(side=tk.LEFT, padx=(0, 20))
+        ttk.Radiobutton(status_frame, text="⚪ 已关闭", value="closed", variable=status_var).pack(side=tk.LEFT)
+        
+        hint_label = ttk.Label(form_frame, 
+                              text="💡 提示: 关闭活动后将无法继续报名，但可以重新开启",
+                              font=('Microsoft YaHei', 9),
+                              foreground='#666666')
+        hint_label.grid(row=12, column=0, sticky=tk.W, pady=(5, 0))
+        
+        btn_frame = ttk.Frame(main_container, style='TFrame')
+        btn_frame.pack(fill=tk.X, pady=(20, 0))
         
         def save_changes():
             name = name_entry.get().strip()
@@ -524,7 +923,7 @@ class ActivityApp:
             status = status_var.get()
             
             if not name:
-                messagebox.showerror("错误", "活动名称不能为空")
+                messagebox.showerror("错误", "活动名称不能为空", parent=dialog)
                 return
             
             try:
@@ -532,18 +931,18 @@ class ActivityApp:
                 if max_participants <= 0:
                     raise ValueError
             except ValueError:
-                messagebox.showerror("错误", "人数上限必须是正整数")
+                messagebox.showerror("错误", "人数上限必须是正整数", parent=dialog)
                 return
             
             try:
                 start_time = datetime.strptime(start_str, "%Y-%m-%d %H:%M")
                 end_time = datetime.strptime(end_str, "%Y-%m-%d %H:%M")
             except ValueError:
-                messagebox.showerror("错误", "时间格式错误，请使用 YYYY-MM-DD HH:MM 格式")
+                messagebox.showerror("错误", "时间格式错误，请使用 YYYY-MM-DD HH:MM 格式", parent=dialog)
                 return
             
             if start_time >= end_time:
-                messagebox.showerror("错误", "开始时间必须早于结束时间")
+                messagebox.showerror("错误", "开始时间必须早于结束时间", parent=dialog)
                 return
             
             self.activity_manager.edit_activity(
@@ -557,11 +956,17 @@ class ActivityApp:
                 status=status
             )
             
-            messagebox.showinfo("成功", "活动更新成功")
+            messagebox.showinfo("成功", "🎉 活动更新成功！", parent=dialog)
             dialog.destroy()
             self.refresh_activities_list()
         
-        ttk.Button(dialog, text="保存", command=save_changes).pack(pady=20)
+        def cancel():
+            dialog.destroy()
+        
+        ttk.Button(btn_frame, text="取消", command=cancel).pack(side=tk.RIGHT, padx=10)
+        ttk.Button(btn_frame, text="💾 保存更改", 
+                  command=save_changes,
+                  style='Primary.TButton').pack(side=tk.RIGHT, padx=10)
     
     def close_activity(self):
         """关闭活动"""
@@ -574,9 +979,9 @@ class ActivityApp:
         activity_id = item["values"][0]
         activity_name = item["values"][1]
         
-        if messagebox.askyesno("确认", f"确定要关闭活动 \"{activity_name}\" 吗？\n关闭后将无法继续报名。"):
+        if messagebox.askyesno("确认", f"确定要关闭活动 \"{activity_name}\" 吗？\n\n关闭后将无法继续报名。\n可以通过编辑活动重新开启。"):
             if self.activity_manager.close_activity(activity_id):
-                messagebox.showinfo("成功", "活动已关闭")
+                messagebox.showinfo("成功", f"活动 \"{activity_name}\" 已关闭")
                 self.refresh_activities_list()
                 self.refresh_all_combos()
             else:
@@ -590,18 +995,14 @@ class ActivityApp:
         activity_list = [f"{a['id']} - {a['name']}" for a in activities]
         active_list = [f"{a['id']} - {a['name']}" for a in active_activities]
         
-        # 更新报名活动选择
         self.reg_activity_combo['values'] = active_list
-        self.reg_filter_activity['values'] = activity_list
+        self.reg_filter_activity['values'] = ["全部活动"] + activity_list
         
-        # 更新签到活动选择
         self.att_activity_combo['values'] = active_list
-        self.att_filter_activity['values'] = activity_list
+        self.att_filter_activity['values'] = ["全部活动"] + activity_list
         
-        # 更新统计活动选择
         self.stat_activity_combo['values'] = activity_list
         
-        # 更新导出活动选择
         self.exp_activity_combo['values'] = activity_list
     
     def refresh_all_combos(self):
@@ -635,17 +1036,25 @@ class ActivityApp:
         )
         
         if result["success"]:
-            messagebox.showinfo("成功", result["message"])
-            # 清空表单
+            messagebox.showinfo("成功", f"🎉 {result['message']}")
             self.reg_student_id.delete(0, tk.END)
             self.reg_student_name.delete(0, tk.END)
             self.reg_student_class.delete(0, tk.END)
             self.reg_contact.delete(0, tk.END)
             self.refresh_activities_list()
-            self.update_status(f"报名成功: {student_name} ({student_id})")
+            self.update_status(f"✓ 报名成功: {student_name} ({student_id})")
         else:
-            messagebox.showerror("失败", result["message"])
-            self.update_status(f"报名失败: {result['message']}")
+            messagebox.showerror("失败", f"❌ {result['message']}")
+            self.update_status(f"✗ 报名失败: {result['message']}")
+    
+    def refresh_registrations_list_by_filter(self):
+        """根据筛选刷新报名列表"""
+        filter_selection = self.reg_filter_activity.get()
+        if filter_selection and filter_selection != "全部活动":
+            activity_id = filter_selection.split(" - ")[0]
+            self.refresh_registrations_list(activity_id)
+        else:
+            self.refresh_registrations_list()
     
     def refresh_registrations_list(self, activity_id=None):
         """刷新报名列表"""
@@ -654,12 +1063,8 @@ class ActivityApp:
         
         if activity_id:
             registrations = self.registration_manager.get_activity_registrations(activity_id)
-            activity = self.activity_manager.get_activity(activity_id)
-            activity_name = activity["name"] if activity else "未知活动"
         else:
-            # 显示所有报名
             registrations = self.registration_manager.registrations
-            activity_name = "全部活动"
         
         for reg in registrations:
             activity = self.activity_manager.get_activity(reg["activity_id"])
@@ -674,7 +1079,7 @@ class ActivityApp:
                 reg["registered_at"]
             ))
         
-        self.update_status(f"报名列表已刷新，共 {len(registrations)} 条记录")
+        self.update_status(f"✓ 报名列表已刷新，共 {len(registrations)} 条记录")
     
     def show_all_registrations(self):
         """显示所有报名"""
@@ -698,13 +1103,13 @@ class ActivityApp:
         result = self.attendance_manager.check_in(activity_id, student_id)
         
         if result["success"]:
-            messagebox.showinfo("成功", f"{result['message']}\n时间: {result['time']}")
+            messagebox.showinfo("成功", f"✅ {result['message']}\n\n时间: {result['time']}")
             self.att_student_id.delete(0, tk.END)
             self.refresh_activities_list()
-            self.update_status(f"签到成功: 学号 {student_id}")
+            self.update_status(f"✓ 签到成功: 学号 {student_id}")
         else:
-            messagebox.showerror("失败", result["message"])
-            self.update_status(f"签到失败: {result['message']}")
+            messagebox.showerror("失败", f"❌ {result['message']}")
+            self.update_status(f"✗ 签到失败: {result['message']}")
     
     def check_out(self):
         """签退"""
@@ -723,12 +1128,21 @@ class ActivityApp:
         result = self.attendance_manager.check_out(activity_id, student_id)
         
         if result["success"]:
-            messagebox.showinfo("成功", f"{result['message']}\n时间: {result['time']}")
+            messagebox.showinfo("成功", f"👋 {result['message']}\n\n时间: {result['time']}")
             self.att_student_id.delete(0, tk.END)
-            self.update_status(f"签退成功: 学号 {student_id}")
+            self.update_status(f"✓ 签退成功: 学号 {student_id}")
         else:
-            messagebox.showerror("失败", result["message"])
-            self.update_status(f"签退失败: {result['message']}")
+            messagebox.showerror("失败", f"❌ {result['message']}")
+            self.update_status(f"✗ 签退失败: {result['message']}")
+    
+    def refresh_attendances_list_by_filter(self):
+        """根据筛选刷新签到列表"""
+        filter_selection = self.att_filter_activity.get()
+        if filter_selection and filter_selection != "全部活动":
+            activity_id = filter_selection.split(" - ")[0]
+            self.refresh_attendances_list(activity_id)
+        else:
+            self.refresh_attendances_list()
     
     def refresh_attendances_list(self, activity_id=None):
         """刷新签到列表"""
@@ -749,10 +1163,13 @@ class ActivityApp:
             
             if check_out_time:
                 status = "已签退"
+                tag = "checked_out"
             elif check_in_time:
                 status = "已签到"
+                tag = "checked_in"
             else:
                 status = "未签到"
+                tag = "not_checked"
             
             self.attendances_tree.insert("", tk.END, values=(
                 act_name,
@@ -762,9 +1179,13 @@ class ActivityApp:
                 check_in_time,
                 check_out_time,
                 status
-            ))
+            ), tags=(tag,))
         
-        self.update_status(f"签到列表已刷新，共 {len(attendances)} 条记录")
+        self.attendances_tree.tag_configure("checked_in", foreground='#2E7D32')
+        self.attendances_tree.tag_configure("checked_out", foreground='#1565C0')
+        self.attendances_tree.tag_configure("not_checked", foreground='#9E9E9E')
+        
+        self.update_status(f"✓ 签到列表已刷新，共 {len(attendances)} 条记录")
     
     def show_all_attendances(self):
         """显示所有签到"""
@@ -777,10 +1198,6 @@ class ActivityApp:
         activity_list = [f"{a['id']} - {a['name']}" for a in activities]
         self.stat_activity_combo['values'] = activity_list
     
-    def on_class_filter_change(self, event):
-        """班级筛选变化"""
-        self.show_statistics()
-    
     def show_statistics(self):
         """显示统计信息"""
         activity_selection = self.stat_activity_combo.get()
@@ -790,7 +1207,6 @@ class ActivityApp:
         
         activity_id = activity_selection.split(" - ")[0]
         
-        # 更新班级列表
         classes = self.statistics_manager.get_all_classes(activity_id)
         class_list = ["全部班级"] + classes
         self.stat_class_combo['values'] = class_list
@@ -801,13 +1217,11 @@ class ActivityApp:
         else:
             class_filter = selected_class
         
-        # 获取统计信息
         stats = self.statistics_manager.get_activity_statistics(activity_id)
         if not stats["success"]:
             messagebox.showerror("错误", stats["message"])
             return
         
-        # 获取班级筛选的统计
         class_stats = self.statistics_manager.get_class_statistics(activity_id, class_filter)
         
         self.statistics_text.config(state=tk.NORMAL)
@@ -818,46 +1232,49 @@ class ActivityApp:
         else:
             filter_info = ""
         
-        result = f"""统计报告
-{'='*60}
+        result = f"""📊 统计报告
+
+{'═'*60}
 
 活动名称: {stats['activity_name']}
 活动ID: {activity_id}{filter_info}
 
 【总体统计】
-{'─'*40}
-报名上限:    {stats['max_participants']} 人
-已报名:      {stats['registration_count']} 人
-已签到:      {stats['check_in_count']} 人
-签到率:      {stats['check_in_rate']}%
+{'─'*50}
+  报名上限:    {stats['max_participants']} 人
+  已报名:      {stats['registration_count']} 人
+  已签到:      {stats['check_in_count']} 人
+  签到率:      {stats['check_in_rate']}%
 
 【筛选后统计】
-{'─'*40}
-报名人数:    {class_stats['registration_count']} 人
-签到人数:    {class_stats['check_in_count']} 人
-签到率:      {class_stats['check_in_rate']}%
+{'─'*50}
+  报名人数:    {class_stats['registration_count']} 人
+  签到人数:    {class_stats['check_in_count']} 人
+  签到率:      {class_stats['check_in_rate']}%
 
 【参与班级列表】
-{'─'*40}
+{'─'*50}
 """
         
         if classes:
             for cls in classes:
                 cls_stats = self.statistics_manager.get_class_statistics(activity_id, cls)
-                result += f"\n  {cls}:"
-                result += f" 报名: {cls_stats['registration_count']} 人"
-                result += f" 签到: {cls_stats['check_in_count']} 人"
-                result += f" 签到率: {cls_stats['check_in_rate']}%"
+                result += f"\n  📚 {cls}:"
+                result += f"  报名: {cls_stats['registration_count']} 人"
+                result += f"  签到: {cls_stats['check_in_count']} 人"
+                result += f"  签到率: {cls_stats['check_in_rate']}%"
         else:
-            result += "\n  暂无班级数据"
+            result += "\n  📭 暂无班级数据"
         
-        result += f"\n\n{'='*60}\n"
+        result += f"\n\n{'═'*60}\n"
         result += f"生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
         
         self.statistics_text.insert(tk.END, result)
+        self.statistics_text.tag_add("title", "1.0", "1.10")
+        self.statistics_text.tag_config("title", foreground="#4A90D9", font=('Microsoft YaHei', 14, 'bold'))
         self.statistics_text.config(state=tk.DISABLED)
         
-        self.update_status("统计信息已更新")
+        self.update_status("✓ 统计信息已更新")
     
     def refresh_export_combos(self):
         """刷新导出下拉框"""
@@ -875,7 +1292,6 @@ class ActivityApp:
         activity_id = activity_selection.split(" - ")[0]
         activity = self.activity_manager.get_activity(activity_id)
         
-        # 弹出保存对话框
         default_name = f"报名表_{activity['name']}_{datetime.now().strftime('%Y%m%d')}.csv"
         file_path = filedialog.asksaveasfilename(
             defaultextension=".csv",
@@ -890,7 +1306,7 @@ class ActivityApp:
         
         if result["success"]:
             messagebox.showinfo("成功", f"{result['message']}\n文件: {file_path}")
-            self.update_status(f"导出成功: {file_path}")
+            self.update_status(f"✓ 导出成功: {file_path}")
         else:
             messagebox.showerror("失败", result["message"])
     
@@ -904,7 +1320,6 @@ class ActivityApp:
         activity_id = activity_selection.split(" - ")[0]
         activity = self.activity_manager.get_activity(activity_id)
         
-        # 弹出保存对话框
         default_name = f"签到表_{activity['name']}_{datetime.now().strftime('%Y%m%d')}.csv"
         file_path = filedialog.asksaveasfilename(
             defaultextension=".csv",
@@ -919,51 +1334,34 @@ class ActivityApp:
         
         if result["success"]:
             messagebox.showinfo("成功", f"{result['message']}\n文件: {file_path}")
-            self.update_status(f"导出成功: {file_path}")
+            self.update_status(f"✓ 导出成功: {file_path}")
         else:
             messagebox.showerror("失败", result["message"])
     
-    def on_clear_confirm_change(self):
-        """清空确认变化"""
-        if self.clear_confirm_var.get():
-            self.clear_confirm_check2.config(state=tk.NORMAL)
-            # 检查第二个确认框是否也勾选了
-            if self.clear_confirm_var2.get():
-                self.clear_button.config(state=tk.NORMAL)
-            else:
-                self.clear_button.config(state=tk.DISABLED)
-        else:
-            self.clear_confirm_var2.set(False)
-            self.clear_confirm_check2.config(state=tk.DISABLED)
-            self.clear_button.config(state=tk.DISABLED)
-    
     def clear_all_data(self):
-        """清空所有数据"""
-        # 检查双重确认
-        if not self.clear_confirm_var.get() or not self.clear_confirm_var2.get():
-            messagebox.showwarning("警告", "请先勾选两个确认选项")
-            return
-        
-        # 最终确认
-        if not messagebox.askyesno("最终确认", 
-            "警告：此操作将删除所有活动、报名、签到数据！\n"
+        """清空所有数据 - 简化为弹窗确认"""
+        if not messagebox.askyesno("⚠️  确认清空数据", 
+            "警告：此操作将删除所有活动、报名、签到数据！\n\n"
             "此操作不可撤销！\n\n"
             "确定要继续吗？"):
+            return
+        
+        if not messagebox.askyesno("⚠️  最终确认", 
+            "再次确认：您确定要清空所有数据吗？\n\n"
+            "此操作将删除：\n"
+            "  • 所有活动信息\n"
+            "  • 所有报名记录\n"
+            "  • 所有签到记录\n\n"
+            "点击「是」将永久删除所有数据！"):
             return
         
         result = self.export_manager.clear_all_data(confirm=True)
         
         if result["success"]:
-            messagebox.showinfo("成功", result["message"])
-            # 重置确认选项
-            self.clear_confirm_var.set(False)
-            self.clear_confirm_var2.set(False)
-            self.clear_confirm_check2.config(state=tk.DISABLED)
-            self.clear_button.config(state=tk.DISABLED)
-            # 刷新所有数据
+            messagebox.showinfo("成功", "所有数据已清空")
             self.refresh_activities_list()
             self.refresh_all_combos()
-            self.update_status("所有数据已清空")
+            self.update_status("✓ 所有数据已清空")
         else:
             messagebox.showerror("失败", result["message"])
     
@@ -972,7 +1370,8 @@ class ActivityApp:
         log_file = "activity_sign.log"
         
         try:
-            if not __import__('os').path.exists(log_file):
+            import os
+            if not os.path.exists(log_file):
                 self.log_text.config(state=tk.NORMAL)
                 self.log_text.delete(1.0, tk.END)
                 self.log_text.insert(tk.END, "日志文件不存在，暂无操作记录。")
@@ -1006,14 +1405,12 @@ class ActivityApp:
             return
         
         try:
-            # macOS 打开文件
             subprocess.run(['open', log_file])
-            self.update_status(f"已打开日志文件: {log_file}")
+            self.update_status(f"✓ 已打开日志文件: {log_file}")
         except Exception as e:
             messagebox.showerror("错误", f"无法打开文件: {str(e)}")
     
     def update_status(self, message):
         """更新状态栏"""
         self.status_var.set(message)
-        # 同时记录到日志
         log_operation("状态更新", message, "DEBUG")
