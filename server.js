@@ -420,6 +420,295 @@ app.post('/api/purchase', isAuthenticated, async (req, res) => {
     }
 });
 
+app.get('/api/cart', async (req, res) => {
+    try {
+        let cartItems;
+        
+        if (req.session && req.session.userId) {
+            cartItems = await allQuery(`
+                SELECT c.*, p.name, p.image, p.price, p.stock
+                FROM cart c
+                JOIN products p ON c.product_id = p.id
+                WHERE c.user_id = ?
+                ORDER BY c.created_at DESC
+            `, [req.session.userId]);
+        } else if (req.session && req.session.sessionId) {
+            cartItems = await allQuery(`
+                SELECT c.*, p.name, p.image, p.price, p.stock
+                FROM cart c
+                JOIN products p ON c.product_id = p.id
+                WHERE c.session_id = ?
+                ORDER BY c.created_at DESC
+            `, [req.session.sessionId]);
+        } else {
+            cartItems = [];
+        }
+
+        const inStock = cartItems.filter(item => item.stock > 0);
+        const outOfStock = cartItems.filter(item => item.stock <= 0);
+
+        res.json({
+            inStock,
+            outOfStock,
+            total: cartItems.length
+        });
+    } catch (error) {
+        console.error('Get cart error:', error);
+        res.status(500).json({ error: '获取购物车失败' });
+    }
+});
+
+app.post('/api/cart/add', async (req, res) => {
+    const { product_id, quantity } = req.body;
+    const qty = parseInt(quantity) || 1;
+
+    if (!product_id) {
+        return res.status(400).json({ error: '商品ID不能为空' });
+    }
+
+    try {
+        const product = await getQuery('SELECT * FROM products WHERE id = ?', [product_id]);
+        if (!product) {
+            return res.status(404).json({ error: '商品不存在' });
+        }
+
+        if (!req.session.sessionId) {
+            req.session.sessionId = 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+        }
+
+        let currentCartCount = 0;
+        if (req.session && req.session.userId) {
+            const countResult = await getQuery('SELECT COUNT(*) as count FROM cart WHERE user_id = ?', [req.session.userId]);
+            currentCartCount = countResult.count;
+        } else {
+            const countResult = await getQuery('SELECT COUNT(*) as count FROM cart WHERE session_id = ?', [req.session.sessionId]);
+            currentCartCount = countResult.count;
+        }
+
+        if (currentCartCount >= 10) {
+            return res.status(400).json({ error: '购物车最多只能添加10个商品' });
+        }
+
+        if (req.session && req.session.userId) {
+            const existingItem = await getQuery('SELECT * FROM cart WHERE user_id = ? AND product_id = ?', [req.session.userId, product_id]);
+            if (existingItem) {
+                await runQuery('UPDATE cart SET quantity = quantity + ? WHERE user_id = ? AND product_id = ?', [qty, req.session.userId, product_id]);
+            } else {
+                await runQuery('INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)', [req.session.userId, product_id, qty]);
+            }
+        } else {
+            const existingItem = await getQuery('SELECT * FROM cart WHERE session_id = ? AND product_id = ?', [req.session.sessionId, product_id]);
+            if (existingItem) {
+                await runQuery('UPDATE cart SET quantity = quantity + ? WHERE session_id = ? AND product_id = ?', [qty, req.session.sessionId, product_id]);
+            } else {
+                await runQuery('INSERT INTO cart (session_id, product_id, quantity) VALUES (?, ?, ?)', [req.session.sessionId, product_id, qty]);
+            }
+        }
+
+        res.json({ success: true, message: '已添加到购物车' });
+    } catch (error) {
+        console.error('Add to cart error:', error);
+        res.status(500).json({ error: '添加购物车失败' });
+    }
+});
+
+app.put('/api/cart/update/:id', async (req, res) => {
+    const { id } = req.params;
+    const { quantity } = req.body;
+    const qty = parseInt(quantity);
+
+    if (!qty || qty < 1) {
+        return res.status(400).json({ error: '数量必须大于0' });
+    }
+
+    try {
+        let result;
+        if (req.session && req.session.userId) {
+            result = await runQuery('UPDATE cart SET quantity = ? WHERE id = ? AND user_id = ?', [qty, id, req.session.userId]);
+        } else if (req.session && req.session.sessionId) {
+            result = await runQuery('UPDATE cart SET quantity = ? WHERE id = ? AND session_id = ?', [qty, id, req.session.sessionId]);
+        } else {
+            return res.status(404).json({ error: '购物车项不存在' });
+        }
+
+        if (result.changes === 0) {
+            return res.status(404).json({ error: '购物车项不存在' });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Update cart error:', error);
+        res.status(500).json({ error: '更新购物车失败' });
+    }
+});
+
+app.delete('/api/cart/remove/:id', async (req, res) => {
+    const { id } = req.params;
+
+    try {
+        let result;
+        if (req.session && req.session.userId) {
+            result = await runQuery('DELETE FROM cart WHERE id = ? AND user_id = ?', [id, req.session.userId]);
+        } else if (req.session && req.session.sessionId) {
+            result = await runQuery('DELETE FROM cart WHERE id = ? AND session_id = ?', [id, req.session.sessionId]);
+        } else {
+            return res.status(404).json({ error: '购物车项不存在' });
+        }
+
+        if (result.changes === 0) {
+            return res.status(404).json({ error: '购物车项不存在' });
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Remove from cart error:', error);
+        res.status(500).json({ error: '删除购物车失败' });
+    }
+});
+
+app.delete('/api/cart/clear', async (req, res) => {
+    try {
+        if (req.session && req.session.userId) {
+            await runQuery('DELETE FROM cart WHERE user_id = ?', [req.session.userId]);
+        } else if (req.session && req.session.sessionId) {
+            await runQuery('DELETE FROM cart WHERE session_id = ?', [req.session.sessionId]);
+        }
+
+        res.json({ success: true });
+    } catch (error) {
+        console.error('Clear cart error:', error);
+        res.status(500).json({ error: '清空购物车失败' });
+    }
+});
+
+app.post('/api/cart/merge', isAuthenticated, async (req, res) => {
+    try {
+        if (!req.session.sessionId) {
+            return res.json({ success: true, merged: 0 });
+        }
+
+        const sessionCartItems = await allQuery('SELECT * FROM cart WHERE session_id = ?', [req.session.sessionId]);
+        
+        let mergedCount = 0;
+        for (const item of sessionCartItems) {
+            const existingItem = await getQuery('SELECT * FROM cart WHERE user_id = ? AND product_id = ?', [req.session.userId, item.product_id]);
+            if (existingItem) {
+                await runQuery('UPDATE cart SET quantity = quantity + ? WHERE user_id = ? AND product_id = ?', [item.quantity, req.session.userId, item.product_id]);
+            } else {
+                await runQuery('INSERT INTO cart (user_id, product_id, quantity) VALUES (?, ?, ?)', [req.session.userId, item.product_id, item.quantity]);
+            }
+            mergedCount++;
+        }
+
+        await runQuery('DELETE FROM cart WHERE session_id = ?', [req.session.sessionId]);
+
+        res.json({ success: true, merged: mergedCount });
+    } catch (error) {
+        console.error('Merge cart error:', error);
+        res.status(500).json({ error: '合并购物车失败' });
+    }
+});
+
+app.post('/api/cart/checkout', isAuthenticated, async (req, res) => {
+    const { item_ids } = req.body;
+
+    if (!item_ids || !Array.isArray(item_ids) || item_ids.length === 0) {
+        return res.status(400).json({ error: '请选择要结算的商品' });
+    }
+
+    try {
+        const cartItems = await allQuery(`
+            SELECT c.*, p.name, p.image, p.price, p.stock
+            FROM cart c
+            JOIN products p ON c.product_id = p.id
+            WHERE c.id IN (${item_ids.map(() => '?').join(',')}) AND c.user_id = ?
+        `, [...item_ids, req.session.userId]);
+
+        if (cartItems.length === 0) {
+            return res.status(404).json({ error: '购物车项不存在' });
+        }
+
+        const outOfStockItems = cartItems.filter(item => item.stock <= 0);
+        if (outOfStockItems.length > 0) {
+            return res.status(400).json({ 
+                error: '部分商品已无库存', 
+                items: outOfStockItems.map(i => i.name) 
+            });
+        }
+
+        const insufficientStock = cartItems.filter(item => item.quantity > item.stock);
+        if (insufficientStock.length > 0) {
+            return res.status(400).json({ 
+                error: '部分商品库存不足', 
+                items: insufficientStock.map(i => `${i.name} (当前库存: ${i.stock})`) 
+            });
+        }
+
+        let totalPrice = 0;
+        const orderDetails = [];
+
+        for (const item of cartItems) {
+            const itemTotal = item.price * item.quantity;
+            totalPrice += itemTotal;
+            orderDetails.push({
+                product_id: item.product_id,
+                product_name: item.name,
+                product_image: item.image,
+                product_price: item.price,
+                quantity: item.quantity,
+                total_price: itemTotal
+            });
+        }
+
+        const user = await getQuery('SELECT * FROM users WHERE id = ?', [req.session.userId]);
+        if (user.balance < totalPrice) {
+            return res.status(400).json({ 
+                error: '余额不足',
+                required: totalPrice,
+                current: user.balance
+            });
+        }
+
+        await runQuery('BEGIN TRANSACTION');
+
+        try {
+            const orderIds = [];
+            for (const item of cartItems) {
+                const itemTotal = item.price * item.quantity;
+                const result = await runQuery(`
+                    INSERT INTO orders (user_id, product_id, quantity, total_price, status)
+                    VALUES (?, ?, ?, ?, 'paid')
+                `, [req.session.userId, item.product_id, item.quantity, itemTotal]);
+                orderIds.push(result.lastID);
+
+                await runQuery('UPDATE products SET stock = stock - ? WHERE id = ?', [item.quantity, item.product_id]);
+            }
+
+            await runQuery('UPDATE users SET balance = balance - ? WHERE id = ?', [totalPrice, req.session.userId]);
+
+            const placeholders = item_ids.map(() => '?').join(',');
+            await runQuery(`DELETE FROM cart WHERE id IN (${placeholders}) AND user_id = ?`, [...item_ids, req.session.userId]);
+
+            await runQuery('COMMIT');
+
+            const updatedUser = await getQuery('SELECT balance FROM users WHERE id = ?', [req.session.userId]);
+            res.json({ 
+                success: true, 
+                order_ids: orderIds,
+                total_price: totalPrice,
+                new_balance: updatedUser.balance,
+                details: orderDetails
+            });
+        } catch (error) {
+            await runQuery('ROLLBACK');
+            throw error;
+        }
+    } catch (error) {
+        console.error('Cart checkout error:', error);
+        res.status(500).json({ error: error.message || '结算失败' });
+    }
+});
+
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
