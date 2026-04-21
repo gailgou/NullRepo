@@ -232,23 +232,28 @@ class StyledButton(QPushButton):
             bg_color = COLORS['card_background']
             bg_hover = COLORS['background']
         
-        self.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {bg_color};
-                color: {'white' if self.button_type != 'ghost' else COLORS['text_primary']};
+        text_color = 'white' if self.button_type != 'ghost' else COLORS['text_primary']
+        
+        # 使用%格式化避免花括号冲突
+        style = """
+            QPushButton {
+                background-color: %s;
+                color: %s;
                 border: none;
                 border-radius: 6px;
                 padding: 8px 16px;
                 font-size: 13px;
                 font-weight: 500;
-            }}
-            QPushButton:hover {{
-                background-color: {bg_hover};
-            }}
-            QPushButton:pressed {{
-                background-color: {bg_hover};
-            }}
-        """)
+            }
+            QPushButton:hover {
+                background-color: %s;
+            }
+            QPushButton:pressed {
+                background-color: %s;
+            }
+        """ % (bg_color, text_color, bg_hover, bg_hover)
+        
+        self.setStyleSheet(style)
 
 class CategoryButton(QPushButton):
     """分类标签按钮"""
@@ -260,34 +265,63 @@ class CategoryButton(QPushButton):
         self.setCursor(Qt.PointingHandCursor)
         self.setCheckable(True)
         self.setChecked(is_selected)
+        self.setAttribute(Qt.WA_StyledBackground, True)  # 确保样式正确应用
         self.init_style()
     
     def init_style(self):
         """初始化分类按钮样式"""
-        if self.category in CATEGORY_COLORS:
+        # 计算hover背景色
+        if self.category == "全部":
+            hover_bg = COLORS['primary']
+        elif self.category in CATEGORY_COLORS:
+            hover_bg = CATEGORY_COLORS[self.category]['bg']
+        else:
+            hover_bg = COLORS['background']
+        
+        if self.category == "全部":
+            # "全部"按钮使用主色调
+            if self.is_selected:
+                bg_color = COLORS['primary']
+                text_color = 'white'
+                border_color = COLORS['primary']
+            else:
+                bg_color = COLORS['card_background']
+                text_color = COLORS['text_primary']
+                border_color = COLORS['border']
+        elif self.category in CATEGORY_COLORS:
             colors = CATEGORY_COLORS[self.category]
-            bg_color = colors['bg'] if self.is_selected else COLORS['card_background']
-            text_color = colors['text']
-            border_color = colors['border']
+            if self.is_selected:
+                bg_color = colors['bg']
+                text_color = colors['text']
+                border_color = colors['border']
+            else:
+                bg_color = COLORS['card_background']
+                text_color = COLORS['text_primary']
+                border_color = COLORS['border']
         else:
             bg_color = COLORS['primary'] if self.is_selected else COLORS['card_background']
             text_color = 'white' if self.is_selected else COLORS['text_primary']
             border_color = COLORS['primary'] if self.is_selected else COLORS['border']
         
-        self.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {bg_color};
-                color: {text_color};
-                border: 2px solid {border_color};
-                border-radius: 16px;
-                padding: 6px 16px;
-                font-size: 13px;
-                font-weight: 500;
-            }}
-            QPushButton:hover {{
-                background-color: {COLORS['primary'] if self.category == '全部' else CATEGORY_COLORS.get(self.category, {}).get('bg', COLORS['background'])};
-            }}
-        """)
+        # 使用字符串格式化而不是f-string来避免花括号冲突
+        style = """
+            QPushButton {
+                background-color: %s;
+                color: %s;
+                border: 2px solid %s;
+                border-radius: 18px;
+                padding: 8px 20px;
+                font-size: 14px;
+                font-weight: 600;
+                min-width: 60px;
+            }
+            QPushButton:hover {
+                background-color: %s;
+                border-color: %s;
+            }
+        """ % (bg_color, text_color, border_color, hover_bg, COLORS['primary'])
+        
+        self.setStyleSheet(style)
     
     def setSelected(self, selected: bool):
         """设置选中状态"""
@@ -295,7 +329,7 @@ class CategoryButton(QPushButton):
         self.setChecked(selected)
         self.init_style()
 
-class ClipboardHistoryCard(QFrame):
+class ClipboardHistoryCard(QWidget):
     """剪贴板历史记录卡片"""
     
     # 定义信号
@@ -310,8 +344,8 @@ class ClipboardHistoryCard(QFrame):
     
     def init_ui(self):
         """初始化界面"""
-        self.setFrameShape(QFrame.StyledPanel)
-        self.setFrameShadow(QFrame.Raised)
+        # 设置属性确保样式表正确应用
+        self.setAttribute(Qt.WA_StyledBackground, True)
         
         # 主布局
         main_layout = QVBoxLayout(self)
@@ -324,10 +358,8 @@ class ClipboardHistoryCard(QFrame):
         # 时间标签
         time_str = datetime.fromisoformat(self.record['timestamp']).strftime('%Y-%m-%d %H:%M:%S')
         time_label = QLabel(f"⏰ {time_str}")
-        time_label.setStyleSheet(f"""
-            color: {COLORS['text_secondary']};
-            font-size: 12px;
-        """)
+        # 简单样式，没有CSS选择器，可以用f-string
+        time_label.setStyleSheet(f"color: {COLORS['text_secondary']}; font-size: 12px;")
         top_layout.addWidget(time_label)
         
         top_layout.addStretch()
@@ -350,37 +382,64 @@ class ClipboardHistoryCard(QFrame):
         self.category_combo.setCursor(Qt.PointingHandCursor)
         self.category_combo.currentIndexChanged.connect(self.on_category_changed)
         
-        # 设置分类下拉框样式
+        # 设置分类下拉框样式 - 使用%格式化
         category_colors = CATEGORY_COLORS.get(self.record['category'], CATEGORY_COLORS['其他'])
-        self.category_combo.setStyleSheet(f"""
-            QComboBox {{
-                background-color: {category_colors['bg']};
-                color: {category_colors['text']};
-                border: 2px solid {category_colors['border']};
+        combo_style = """
+            QComboBox {
+                background-color: %s;
+                color: %s;
+                border: 2px solid %s;
                 border-radius: 16px;
                 padding: 6px 16px;
                 font-size: 13px;
                 font-weight: 500;
                 min-width: 80px;
-            }}
-            QComboBox::drop-down {{
+            }
+            QComboBox::drop-down {
                 border: none;
                 padding-right: 8px;
-            }}
-            QComboBox QAbstractItemView {{
-                background-color: {COLORS['card_background']};
-                border: 1px solid {COLORS['border']};
+            }
+            QComboBox QAbstractItemView {
+                background-color: %s;
+                border: 1px solid %s;
                 border-radius: 8px;
-                selection-background-color: {COLORS['primary']};
+                selection-background-color: %s;
                 selection-color: white;
-            }}
-        """)
+            }
+        """ % (
+            category_colors['bg'], 
+            category_colors['text'], 
+            category_colors['border'],
+            COLORS['card_background'],
+            COLORS['border'],
+            COLORS['primary']
+        )
+        self.category_combo.setStyleSheet(combo_style)
         buttons_layout.addWidget(self.category_combo)
         
-        # 删除按钮
-        self.delete_btn = StyledButton("🗑️", 'danger')
+        # 删除按钮 - 使用圆形设计
+        self.delete_btn = QPushButton("🗑️")
         self.delete_btn.setToolTip("删除此记录")
-        self.delete_btn.setFixedWidth(40)
+        self.delete_btn.setCursor(Qt.PointingHandCursor)
+        self.delete_btn.setFixedSize(36, 36)  # 正方形按钮
+        # 使用%格式化
+        delete_style = """
+            QPushButton {
+                background-color: %s;
+                color: white;
+                border: none;
+                border-radius: 18px;
+                font-size: 16px;
+                font-weight: bold;
+            }
+            QPushButton:hover {
+                background-color: %s;
+            }
+            QPushButton:pressed {
+                background-color: %s;
+            }
+        """ % (COLORS['danger'], COLORS['danger_hover'], COLORS['danger_hover'])
+        self.delete_btn.setStyleSheet(delete_style)
         self.delete_btn.clicked.connect(self.on_delete_clicked)
         buttons_layout.addWidget(self.delete_btn)
         
@@ -399,11 +458,11 @@ class ClipboardHistoryCard(QFrame):
             display_content = display_content[:200] + "\n...（点击复制查看完整内容）"
         
         content_label = QLabel(display_content)
+        # 简单样式，没有CSS选择器
         content_label.setStyleSheet(f"""
             color: {COLORS['text_primary']};
             font-size: 15px;
             font-weight: 500;
-            line-height: 1.5;
             padding: 12px;
             background-color: {COLORS['background']};
             border-radius: 8px;
@@ -415,17 +474,27 @@ class ClipboardHistoryCard(QFrame):
         
         main_layout.addLayout(content_layout)
         
-        # 设置卡片样式
-        self.setStyleSheet(f"""
-            ClipboardHistoryCard {{
-                background-color: {COLORS['card_background']};
-                border: 1px solid {COLORS['border']};
-                border-radius: 12px;
-            }}
-            ClipboardHistoryCard:hover {{
-                border-color: {COLORS['primary']};
-            }}
-        """)
+        # 设置卡片样式 - 使用%格式化
+        card_style = """
+            ClipboardHistoryCard {
+                background-color: %s;
+                border: 1px solid %s;
+                border-radius: 16px;
+            }
+            ClipboardHistoryCard:hover {
+                border-color: %s;
+                background-color: %s;
+            }
+        """ % (
+            COLORS['card_background'],
+            COLORS['border'],
+            COLORS['primary'],
+            COLORS['card_background']
+        )
+        self.setStyleSheet(card_style)
+        
+        # 确保布局没有额外的间距影响圆角显示
+        main_layout.setSpacing(12)
         
         # 设置最小高度
         self.setMinimumHeight(120)
@@ -441,31 +510,39 @@ class ClipboardHistoryCard(QFrame):
         if new_category != self.record['category']:
             logger.info(f"分类改变: {self.record['id']} 从 '{self.record['category']}' 到 '{new_category}'")
             self.record['category'] = new_category
-            # 更新样式
+            # 更新样式 - 使用%格式化
             category_colors = CATEGORY_COLORS.get(new_category, CATEGORY_COLORS['其他'])
-            self.category_combo.setStyleSheet(f"""
-                QComboBox {{
-                    background-color: {category_colors['bg']};
-                    color: {category_colors['text']};
-                    border: 2px solid {category_colors['border']};
+            combo_style = """
+                QComboBox {
+                    background-color: %s;
+                    color: %s;
+                    border: 2px solid %s;
                     border-radius: 16px;
                     padding: 6px 16px;
                     font-size: 13px;
                     font-weight: 500;
                     min-width: 80px;
-                }}
-                QComboBox::drop-down {{
+                }
+                QComboBox::drop-down {
                     border: none;
                     padding-right: 8px;
-                }}
-                QComboBox QAbstractItemView {{
-                    background-color: {COLORS['card_background']};
-                    border: 1px solid {COLORS['border']};
+                }
+                QComboBox QAbstractItemView {
+                    background-color: %s;
+                    border: 1px solid %s;
                     border-radius: 8px;
-                    selection-background-color: {COLORS['primary']};
+                    selection-background-color: %s;
                     selection-color: white;
-                }}
-            """)
+                }
+            """ % (
+                category_colors['bg'], 
+                category_colors['text'], 
+                category_colors['border'],
+                COLORS['card_background'],
+                COLORS['border'],
+                COLORS['primary']
+            )
+            self.category_combo.setStyleSheet(combo_style)
             self.category_changed.emit(self.record['id'], new_category)
     
     def on_delete_clicked(self):
@@ -556,19 +633,26 @@ class MainWindow(QMainWindow):
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText("🔍 搜索剪贴板内容...")
         self.search_edit.textChanged.connect(self.on_search_changed)
-        self.search_edit.setStyleSheet(f"""
-            QLineEdit {{
-                background-color: {COLORS['card_background']};
-                color: {COLORS['text_primary']};
-                border: 2px solid {COLORS['border']};
+        # 使用%格式化
+        search_style = """
+            QLineEdit {
+                background-color: %s;
+                color: %s;
+                border: 2px solid %s;
                 border-radius: 10px;
                 padding: 12px 16px;
                 font-size: 14px;
-            }}
-            QLineEdit:focus {{
-                border-color: {COLORS['primary']};
-            }}
-        """)
+            }
+            QLineEdit:focus {
+                border-color: %s;
+            }
+        """ % (
+            COLORS['card_background'],
+            COLORS['text_primary'],
+            COLORS['border'],
+            COLORS['primary']
+        )
+        self.search_edit.setStyleSheet(search_style)
         control_layout.addWidget(self.search_edit, stretch=2)
         
         # 清空按钮
@@ -622,28 +706,34 @@ class MainWindow(QMainWindow):
         scroll_area.setWidgetResizable(True)
         scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         scroll_area.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        scroll_area.setStyleSheet(f"""
-            QScrollArea {{
+        # 使用%格式化
+        scroll_style = """
+            QScrollArea {
                 background-color: transparent;
                 border: none;
-            }}
-            QScrollBar:vertical {{
-                background-color: {COLORS['background']};
+            }
+            QScrollBar:vertical {
+                background-color: %s;
                 width: 10px;
                 border-radius: 5px;
-            }}
-            QScrollBar::handle:vertical {{
-                background-color: {COLORS['text_light']};
+            }
+            QScrollBar::handle:vertical {
+                background-color: %s;
                 border-radius: 5px;
                 min-height: 30px;
-            }}
-            QScrollBar::handle:vertical:hover {{
-                background-color: {COLORS['text_secondary']};
-            }}
-            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+            }
+            QScrollBar::handle:vertical:hover {
+                background-color: %s;
+            }
+            QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
                 height: 0px;
-            }}
-        """)
+            }
+        """ % (
+            COLORS['background'],
+            COLORS['text_light'],
+            COLORS['text_secondary']
+        )
+        scroll_area.setStyleSheet(scroll_style)
         
         # 历史记录容器
         self.history_widget = QWidget()
@@ -657,15 +747,16 @@ class MainWindow(QMainWindow):
         
         main_layout.addLayout(history_container, stretch=1)
         
-        # 设置整体样式
-        self.setStyleSheet(f"""
-            QMainWindow {{
-                background-color: {COLORS['background']};
-            }}
-            QWidget {{
+        # 设置整体样式 - 使用%格式化
+        main_style = """
+            QMainWindow {
+                background-color: %s;
+            }
+            QWidget {
                 font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            }}
-        """)
+            }
+        """ % COLORS['background']
+        self.setStyleSheet(main_style)
         
         logger.info("UI初始化完成")
     
