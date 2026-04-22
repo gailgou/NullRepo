@@ -31,7 +31,7 @@ def create_app(config_class=Config):
     
     app.register_blueprint(auth)
     app.register_blueprint(main)
-    app.register_blueprint(files)
+    app.register_blueprint(files, url_prefix='/files')
     app.register_blueprint(logs)
     
     with app.app_context():

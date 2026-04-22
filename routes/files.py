@@ -52,17 +52,26 @@ def upload_file():
         )
         return redirect(url_for('main.index', folder_id=parent_folder_id))
     
+    original_filename = file.filename
     filename = secure_filename(file.filename)
+    
+    if not filename or '.' not in filename:
+        name_part = os.path.splitext(file.filename)[0]
+        ext_part = os.path.splitext(file.filename)[1]
+        if name_part and ext_part:
+            filename = secure_filename(name_part) + ext_part.lower()
+        else:
+            filename = file.filename
     
     LogService.log_action(
         user_id=user_id,
         module='文件管理模块',
         action='文件上传',
-        content=f'用户{username}开始上传文件: {filename}',
+        content=f'用户{username}开始上传文件: {original_filename}',
         status='success'
     )
     
-    is_valid, validation_msg = FileService.validate_file(file, filename)
+    is_valid, validation_msg = FileService.validate_file(file, original_filename)
     if not is_valid:
         flash(validation_msg, 'danger')
         LogService.log_action(
