@@ -1,13 +1,11 @@
 from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
-from flask_login import LoginManager
-from flask_bcrypt import Bcrypt
 from config import Config
+from extensions import db, login_manager, bcrypt
 import os
 
-db = SQLAlchemy()
-login_manager = LoginManager()
-bcrypt = Bcrypt()
+def load_user(user_id):
+    from models import User
+    return User.query.get(int(user_id))
 
 def create_app(config_class=Config):
     app = Flask(__name__)
@@ -21,10 +19,7 @@ def create_app(config_class=Config):
     login_manager.login_message = '请先登录后再访问此页面'
     login_manager.login_message_category = 'info'
     
-    @login_manager.user_loader
-    def load_user(user_id):
-        from models import User
-        return User.query.get(int(user_id))
+    login_manager.user_loader(load_user)
     
     if not os.path.exists(app.config['UPLOAD_FOLDER']):
         os.makedirs(app.config['UPLOAD_FOLDER'])

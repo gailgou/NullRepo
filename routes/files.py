@@ -4,7 +4,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from flask_login import login_required, current_user
 from werkzeug.utils import secure_filename
 from models import FileItem
-from app import db
+from extensions import db
 from config import Config
 from utils.file_service import FileService
 from utils.log_service import LogService

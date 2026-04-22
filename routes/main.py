@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_required, current_user
 from models import FileItem
-from app import db
+from extensions import db
 from utils.file_service import FileService
 from utils.log_service import LogService
 

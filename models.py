@@ -1,5 +1,5 @@
 from datetime import datetime
-from app import db, bcrypt
+from extensions import db, bcrypt
 from flask_login import UserMixin
 
 class User(db.Model, UserMixin):

@@ -1,6 +1,6 @@
 from datetime import datetime
 from models import Log, DownloadLog
-from app import db
+from extensions import db
 from flask import request
 
 class LogService:

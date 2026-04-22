@@ -4,7 +4,7 @@ from datetime import datetime
 from flask import current_app
 from werkzeug.utils import secure_filename
 from models import FileItem
-from app import db
+from extensions import db
 from config import Config
 
 class FileService:
