@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_login import UserMixin
@@ -43,18 +43,25 @@ class Poll(db.Model):
     votes = db.relationship('VoteRecord', backref='poll', lazy=True, cascade='all, delete-orphan')
     
     def to_dict(self, include_votes=False):
+        def to_iso_utc(dt):
+            if dt is None:
+                return None
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=timezone.utc)
+            return dt.isoformat()
+        
         result = {
             'id': self.id,
             'title': self.title,
             'description': self.description,
             'poll_type': self.poll_type,
             'max_selections': self.max_selections,
-            'start_time': self.start_time.isoformat() if self.start_time else None,
-            'end_time': self.end_time.isoformat() if self.end_time else None,
+            'start_time': to_iso_utc(self.start_time),
+            'end_time': to_iso_utc(self.end_time),
             'is_active': self.is_active,
             'created_by': self.created_by,
-            'created_at': self.created_at.isoformat() if self.created_at else None,
-            'updated_at': self.updated_at.isoformat() if self.updated_at else None
+            'created_at': to_iso_utc(self.created_at),
+            'updated_at': to_iso_utc(self.updated_at)
         }
         
         if include_votes:

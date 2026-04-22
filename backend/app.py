@@ -1,5 +1,6 @@
 import os
-from datetime import datetime, timedelta
+import re
+from datetime import datetime, timedelta, timezone
 from flask import Flask, request, jsonify, session, send_from_directory
 from flask_cors import CORS
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
@@ -21,6 +22,23 @@ db.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+def parse_datetime(datetime_str):
+    if not datetime_str:
+        return None
+    
+    if datetime_str.endswith('Z'):
+        datetime_str = datetime_str[:-1] + '+00:00'
+    
+    try:
+        dt = datetime.fromisoformat(datetime_str)
+        if dt.tzinfo is not None:
+            dt = dt.astimezone(timezone.utc)
+        else:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.replace(tzinfo=None)
+    except ValueError:
+        return None
 
 @app.route('/')
 def index():
@@ -164,11 +182,19 @@ def create_poll():
     if not data.get('options') or len(data.get('options')) < 2:
         return jsonify({'success': False, 'message': '至少需要2个选项'}), 400
     
-    try:
-        start_time = datetime.fromisoformat(data.get('start_time')) if data.get('start_time') else datetime.utcnow()
-        end_time = datetime.fromisoformat(data.get('end_time')) if data.get('end_time') else datetime.utcnow() + timedelta(days=7)
-    except ValueError:
-        return jsonify({'success': False, 'message': '时间格式无效'}), 400
+    if data.get('start_time'):
+        start_time = parse_datetime(data.get('start_time'))
+        if start_time is None:
+            return jsonify({'success': False, 'message': '开始时间格式无效'}), 400
+    else:
+        start_time = datetime.utcnow()
+    
+    if data.get('end_time'):
+        end_time = parse_datetime(data.get('end_time'))
+        if end_time is None:
+            return jsonify({'success': False, 'message': '结束时间格式无效'}), 400
+    else:
+        end_time = datetime.utcnow() + timedelta(days=7)
     
     if end_time <= start_time:
         return jsonify({'success': False, 'message': '结束时间必须晚于开始时间'}), 400
@@ -235,16 +261,16 @@ def update_poll(poll_id):
             poll.max_selections = int(data['max_selections'])
     
     if data.get('start_time'):
-        try:
-            poll.start_time = datetime.fromisoformat(data['start_time'])
-        except ValueError:
+        start_time = parse_datetime(data.get('start_time'))
+        if start_time is None:
             return jsonify({'success': False, 'message': '开始时间格式无效'}), 400
+        poll.start_time = start_time
     
     if data.get('end_time'):
-        try:
-            poll.end_time = datetime.fromisoformat(data['end_time'])
-        except ValueError:
+        end_time = parse_datetime(data.get('end_time'))
+        if end_time is None:
             return jsonify({'success': False, 'message': '结束时间格式无效'}), 400
+        poll.end_time = end_time
     
     if poll.end_time <= poll.start_time:
         return jsonify({'success': False, 'message': '结束时间必须晚于开始时间'}), 400

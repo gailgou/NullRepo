@@ -42,6 +42,20 @@ function setupEventListeners() {
 }
 
 function showPage(pageName) {
+    if (pageName === 'create-poll') {
+        if (!currentUser || !currentUser.is_admin) {
+            showAlert('只有管理员可以创建投票');
+            return;
+        }
+    }
+    
+    if (pageName === 'edit-poll') {
+        if (!currentUser || !currentUser.is_admin) {
+            showAlert('只有管理员可以编辑投票');
+            return;
+        }
+    }
+    
     const pages = document.querySelectorAll('.page');
     pages.forEach(page => page.classList.add('hidden'));
     
