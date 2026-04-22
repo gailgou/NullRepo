@@ -240,13 +240,23 @@ function renderPollsList(polls) {
         let actionsHtml = '';
         
         if (currentUser && currentUser.is_admin) {
-            actionsHtml = `
-                <div class="poll-actions">
-                    <button class="btn btn-primary btn-sm" onclick="viewPoll(${poll.id})">查看</button>
-                    <button class="btn btn-secondary btn-sm" onclick="editPoll(${poll.id})">编辑</button>
-                    <button class="btn btn-danger btn-sm" onclick="deactivatePoll(${poll.id})">下架</button>
-                </div>
-            `;
+            const isOwner = poll.created_by === currentUser.id;
+            
+            if (isOwner) {
+                actionsHtml = `
+                    <div class="poll-actions">
+                        <button class="btn btn-primary btn-sm" onclick="viewPoll(${poll.id})">查看</button>
+                        <button class="btn btn-secondary btn-sm" onclick="editPoll(${poll.id})">编辑</button>
+                        ${poll.is_active ? `<button class="btn btn-danger btn-sm" onclick="deactivatePoll(${poll.id})">下架</button>` : ''}
+                    </div>
+                `;
+            } else {
+                actionsHtml = `
+                    <div class="poll-actions">
+                        <button class="btn btn-secondary btn-sm" onclick="viewPoll(${poll.id})">查看</button>
+                    </div>
+                `;
+            }
         } else if (currentUser) {
             if (poll.has_voted) {
                 actionsHtml = `
