@@ -1,0 +1,27 @@
+{
+  "card_types": [
+    {
+      "name": "月卡",
+      "default_days": 30,
+      "default_count": 10
+    },
+    {
+      "name": "季卡",
+      "default_days": 90,
+      "default_count": 30
+    },
+    {
+      "name": "半年卡",
+      "default_days": 180,
+      "default_count": 60
+    },
+    {
+      "name": "年卡",
+      "default_days": 365,
+      "default_count": 120
+    }
+  ],
+  "data_file": "members.json",
+  "log_file": "logs.json",
+  "export_file": "members_export.csv"
+}
