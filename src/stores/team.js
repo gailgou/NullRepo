@@ -44,11 +44,14 @@ export const useTeamStore = defineStore('team', () => {
     try {
       const result = await window.electronAPI.addTeamMember(teamId, userId, role, authStore.currentUser.id);
       if (result.success) {
-        const team = teams.value.find(t => t.id === teamId);
-        if (team) {
-          team.members = result.team.members;
+        const teamIndex = teams.value.findIndex(t => t.id === teamId);
+        if (teamIndex !== -1) {
+          teams.value[teamIndex] = JSON.parse(JSON.stringify(result.team));
         }
-        return { success: true };
+        if (currentTeam.value?.id === teamId) {
+          currentTeam.value = JSON.parse(JSON.stringify(result.team));
+        }
+        return { success: true, team: result.team };
       } else {
         return { success: false, message: result.message };
       }
@@ -61,14 +64,14 @@ export const useTeamStore = defineStore('team', () => {
     try {
       const result = await window.electronAPI.updateMemberRole(teamId, userId, role, authStore.currentUser.id);
       if (result.success) {
-        const team = teams.value.find(t => t.id === teamId);
-        if (team) {
-          const member = team.members.find(m => m.userId === userId);
-          if (member) {
-            member.role = role;
-          }
+        const teamIndex = teams.value.findIndex(t => t.id === teamId);
+        if (teamIndex !== -1) {
+          teams.value[teamIndex] = JSON.parse(JSON.stringify(result.team));
         }
-        return { success: true };
+        if (currentTeam.value?.id === teamId) {
+          currentTeam.value = JSON.parse(JSON.stringify(result.team));
+        }
+        return { success: true, team: result.team };
       } else {
         return { success: false, message: result.message };
       }
@@ -81,11 +84,14 @@ export const useTeamStore = defineStore('team', () => {
     try {
       const result = await window.electronAPI.removeTeamMember(teamId, userId, authStore.currentUser.id);
       if (result.success) {
-        const team = teams.value.find(t => t.id === teamId);
-        if (team) {
-          team.members = team.members.filter(m => m.userId !== userId);
+        const teamIndex = teams.value.findIndex(t => t.id === teamId);
+        if (teamIndex !== -1) {
+          teams.value[teamIndex] = JSON.parse(JSON.stringify(result.team));
         }
-        return { success: true };
+        if (currentTeam.value?.id === teamId) {
+          currentTeam.value = JSON.parse(JSON.stringify(result.team));
+        }
+        return { success: true, team: result.team };
       } else {
         return { success: false, message: result.message };
       }

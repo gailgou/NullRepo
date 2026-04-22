@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "本地桌面版任务协作管理系统",
   "main": "electron/main.js",
+  "productName": "任务协作管理系统",
   "scripts": {
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
     "dev:vite": "vite",
