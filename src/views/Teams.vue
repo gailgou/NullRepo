@@ -35,13 +35,6 @@
         
         <div class="team-actions">
           <button 
-            @click="selectTeam(team)" 
-            class="btn btn-secondary"
-            :class="{ active: currentTeam?.id === team.id }"
-          >
-            切换到此团队
-          </button>
-          <button 
             @click="openMemberModal(team)" 
             class="btn btn-secondary"
           >
@@ -189,11 +182,11 @@ onMounted(async () => {
 
 const availableUsers = computed(() => {
   if (!selectedTeamForMembers.value) return [];
-  const currentMembers = [
+  const currentMembers = new Set([
     selectedTeamForMembers.value.ownerId,
     ...selectedTeamForMembers.value.members.map(m => m.userId)
-  ];
-  return allUsers.value.filter(u => !currentMembers.includes(u.id) && u.id !== currentUser.value?.id);
+  ]);
+  return allUsers.value.filter(u => !currentMembers.has(u.id));
 });
 
 const loadAllUsers = async () => {
@@ -229,14 +222,9 @@ const createTeam = async () => {
   }
 };
 
-const selectTeam = (team) => {
-  teamStore.currentTeam = team;
-  showMessage(`已切换到团队: ${team.name}`, 'success');
-};
-
 const openMemberModal = async (team) => {
   await loadAllUsers();
-  selectedTeamForMembers.value = { ...team };
+  selectedTeamForMembers.value = JSON.parse(JSON.stringify(team));
   showMemberModal.value = true;
 };
 

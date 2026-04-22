@@ -21,6 +21,12 @@ function getTasks() {
   return readJsonFile('tasks.json');
 }
 
+function isValidAssignee(team, assigneeId) {
+  if (!assigneeId) return true;
+  if (assigneeId === team.ownerId) return true;
+  return team.members.some(m => m.userId === assigneeId);
+}
+
 function createTask(taskData, operatorId) {
   try {
     const tasks = getTasks();
@@ -33,6 +39,10 @@ function createTask(taskData, operatorId) {
     
     if (!hasPermission(team, operatorId, 'write')) {
       return { success: false, message: '权限不足' };
+    }
+    
+    if (!isValidAssignee(team, taskData.assigneeId)) {
+      return { success: false, message: '指派人不在该团队中' };
     }
     
     const newTask = {
@@ -98,6 +108,10 @@ function updateTask(taskId, updates, operatorId) {
       if (updates.hasOwnProperty(key)) {
         actualUpdates[key] = updates[key];
       }
+    }
+    
+    if (actualUpdates.hasOwnProperty('assigneeId') && !isValidAssignee(team, actualUpdates.assigneeId)) {
+      return { success: false, message: '指派人不在该团队中' };
     }
     
     const updatedTask = {
