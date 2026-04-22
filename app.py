@@ -21,6 +21,11 @@ def create_app(config_class=Config):
     login_manager.login_message = '请先登录后再访问此页面'
     login_manager.login_message_category = 'info'
     
+    @login_manager.user_loader
+    def load_user(user_id):
+        from models import User
+        return User.query.get(int(user_id))
+    
     if not os.path.exists(app.config['UPLOAD_FOLDER']):
         os.makedirs(app.config['UPLOAD_FOLDER'])
     
