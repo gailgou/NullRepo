@@ -639,20 +639,6 @@ class GymMemberManager:
             
             if new_card_type != member['card_type']:
                 member['card_type'] = new_card_type
-                
-                for ct in self.config['card_types']:
-                    if ct['name'] == new_card_type:
-                        current_expiry = datetime.strptime(member['expiry_date'], "%Y-%m-%d").date()
-                        today = datetime.now().date()
-                        
-                        if current_expiry < today:
-                            new_expiry = today + timedelta(days=ct['default_days'])
-                        else:
-                            new_expiry = current_expiry + timedelta(days=ct['default_days'])
-                        
-                        member['expiry_date'] = new_expiry.strftime("%Y-%m-%d")
-                        member['remaining_count'] += ct['default_count']
-                        break
             
             if extra_count > 0:
                 member['remaining_count'] += extra_count
