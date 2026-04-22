@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>投票系统</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="app">
+        <nav id="navbar" class="navbar">
+            <div class="nav-container">
+                <h1 class="logo">投票系统</h1>
+                <div id="nav-links" class="nav-links">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+        </nav>
+
+        <main class="main-content">
+            <div id="alert-container"></div>
+
+            <!-- 登录页面 -->
+            <div id="login-page" class="page hidden">
+                <div class="auth-container">
+                    <h2>用户登录</h2>
+                    <form id="login-form" class="auth-form">
+                        <div class="form-group">
+                            <label for="login-username">用户名</label>
+                            <input type="text" id="login-username" name="username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="login-password">密码</label>
+                            <input type="password" id="login-password" name="password" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">登录</button>
+                    </form>
+                    <p class="auth-switch">还没有账号？<a href="#" onclick="showPage('register')">立即注册</a></p>
+                </div>
+            </div>
+
+            <!-- 注册页面 -->
+            <div id="register-page" class="page hidden">
+                <div class="auth-container">
+                    <h2>用户注册</h2>
+                    <form id="register-form" class="auth-form">
+                        <div class="form-group">
+                            <label for="register-username">用户名</label>
+                            <input type="text" id="register-username" name="username" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-password">密码</label>
+                            <input type="password" id="register-password" name="password" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-confirm-password">确认密码</label>
+                            <input type="password" id="register-confirm-password" name="confirm-password" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="register-as-admin"> 注册为管理员
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">注册</button>
+                    </form>
+                    <p class="auth-switch">已有账号？<a href="#" onclick="showPage('login')">立即登录</a></p>
+                </div>
+            </div>
+
+            <!-- 投票列表页面 -->
+            <div id="polls-page" class="page hidden">
+                <div class="page-header">
+                    <h2>投票列表</h2>
+                    <button id="create-poll-btn" class="btn btn-primary hidden" onclick="showPage('create-poll')">创建投票</button>
+                </div>
+                <div id="polls-list" class="polls-list">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 投票详情页面 -->
+            <div id="poll-detail-page" class="page hidden">
+                <button class="btn btn-back" onclick="showPage('polls')">← 返回列表</button>
+                <div id="poll-detail-content">
+                    <!-- 动态生成 -->
+                </div>
+            </div>
+
+            <!-- 创建投票页面 -->
+            <div id="create-poll-page" class="page hidden">
+                <button class="btn btn-back" onclick="showPage('polls')">← 返回列表</button>
+                <div class="poll-form-container">
+                    <h2>创建投票</h2>
+                    <form id="create-poll-form" class="poll-form">
+                        <div class="form-group">
+                            <label for="poll-title">投票标题 *</label>
+                            <input type="text" id="poll-title" name="title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="poll-description">投票描述</label>
+                            <textarea id="poll-description" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="poll-type">投票类型</label>
+                            <select id="poll-type" name="poll-type">
+                                <option value="single">单选</option>
+                                <option value="multiple">多选</option>
+                            </select>
+                        </div>
+                        <div id="max-selections-group" class="form-group hidden">
+                            <label for="poll-max-selections">最大可选数量</label>
+                            <input type="number" id="poll-max-selections" name="max-selections" min="2" value="2">
+                        </div>
+                        <div class="form-group">
+                            <label for="poll-start-time">开始时间</label>
+                            <input type="datetime-local" id="poll-start-time" name="start-time">
+                        </div>
+                        <div class="form-group">
+                            <label for="poll-end-time">结束时间</label>
+                            <input type="datetime-local" id="poll-end-time" name="end-time">
+                        </div>
+                        <div class="form-group">
+                            <label>投票选项 *</label>
+                            <div id="poll-options-container">
+                                <div class="option-input-group">
+                                    <input type="text" class="option-input" placeholder="选项 1" required>
+                                    <button type="button" class="btn btn-danger btn-sm remove-option-btn" disabled>-</button>
+                                </div>
+                                <div class="option-input-group">
+                                    <input type="text" class="option-input" placeholder="选项 2" required>
+                                    <button type="button" class="btn btn-danger btn-sm remove-option-btn" disabled>-</button>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm mt-1" id="add-option-btn">+ 添加选项</button>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">创建投票</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 编辑投票页面 -->
+            <div id="edit-poll-page" class="page hidden">
+                <button class="btn btn-back" onclick="showPage('polls')">← 返回列表</button>
+                <div class="poll-form-container">
+                    <h2>编辑投票</h2>
+                    <form id="edit-poll-form" class="poll-form">
+                        <div class="form-group">
+                            <label for="edit-poll-title">投票标题 *</label>
+                            <input type="text" id="edit-poll-title" name="title" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-poll-description">投票描述</label>
+                            <textarea id="edit-poll-description" name="description" rows="3"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-poll-type">投票类型</label>
+                            <select id="edit-poll-type" name="poll-type">
+                                <option value="single">单选</option>
+                                <option value="multiple">多选</option>
+                            </select>
+                        </div>
+                        <div id="edit-max-selections-group" class="form-group hidden">
+                            <label for="edit-poll-max-selections">最大可选数量</label>
+                            <input type="number" id="edit-poll-max-selections" name="max-selections" min="2" value="2">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-poll-start-time">开始时间</label>
+                            <input type="datetime-local" id="edit-poll-start-time" name="start-time">
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-poll-end-time">结束时间</label>
+                            <input type="datetime-local" id="edit-poll-end-time" name="end-time">
+                        </div>
+                        <div class="form-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" id="edit-poll-is-active"> 启用投票
+                            </label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block">保存修改</button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
