@@ -1,7 +1,7 @@
 const { v4: uuidv4 } = require('uuid');
 const bcrypt = require('bcryptjs');
 const { readJsonFile, writeJsonFile } = require('./storage');
-const { logAction, ACTION_TYPES, TARGET_TYPES, getUserById } = require('./logService');
+const { logAction, ACTION_TYPES, TARGET_TYPES } = require('./logService');
 
 const SALT_ROUNDS = 10;
 
