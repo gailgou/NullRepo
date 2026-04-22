@@ -7,6 +7,14 @@ from utils.log_service import LogService
 
 main = Blueprint('main', __name__)
 
+def safe_int_id(value):
+    if value is None or value == '' or value == 'None':
+        return None
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
 @main.route('/')
 @main.route('/index')
 @login_required
@@ -14,9 +22,7 @@ def index():
     user_id = current_user.id
     username = current_user.username
     
-    folder_id = request.args.get('folder_id', None)
-    if folder_id:
-        folder_id = int(folder_id)
+    folder_id = safe_int_id(request.args.get('folder_id'))
     
     sort_by = request.args.get('sort_by', 'name')
     sort_order = request.args.get('sort_order', 'asc')

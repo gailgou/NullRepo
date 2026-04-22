@@ -183,7 +183,7 @@
             </div>
             <form action="{{ url_for('files.upload_file') }}" method="POST" enctype="multipart/form-data">
                 <div class="modal-body">
-                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else None }}">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
                     <div class="mb-3">
                         <label for="file" class="form-label">选择文件</label>
                         <input type="file" class="form-control" id="file" name="file" required>
@@ -211,7 +211,7 @@
             </div>
             <form action="{{ url_for('files.create_folder') }}" method="POST">
                 <div class="modal-body">
-                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else None }}">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
                     <div class="mb-3">
                         <label for="folder_name" class="form-label">文件夹名称</label>
                         <input type="text" class="form-control" id="folder_name" name="folder_name" required>
@@ -235,7 +235,7 @@
             </div>
             <form id="renameForm" method="POST">
                 <div class="modal-body">
-                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else None }}">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
                     <div class="mb-3">
                         <label for="new_name" class="form-label">新名称</label>
                         <input type="text" class="form-control" id="new_name" name="new_name" required>
@@ -260,7 +260,7 @@
             </div>
             <form id="moveForm" method="POST">
                 <div class="modal-body">
-                    <input type="hidden" name="current_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else None }}">
+                    <input type="hidden" name="current_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
                     <div class="mb-3">
                         <label for="target_folder_id" class="form-label">选择目标文件夹</label>
                         <select class="form-select" id="target_folder_id" name="target_folder_id">
@@ -290,7 +290,7 @@
             </div>
             <form id="deleteForm" method="POST">
                 <div class="modal-body">
-                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else None }}">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
                     <p>确定要删除 <strong id="delete_name"></strong> 吗？</p>
                     <p class="text-danger"><small>此操作不可撤销</small></p>
                 </div>

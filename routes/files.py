@@ -11,6 +11,14 @@ from utils.log_service import LogService
 
 files = Blueprint('files', __name__)
 
+def safe_int_id(value):
+    if value is None or value == '' or value == 'None':
+        return None
+    try:
+        return int(value)
+    except (ValueError, TypeError):
+        return None
+
 @files.route('/upload', methods=['POST'])
 @login_required
 def upload_file():
@@ -30,10 +38,7 @@ def upload_file():
         return redirect(url_for('main.index'))
     
     file = request.files['file']
-    parent_folder_id = request.form.get('parent_folder_id', None)
-    
-    if parent_folder_id:
-        parent_folder_id = int(parent_folder_id)
+    parent_folder_id = safe_int_id(request.form.get('parent_folder_id'))
     
     if file.filename == '':
         flash('没有选择文件', 'danger')
@@ -164,10 +169,7 @@ def create_folder():
     username = current_user.username
     
     folder_name = request.form.get('folder_name', '').strip()
-    parent_folder_id = request.form.get('parent_folder_id', None)
-    
-    if parent_folder_id:
-        parent_folder_id = int(parent_folder_id)
+    parent_folder_id = safe_int_id(request.form.get('parent_folder_id'))
     
     if not folder_name:
         flash('文件夹名称不能为空', 'danger')
@@ -264,10 +266,7 @@ def rename_item(item_id):
     username = current_user.username
     
     new_name = request.form.get('new_name', '').strip()
-    parent_folder_id = request.form.get('parent_folder_id', None)
-    
-    if parent_folder_id:
-        parent_folder_id = int(parent_folder_id)
+    parent_folder_id = safe_int_id(request.form.get('parent_folder_id'))
     
     if not new_name:
         flash('新名称不能为空', 'danger')
@@ -359,13 +358,8 @@ def move_item(item_id):
     user_id = current_user.id
     username = current_user.username
     
-    target_folder_id = request.form.get('target_folder_id', None)
-    current_folder_id = request.form.get('current_folder_id', None)
-    
-    if target_folder_id:
-        target_folder_id = int(target_folder_id) if target_folder_id else None
-    if current_folder_id:
-        current_folder_id = int(current_folder_id)
+    target_folder_id = safe_int_id(request.form.get('target_folder_id'))
+    current_folder_id = safe_int_id(request.form.get('current_folder_id'))
     
     item = FileItem.query.filter_by(id=item_id, user_id=user_id).first()
     
@@ -491,9 +485,7 @@ def delete_item(item_id):
     user_id = current_user.id
     username = current_user.username
     
-    parent_folder_id = request.form.get('parent_folder_id', None)
-    if parent_folder_id:
-        parent_folder_id = int(parent_folder_id)
+    parent_folder_id = safe_int_id(request.form.get('parent_folder_id'))
     
     item = FileItem.query.filter_by(id=item_id, user_id=user_id).first()
     
