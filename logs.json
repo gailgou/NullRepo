@@ -1,0 +1,130 @@
+[
+  {
+    "id": 16,
+    "timestamp": "2026-04-22 18:26:13",
+    "action": "签到",
+    "member_name": "11",
+    "details": "剩余次数: 9",
+    "result": "成功"
+  },
+  {
+    "id": 15,
+    "timestamp": "2026-04-22 18:25:34",
+    "action": "导出会员列表",
+    "member_name": "系统",
+    "details": "导出到: /Users/goumiaoqiong/Desktop/members_export.csv, 共 7 条记录",
+    "result": "成功"
+  },
+  {
+    "id": 14,
+    "timestamp": "2026-04-22 18:25:26",
+    "action": "注销会员",
+    "member_name": "656",
+    "details": "卡号: 7",
+    "result": "成功"
+  },
+  {
+    "id": 13,
+    "timestamp": "2026-04-22 18:25:13",
+    "action": "升级卡种",
+    "member_name": "2121",
+    "details": "卡种: 月卡 -> 季卡, 新有效期: 2026-09-19, 剩余次数: 31",
+    "result": "成功"
+  },
+  {
+    "id": 12,
+    "timestamp": "2026-04-22 18:25:03",
+    "action": "续费",
+    "member_name": "2121",
+    "details": "有效期: 2026-05-22 -> 2026-06-21, 次数: 0 -> 1",
+    "result": "成功"
+  },
+  {
+    "id": 11,
+    "timestamp": "2026-04-22 18:24:52",
+    "action": "签到",
+    "member_name": "2121",
+    "details": "剩余次数不足",
+    "result": "失败"
+  },
+  {
+    "id": 10,
+    "timestamp": "2026-04-22 18:24:46",
+    "action": "签到",
+    "member_name": "2121",
+    "details": "剩余次数: 0",
+    "result": "成功"
+  },
+  {
+    "id": 9,
+    "timestamp": "2026-04-22 18:24:39",
+    "action": "签到",
+    "member_name": "44",
+    "details": "剩余次数: 119",
+    "result": "成功"
+  },
+  {
+    "id": 8,
+    "timestamp": "2026-04-22 18:24:14",
+    "action": "新增会员",
+    "member_name": "2121",
+    "details": "卡号: 8, 卡种: 月卡, 有效期: 2026-05-22, 次数: 1",
+    "result": "成功"
+  },
+  {
+    "id": 7,
+    "timestamp": "2026-04-22 18:24:07",
+    "action": "新增会员",
+    "member_name": "656",
+    "details": "卡号: 7, 卡种: 月卡, 有效期: 2026-05-22, 次数: 0",
+    "result": "成功"
+  },
+  {
+    "id": 6,
+    "timestamp": "2026-04-22 18:23:55",
+    "action": "新增会员",
+    "member_name": "国旗",
+    "details": "卡号: 6, 卡种: 月卡, 有效期: 2026-03-22, 次数: 10",
+    "result": "成功"
+  },
+  {
+    "id": 5,
+    "timestamp": "2026-04-22 18:23:24",
+    "action": "新增会员",
+    "member_name": "55",
+    "details": "卡号: 5, 卡种: 月卡, 有效期: 2026-04-23, 次数: 10",
+    "result": "成功"
+  },
+  {
+    "id": 4,
+    "timestamp": "2026-04-22 18:21:57",
+    "action": "新增会员",
+    "member_name": "44",
+    "details": "卡号: 4, 卡种: 年卡, 有效期: 2027-04-22, 次数: 120",
+    "result": "成功"
+  },
+  {
+    "id": 3,
+    "timestamp": "2026-04-22 18:21:49",
+    "action": "新增会员",
+    "member_name": "33",
+    "details": "卡号: 3, 卡种: 半年卡, 有效期: 2026-10-19, 次数: 60",
+    "result": "成功"
+  },
+  {
+    "id": 2,
+    "timestamp": "2026-04-22 18:21:41",
+    "action": "新增会员",
+    "member_name": "22",
+    "details": "卡号: 2, 卡种: 季卡, 有效期: 2026-07-21, 次数: 30",
+    "result": "成功"
+  },
+  {
+    "id": 1,
+    "timestamp": "2026-04-22 18:21:32",
+    "action": "新增会员",
+    "member_name": "11",
+    "details": "卡号: 1, 卡种: 月卡, 有效期: 2026-05-22, 次数: 10",
+    "result": "成功"
+  }
+]
