@@ -1,11 +1,15 @@
 import os
 from datetime import datetime, timedelta
-from flask import Flask, request, jsonify, session
+from flask import Flask, request, jsonify, session, send_from_directory
 from flask_cors import CORS
 from flask_login import LoginManager, login_user, logout_user, login_required, current_user
 from models import db, User, Poll, PollOption, VoteRecord
 
+basedir = os.path.abspath(os.path.dirname(__file__))
+frontend_dir = os.path.join(os.path.dirname(basedir), 'frontend')
+
 app = Flask(__name__)
+
 app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY', 'dev_secret_key_123')
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vote_system.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
@@ -17,6 +21,24 @@ db.init_app(app)
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = 'login'
+
+@app.route('/')
+def index():
+    return send_from_directory(frontend_dir, 'index.html')
+
+@app.route('/js/<path:filename>')
+def serve_js(filename):
+    return send_from_directory(os.path.join(frontend_dir, 'js'), filename)
+
+@app.route('/css/<path:filename>')
+def serve_css(filename):
+    return send_from_directory(os.path.join(frontend_dir, 'css'), filename)
+
+@app.route('/<path:filename>')
+def serve_static(filename):
+    if filename.startswith('api/'):
+        return jsonify({'error': 'Not found'}), 404
+    return send_from_directory(frontend_dir, filename)
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -352,4 +374,4 @@ with app.app_context():
         print("Admin user created: admin / admin123")
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=True, host='0.0.0.0', port=8888)
