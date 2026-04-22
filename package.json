@@ -1,0 +1,46 @@
+{
+  "name": "task-management-system",
+  "version": "1.0.0",
+  "description": "本地桌面版任务协作管理系统",
+  "main": "electron/main.js",
+  "productName": "任务协作管理系统",
+  "scripts": {
+    "dev": "concurrently \"npm run dev:vite\" \"npm run dev:electron\"",
+    "dev:vite": "vite",
+    "dev:electron": "wait-on http://localhost:3000 && cross-env NODE_ENV=development electron .",
+    "build": "npm run build:vite && npm run build:electron",
+    "build:vite": "vite build",
+    "build:electron": "electron-builder",
+    "start": "electron ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gailgou/NullRepo.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/gailgou/NullRepo/issues"
+  },
+  "homepage": "https://github.com/gailgou/NullRepo#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "electron": "^41.2.2",
+    "pinia": "^3.0.4",
+    "uuid": "^14.0.0",
+    "vue": "^3.5.32",
+    "vue-router": "^5.0.4"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/uuid": "^10.0.0",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "concurrently": "^9.2.1",
+    "cross-env": "^10.1.0",
+    "electron-builder": "^26.8.1",
+    "vite": "^8.0.9",
+    "wait-on": "^9.0.5"
+  }
+}
