@@ -1,0 +1,340 @@
+{% extends "base.html" %}
+
+{% block title %}云盘{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-2 sidebar p-0">
+            <div class="p-3 border-bottom">
+                <h4 class="mb-0"><i class="bi bi-cloud-fill text-primary"></i> 云盘</h4>
+                <small class="text-muted">欢迎, {{ current_user.username }}</small>
+            </div>
+            <div class="p-2">
+                <a href="{{ url_for('main.index') }}" class="sidebar-link active">
+                    <i class="bi bi-folder"></i> 我的文件
+                </a>
+                <a href="{{ url_for('logs.view_logs') }}" class="sidebar-link">
+                    <i class="bi bi-journal-text"></i> 操作日志
+                </a>
+                <a href="{{ url_for('auth.logout') }}" class="sidebar-link">
+                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-10 p-4">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb mb-0">
+                            <li class="breadcrumb-item">
+                                <a href="{{ url_for('main.index') }}">根目录</a>
+                            </li>
+                            {% for ancestor in ancestors %}
+                            <li class="breadcrumb-item">
+                                <a href="{{ url_for('main.index', folder_id=ancestor.id) }}">{{ ancestor.name }}</a>
+                            </li>
+                            {% endfor %}
+                        </ol>
+                    </nav>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#createFolderModal">
+                        <i class="bi bi-folder-plus"></i> 新建文件夹
+                    </button>
+                    <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                        <i class="bi bi-upload"></i> 上传文件
+                    </button>
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>排序方式:</span>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('main.index', folder_id=current_folder.id if current_folder.id != 0 else None, sort_by='name', sort_order='asc' if sort_order != 'asc' or sort_by != 'name' else 'desc') }}" 
+                           class="btn {% if sort_by == 'name' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            名称 {% if sort_by == 'name' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+                        </a>
+                        <a href="{{ url_for('main.index', folder_id=current_folder.id if current_folder.id != 0 else None, sort_by='time', sort_order='asc' if sort_order != 'asc' or sort_by != 'time' else 'desc') }}" 
+                           class="btn {% if sort_by == 'time' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            时间 {% if sort_by == 'time' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+                        </a>
+                        <a href="{{ url_for('main.index', folder_id=current_folder.id if current_folder.id != 0 else None, sort_by='size', sort_order='asc' if sort_order != 'asc' or sort_by != 'size' else 'desc') }}" 
+                           class="btn {% if sort_by == 'size' %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            大小 {% if sort_by == 'size' %}{% if sort_order == 'asc' %}↑{% else %}↓{% endif %}{% endif %}
+                        </a>
+                    </div>
+                </div>
+            </div>
+            
+            {% if folders %}
+            <div class="mb-4">
+                <h6 class="text-muted mb-3">文件夹</h6>
+                {% for folder in folders %}
+                <div class="file-item">
+                    <div class="file-icon folder-icon">
+                        <i class="bi bi-folder-fill"></i>
+                    </div>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-0">{{ folder.name }}</h6>
+                        <small class="text-muted">创建于: {{ folder.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('main.index', folder_id=folder.id) }}" class="btn btn-sm btn-outline-primary action-btn">
+                            <i class="bi bi-folder2-open"></i> 打开
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-warning action-btn" 
+                                data-bs-toggle="modal" data-bs-target="#renameModal"
+                                data-id="{{ folder.id }}" data-name="{{ folder.name }}" data-type="folder">
+                            <i class="bi bi-pencil"></i> 重命名
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info action-btn"
+                                data-bs-toggle="modal" data-bs-target="#moveModal"
+                                data-id="{{ folder.id }}" data-name="{{ folder.name }}" data-type="folder">
+                            <i class="bi bi-arrows-move"></i> 移动
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger action-btn"
+                                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                data-id="{{ folder.id }}" data-name="{{ folder.name }}" data-type="文件夹">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            {% if files %}
+            <div>
+                <h6 class="text-muted mb-3">文件</h6>
+                {% for file in files %}
+                <div class="file-item">
+                    <div class="file-icon 
+                        {% if file.file_type == 'image' %}image-icon
+                        {% elif file.file_type == 'document' %}document-icon
+                        {% elif file.file_type == 'archive' %}archive-icon
+                        {% elif file.file_type == 'media' %}media-icon
+                        {% else %}other-icon{% endif %}">
+                        {% if file.file_type == 'image' %}
+                        <i class="bi bi-image"></i>
+                        {% elif file.file_type == 'document' %}
+                        <i class="bi bi-file-earmark-text"></i>
+                        {% elif file.file_type == 'archive' %}
+                        <i class="bi bi-file-earmark-zip"></i>
+                        {% elif file.file_type == 'media' %}
+                        <i class="bi bi-film"></i>
+                        {% else %}
+                        <i class="bi bi-file-earmark"></i>
+                        {% endif %}
+                    </div>
+                    <div class="flex-grow-1">
+                        <h6 class="mb-0">{{ file.name }}</h6>
+                        <small class="text-muted">
+                            {% if file.file_size %}
+                            {{ (file.file_size / 1024)|round(2) }} KB
+                            {% endif %}
+                            · 创建于: {{ file.created_at.strftime('%Y-%m-%d %H:%M') }}
+                        </small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('files.download_file', file_id=file.id) }}" class="btn btn-sm btn-outline-success action-btn">
+                            <i class="bi bi-download"></i> 下载
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-warning action-btn"
+                                data-bs-toggle="modal" data-bs-target="#renameModal"
+                                data-id="{{ file.id }}" data-name="{{ file.name }}" data-type="file">
+                            <i class="bi bi-pencil"></i> 重命名
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-info action-btn"
+                                data-bs-toggle="modal" data-bs-target="#moveModal"
+                                data-id="{{ file.id }}" data-name="{{ file.name }}" data-type="file">
+                            <i class="bi bi-arrows-move"></i> 移动
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger action-btn"
+                                data-bs-toggle="modal" data-bs-target="#deleteModal"
+                                data-id="{{ file.id }}" data-name="{{ file.name }}" data-type="文件">
+                            <i class="bi bi-trash"></i> 删除
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            
+            {% if not folders and not files %}
+            <div class="text-center py-5">
+                <i class="bi bi-folder2-open text-muted" style="font-size: 64px;"></i>
+                <h5 class="text-muted mt-3">文件夹为空</h5>
+                <p class="text-muted">上传文件或创建文件夹开始使用</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">上传文件</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('files.upload_file') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">选择文件</label>
+                        <input type="file" class="form-control" id="file" name="file" required>
+                    </div>
+                    <div class="form-text">
+                        支持的格式: txt, pdf, doc, docx, xls, xlsx, ppt, pptx, jpg, jpeg, png, gif, bmp, zip, rar, 7z, mp3, mp4, wav, avi, mov<br>
+                        最大文件大小: 100MB
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary">上传</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="createFolderModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">新建文件夹</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('files.create_folder') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
+                    <div class="mb-3">
+                        <label for="folder_name" class="form-label">文件夹名称</label>
+                        <input type="text" class="form-control" id="folder_name" name="folder_name" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-success">创建</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="renameModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">重命名</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="renameForm" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
+                    <div class="mb-3">
+                        <label for="new_name" class="form-label">新名称</label>
+                        <input type="text" class="form-control" id="new_name" name="new_name" required>
+                    </div>
+                    <small class="text-muted">当前名称: <span id="current_name"></span></small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-warning">确认</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="moveModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">移动到</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="moveForm" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="current_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
+                    <div class="mb-3">
+                        <label for="target_folder_id" class="form-label">选择目标文件夹</label>
+                        <select class="form-select" id="target_folder_id" name="target_folder_id">
+                            <option value="">根目录</option>
+                            {% for folder in folder_tree %}
+                            <option value="{{ folder.id }}">{{ folder.full_path }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <small class="text-muted">当前项目: <span id="move_item_name"></span></small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-info">确认移动</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">确认删除</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="deleteForm" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" name="parent_folder_id" value="{{ current_folder.id if current_folder and current_folder.name != '根目录' else '' }}">
+                    <p>确定要删除 <strong id="delete_name"></strong> 吗？</p>
+                    <p class="text-danger"><small>此操作不可撤销</small></p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-danger">确认删除</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+{% endblock %}
+
+{% block scripts %}
+<script>
+var renameModal = document.getElementById('renameModal');
+renameModal.addEventListener('show.bs.modal', function(event) {
+    var button = event.relatedTarget;
+    var id = button.getAttribute('data-id');
+    var name = button.getAttribute('data-name');
+    document.getElementById('renameForm').action = '/files/rename/' + id;
+    document.getElementById('new_name').value = name;
+    document.getElementById('current_name').textContent = name;
+});
+
+var moveModal = document.getElementById('moveModal');
+moveModal.addEventListener('show.bs.modal', function(event) {
+    var button = event.relatedTarget;
+    var id = button.getAttribute('data-id');
+    var name = button.getAttribute('data-name');
+    document.getElementById('moveForm').action = '/files/move/' + id;
+    document.getElementById('move_item_name').textContent = name;
+});
+
+var deleteModal = document.getElementById('deleteModal');
+deleteModal.addEventListener('show.bs.modal', function(event) {
+    var button = event.relatedTarget;
+    var id = button.getAttribute('data-id');
+    var name = button.getAttribute('data-name');
+    var type = button.getAttribute('data-type');
+    document.getElementById('deleteForm').action = '/files/delete/' + id;
+    document.getElementById('delete_name').textContent = type + ': ' + name;
+});
+</script>
+{% endblock %}

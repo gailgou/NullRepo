@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}云盘{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background-color: #f8f9fa;
+            border-right: 1px solid #dee2e6;
+        }
+        .sidebar-link {
+            padding: 12px 20px;
+            display: block;
+            color: #495057;
+            text-decoration: none;
+            border-radius: 0.375rem;
+            margin: 4px 8px;
+        }
+        .sidebar-link:hover, .sidebar-link.active {
+            background-color: #e9ecef;
+            color: #0d6efd;
+        }
+        .file-item {
+            border: 1px solid #dee2e6;
+            border-radius: 0.5rem;
+            padding: 12px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            transition: all 0.2s;
+        }
+        .file-item:hover {
+            background-color: #f8f9fa;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 0.375rem;
+            margin-right: 12px;
+            font-size: 20px;
+        }
+        .folder-icon {
+            background-color: #fff3cd;
+            color: #ffc107;
+        }
+        .image-icon {
+            background-color: #d1ecf1;
+            color: #0dcaf0;
+        }
+        .document-icon {
+            background-color: #f8d7da;
+            color: #dc3545;
+        }
+        .archive-icon {
+            background-color: #d4edda;
+            color: #198754;
+        }
+        .media-icon {
+            background-color: #e2d5f1;
+            color: #6f42c1;
+        }
+        .other-icon {
+            background-color: #e2e3e5;
+            color: #6c757d;
+        }
+        .breadcrumb-item + .breadcrumb-item::before {
+            content: "/";
+        }
+        .action-btn {
+            padding: 4px 8px;
+            font-size: 14px;
+        }
+        .flash-message {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+            max-width: 400px;
+        }
+    </style>
+</head>
+<body>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="flash-message">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>
