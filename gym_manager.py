@@ -25,9 +25,11 @@ class GymMemberManager:
         self.logs = self.load_logs()
         
         self.selected_member_id = None
+        self.buttons = {}
         
         self.create_widgets()
         self.refresh_member_list()
+        self.update_button_states()
         
     def load_config(self):
         config_path = os.path.join(os.path.dirname(__file__), 'config.json')
@@ -149,13 +151,26 @@ class GymMemberManager:
         button_frame = ttk.Frame(parent)
         button_frame.pack(fill=tk.X, pady=(0, 10))
         
-        ttk.Button(button_frame, text="新增会员", command=self.add_member_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="编辑会员", command=self.edit_member_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="签到/刷卡", command=self.checkin_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="续费", command=self.renew_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="升级卡种", command=self.upgrade_dialog).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="注销会员", command=self.delete_member).pack(side=tk.LEFT, padx=5)
-        ttk.Button(button_frame, text="导出会员", command=self.export_members).pack(side=tk.LEFT, padx=5)
+        self.buttons['add'] = ttk.Button(button_frame, text="新增会员", command=self.add_member_dialog)
+        self.buttons['add'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['edit'] = ttk.Button(button_frame, text="编辑会员", command=self.edit_member_dialog)
+        self.buttons['edit'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['checkin'] = ttk.Button(button_frame, text="签到/刷卡", command=self.checkin_dialog)
+        self.buttons['checkin'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['renew'] = ttk.Button(button_frame, text="续费", command=self.renew_dialog)
+        self.buttons['renew'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['upgrade'] = ttk.Button(button_frame, text="升级卡种", command=self.upgrade_dialog)
+        self.buttons['upgrade'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['delete'] = ttk.Button(button_frame, text="注销会员", command=self.delete_member)
+        self.buttons['delete'].pack(side=tk.LEFT, padx=5)
+        
+        self.buttons['export'] = ttk.Button(button_frame, text="导出会员", command=self.export_members)
+        self.buttons['export'].pack(side=tk.LEFT, padx=5)
     
     def create_log_section(self, parent):
         title_frame = ttk.Frame(parent)
@@ -252,6 +267,17 @@ class GymMemberManager:
         self.status_var.set("全部")
         self.refresh_member_list()
     
+    def update_button_states(self):
+        has_selection = self.selected_member_id is not None
+        
+        self.buttons['add']['state'] = 'normal'
+        self.buttons['edit']['state'] = 'normal' if has_selection else 'disabled'
+        self.buttons['checkin']['state'] = 'normal' if has_selection else 'disabled'
+        self.buttons['renew']['state'] = 'normal' if has_selection else 'disabled'
+        self.buttons['upgrade']['state'] = 'normal' if has_selection else 'disabled'
+        self.buttons['delete']['state'] = 'normal' if has_selection else 'disabled'
+        self.buttons['export']['state'] = 'normal'
+    
     def on_member_select(self, event=None):
         selected_items = self.member_tree.selection()
         if selected_items:
@@ -259,6 +285,9 @@ class GymMemberManager:
             values = self.member_tree.item(item, "values")
             if values:
                 self.selected_member_id = int(values[0])
+        else:
+            self.selected_member_id = None
+        self.update_button_states()
     
     def add_member_dialog(self):
         dialog = tk.Toplevel(self.root)
@@ -484,7 +513,7 @@ class GymMemberManager:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("会员续费")
-        dialog.geometry("400x300")
+        dialog.geometry("420x380")
         dialog.resizable(False, False)
         dialog.transient(self.root)
         dialog.grab_set()
@@ -557,7 +586,7 @@ class GymMemberManager:
         
         dialog = tk.Toplevel(self.root)
         dialog.title("升级卡种")
-        dialog.geometry("400x300")
+        dialog.geometry("420x420")
         dialog.resizable(False, False)
         dialog.transient(self.root)
         dialog.grab_set()
@@ -581,38 +610,59 @@ class GymMemberManager:
         card_type_combo.grid(row=4, column=1, sticky=tk.W, pady=5)
         card_type_combo.set(member['card_type'])
         
+        ttk.Label(info_frame, text="赠送次数:").grid(row=5, column=0, sticky=tk.W, pady=5)
+        extra_count_var = tk.StringVar(value="0")
+        extra_count_entry = ttk.Entry(info_frame, textvariable=extra_count_var, width=29)
+        extra_count_entry.grid(row=5, column=1, sticky=tk.W, pady=5)
+        
+        ttk.Label(info_frame, text="(额外赠送的次数，可选)").grid(row=6, column=0, columnspan=2, sticky=tk.W, padx=5)
+        
         button_frame = ttk.Frame(dialog)
         button_frame.pack(pady=10)
         
         def perform_upgrade():
             new_card_type = card_type_var.get()
-            if new_card_type == member['card_type']:
-                messagebox.showwarning("提示", "请选择不同的卡种")
+            
+            try:
+                extra_count = int(extra_count_var.get())
+            except ValueError:
+                messagebox.showerror("错误", "赠送次数必须是数字")
+                return
+            
+            if new_card_type == member['card_type'] and extra_count == 0:
+                messagebox.showwarning("提示", "请选择不同的卡种或输入赠送次数")
                 return
             
             old_card_type = member['card_type']
-            member['card_type'] = new_card_type
+            old_expiry = member['expiry_date']
+            old_count = member['remaining_count']
             
-            for ct in self.config['card_types']:
-                if ct['name'] == new_card_type:
-                    current_expiry = datetime.strptime(member['expiry_date'], "%Y-%m-%d").date()
-                    today = datetime.now().date()
-                    
-                    if current_expiry < today:
-                        new_expiry = today + timedelta(days=ct['default_days'])
-                    else:
-                        new_expiry = current_expiry + timedelta(days=ct['default_days'])
-                    
-                    member['expiry_date'] = new_expiry.strftime("%Y-%m-%d")
-                    member['remaining_count'] += ct['default_count']
-                    break
+            if new_card_type != member['card_type']:
+                member['card_type'] = new_card_type
+                
+                for ct in self.config['card_types']:
+                    if ct['name'] == new_card_type:
+                        current_expiry = datetime.strptime(member['expiry_date'], "%Y-%m-%d").date()
+                        today = datetime.now().date()
+                        
+                        if current_expiry < today:
+                            new_expiry = today + timedelta(days=ct['default_days'])
+                        else:
+                            new_expiry = current_expiry + timedelta(days=ct['default_days'])
+                        
+                        member['expiry_date'] = new_expiry.strftime("%Y-%m-%d")
+                        member['remaining_count'] += ct['default_count']
+                        break
+            
+            if extra_count > 0:
+                member['remaining_count'] += extra_count
             
             self.save_members()
             self.add_log("升级卡种", member['name'], 
-                        f"卡种: {old_card_type} -> {new_card_type}, 新有效期: {member['expiry_date']}, 剩余次数: {member['remaining_count']}")
+                        f"卡种: {old_card_type} -> {member['card_type']}, 有效期: {old_expiry} -> {member['expiry_date']}, 次数: {old_count} -> {member['remaining_count']}")
             self.refresh_member_list()
             dialog.destroy()
-            messagebox.showinfo("成功", f"卡种升级成功！\n新卡种: {new_card_type}\n新有效期: {member['expiry_date']}\n剩余次数: {member['remaining_count']}")
+            messagebox.showinfo("成功", f"卡种升级成功！\n新卡种: {member['card_type']}\n新有效期: {member['expiry_date']}\n剩余次数: {member['remaining_count']}")
         
         ttk.Button(button_frame, text="确认升级", command=perform_upgrade).pack(side=tk.LEFT, padx=10)
         ttk.Button(button_frame, text="取消", command=dialog.destroy).pack(side=tk.LEFT, padx=10)
