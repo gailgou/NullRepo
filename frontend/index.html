@@ -56,11 +56,6 @@
                             <label for="register-confirm-password">确认密码</label>
                             <input type="password" id="register-confirm-password" name="confirm-password" required>
                         </div>
-                        <div class="form-group">
-                            <label class="checkbox-label">
-                                <input type="checkbox" id="register-as-admin"> 注册为管理员
-                            </label>
-                        </div>
                         <button type="submit" class="btn btn-primary btn-block">注册</button>
                     </form>
                     <p class="auth-switch">已有账号？<a href="#" onclick="showPage('login')">立即登录</a></p>
@@ -170,6 +165,13 @@
                         <div class="form-group">
                             <label for="edit-poll-end-time">结束时间</label>
                             <input type="datetime-local" id="edit-poll-end-time" name="end-time">
+                        </div>
+                        <div class="form-group">
+                            <label>投票选项</label>
+                            <div id="edit-poll-options-container">
+                            </div>
+                            <button type="button" class="btn btn-secondary btn-sm mt-1" id="edit-add-option-btn">+ 添加选项</button>
+                            <p id="edit-options-note" class="text-muted mt-1" style="font-size: 0.875rem; color: #666; margin-top: 0.5rem;"></p>
                         </div>
                         <div class="form-group">
                             <label class="checkbox-label">

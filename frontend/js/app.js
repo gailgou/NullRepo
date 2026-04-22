@@ -38,6 +38,7 @@ function setupEventListeners() {
     document.getElementById('poll-type').addEventListener('change', handlePollTypeChange);
     document.getElementById('edit-poll-type').addEventListener('change', handleEditPollTypeChange);
     document.getElementById('add-option-btn').addEventListener('click', addOptionInput);
+    document.getElementById('edit-add-option-btn').addEventListener('click', addEditOptionInput);
 }
 
 function showPage(pageName) {
@@ -149,7 +150,6 @@ async function handleRegister(e) {
     const username = document.getElementById('register-username').value;
     const password = document.getElementById('register-password').value;
     const confirmPassword = document.getElementById('register-confirm-password').value;
-    const isAdmin = document.getElementById('register-as-admin').checked;
     
     if (password !== confirmPassword) {
         showAlert('两次密码输入不一致');
@@ -164,8 +164,7 @@ async function handleRegister(e) {
             },
             body: JSON.stringify({ 
                 username, 
-                password,
-                is_admin: isAdmin
+                password
             })
         });
         
@@ -741,6 +740,45 @@ async function editPoll(pollId) {
                 document.getElementById('edit-poll-end-time').value = formatDateTimeLocal(endDate);
             }
             
+            const totalVotes = poll.total_votes || 0;
+            const hasVotes = totalVotes > 0;
+            
+            const optionsContainer = document.getElementById('edit-poll-options-container');
+            optionsContainer.innerHTML = '';
+            
+            if (poll.options && poll.options.length > 0) {
+                poll.options.forEach((option, index) => {
+                    const optionGroup = document.createElement('div');
+                    optionGroup.className = 'option-input-group';
+                    
+                    const removeBtnDisabled = hasVotes ? 'disabled' : '';
+                    
+                    optionGroup.innerHTML = `
+                        <input type="text" class="option-input" value="${escapeHtml(option.text)}" data-option-id="${option.id}" required>
+                        <button type="button" class="btn btn-danger btn-sm remove-edit-option-btn" ${removeBtnDisabled}>-</button>
+                    `;
+                    
+                    optionsContainer.appendChild(optionGroup);
+                });
+            }
+            
+            const noteElement = document.getElementById('edit-options-note');
+            if (hasVotes) {
+                noteElement.textContent = '注意：该投票已有投票记录，只能修改选项文本或添加新选项，无法删除现有选项。';
+                noteElement.style.color = '#856404';
+            } else {
+                noteElement.textContent = '该投票暂无投票记录，可以自由添加、修改和删除选项。';
+                noteElement.style.color = '#155724';
+            }
+            
+            document.querySelectorAll('.remove-edit-option-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (!this.disabled) {
+                        this.parentElement.remove();
+                    }
+                });
+            });
+            
             showPage('edit-poll');
         } else {
             showAlert(data.message || '加载投票详情失败');
@@ -748,6 +786,26 @@ async function editPoll(pollId) {
     } catch (error) {
         showAlert('网络错误，请重试');
     }
+}
+
+function addEditOptionInput() {
+    const container = document.getElementById('edit-poll-options-container');
+    const optionGroups = container.querySelectorAll('.option-input-group');
+    const newIndex = optionGroups.length + 1;
+    
+    const newGroup = document.createElement('div');
+    newGroup.className = 'option-input-group';
+    newGroup.innerHTML = `
+        <input type="text" class="option-input" placeholder="新选项 ${newIndex}" data-option-id="new" required>
+        <button type="button" class="btn btn-danger btn-sm remove-edit-option-btn">-</button>
+    `;
+    
+    const removeBtn = newGroup.querySelector('.remove-edit-option-btn');
+    removeBtn.addEventListener('click', function() {
+        this.parentElement.remove();
+    });
+    
+    container.appendChild(newGroup);
 }
 
 function formatDateTimeLocal(date) {
@@ -788,6 +846,31 @@ async function handleEditPoll(e) {
     
     if (endTime) {
         pollData.end_time = new Date(endTime).toISOString();
+    }
+    
+    const optionInputs = document.querySelectorAll('#edit-poll-options-container .option-input');
+    const options = [];
+    
+    optionInputs.forEach(input => {
+        const optionId = input.dataset.optionId;
+        const optionText = input.value.trim();
+        
+        if (optionText) {
+            if (optionId && optionId !== 'new') {
+                options.push({
+                    id: parseInt(optionId),
+                    text: optionText
+                });
+            } else {
+                options.push({
+                    text: optionText
+                });
+            }
+        }
+    });
+    
+    if (options.length > 0) {
+        pollData.options = options;
     }
     
     try {

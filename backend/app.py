@@ -61,9 +61,6 @@ def register():
     user = User(username=data['username'])
     user.set_password(data['password'])
     
-    if data.get('is_admin'):
-        user.is_admin = True
-    
     db.session.add(user)
     db.session.commit()
     
@@ -216,6 +213,10 @@ def update_poll(poll_id):
         return jsonify({'success': False, 'message': '只有管理员可以编辑投票'}), 403
     
     poll = Poll.query.get_or_404(poll_id)
+    
+    if poll.created_by != current_user.id:
+        return jsonify({'success': False, 'message': '您只能编辑自己创建的投票'}), 403
+    
     data = request.get_json()
     
     if data.get('title'):
@@ -251,6 +252,43 @@ def update_poll(poll_id):
     if 'is_active' in data:
         poll.is_active = data['is_active']
     
+    if 'options' in data:
+        total_votes = VoteRecord.query.filter_by(poll_id=poll.id).count()
+        options_data = data['options']
+        
+        if total_votes == 0:
+            PollOption.query.filter_by(poll_id=poll.id).delete()
+            
+            for option_item in options_data:
+                if isinstance(option_item, dict):
+                    opt_text = option_item.get('text', '').strip()
+                else:
+                    opt_text = str(option_item).strip()
+                
+                if opt_text:
+                    option = PollOption(poll_id=poll.id, text=opt_text)
+                    db.session.add(option)
+        else:
+            existing_options = {opt.id: opt for opt in poll.options}
+            
+            for option_item in options_data:
+                if isinstance(option_item, dict):
+                    opt_id = option_item.get('id')
+                    opt_text = option_item.get('text', '').strip()
+                else:
+                    opt_id = None
+                    opt_text = str(option_item).strip()
+                
+                if not opt_text:
+                    continue
+                
+                if opt_id and opt_id in existing_options:
+                    existing_options[opt_id].text = opt_text
+                    del existing_options[opt_id]
+                else:
+                    new_option = PollOption(poll_id=poll.id, text=opt_text)
+                    db.session.add(new_option)
+    
     db.session.commit()
     
     return jsonify({'success': True, 'message': '投票更新成功', 'poll': poll.to_dict()})
@@ -262,6 +300,13 @@ def deactivate_poll(poll_id):
         return jsonify({'success': False, 'message': '只有管理员可以下架投票'}), 403
     
     poll = Poll.query.get_or_404(poll_id)
+    
+    if poll.created_by != current_user.id:
+        return jsonify({'success': False, 'message': '您只能下架自己创建的投票'}), 403
+    
+    if not poll.is_active:
+        return jsonify({'success': False, 'message': '该投票已经下架了'}), 400
+    
     poll.is_active = False
     db.session.commit()
     
