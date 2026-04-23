@@ -148,19 +148,33 @@ class MainWindow:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _create_statistics_tab(self):
-        statistics_frame = ttk.Frame(self.notebook, padding=20)
+        style = ttk.Style()
+        style.configure("Stats.TFrame", background="#f7f9fc")
+        style.configure("Stats.TLabel", background="#f7f9fc")
+        style.configure("Card.TFrame", background="#ffffff")
+        style.configure("Card.TLabel", background="#ffffff")
+        style.configure("Title.TLabel", background="#f7f9fc", font=("Arial", 18, "bold"))
+        style.configure("CardTitle.TLabel", background="#ffffff", font=("Arial", 11), foreground="#666666")
+        style.configure("CardValue.TLabel", background="#ffffff", font=("Arial", 24, "bold"))
+        style.configure("FinanceCard.TFrame", background="#ffffff")
+        style.configure("FinanceCardTitle.TLabel", background="#ffffff", font=("Arial", 12), foreground="#666666")
+        style.configure("FinanceCardValue.TLabel", background="#ffffff", font=("Arial", 28, "bold"))
+        style.configure("TLabelframe", background="#f7f9fc")
+        style.configure("TLabelframe.Label", background="#f7f9fc", font=("Arial", 11, "bold"))
+        
+        statistics_frame = ttk.Frame(self.notebook, padding=20, style="Stats.TFrame")
         self.notebook.add(statistics_frame, text="统计信息")
         
-        main_container = ttk.Frame(statistics_frame)
+        main_container = ttk.Frame(statistics_frame, style="Stats.TFrame")
         main_container.pack(fill=tk.BOTH, expand=True)
         
-        top_frame = ttk.Frame(main_container)
-        top_frame.pack(fill=tk.X, pady=(0, 20))
+        top_frame = ttk.Frame(main_container, style="Stats.TFrame")
+        top_frame.pack(fill=tk.X, pady=(0, 25))
         
         ttk.Label(
             top_frame, 
             text="📊 数据统计概览", 
-            font=("Arial", 18, "bold")
+            style="Title.TLabel"
         ).pack(side=tk.LEFT)
         
         refresh_btn = ttk.Button(
@@ -170,74 +184,82 @@ class MainWindow:
         )
         refresh_btn.pack(side=tk.RIGHT)
         
-        cards_frame = ttk.Frame(main_container)
-        cards_frame.pack(fill=tk.X, pady=(0, 20))
+        cards_frame = ttk.Frame(main_container, style="Stats.TFrame")
+        cards_frame.pack(fill=tk.X, pady=(0, 25))
         
         self.total_items_label = self._create_stat_card(
-            cards_frame, "总物品数", "0", "#3498db", 0, 0
+            cards_frame, "总物品数", "0", "#5a86ad", 0, 0
         )
         self.on_sale_label = self._create_stat_card(
-            cards_frame, "在售物品", "0", "#2ecc71", 0, 1
+            cards_frame, "在售物品", "0", "#6ab187", 0, 1
         )
         self.sold_label = self._create_stat_card(
-            cards_frame, "已售物品", "0", "#9b59b6", 0, 2
+            cards_frame, "已售物品", "0", "#9c8bc0", 0, 2
         )
         self.off_sale_label = self._create_stat_card(
-            cards_frame, "下架物品", "0", "#e67e22", 0, 3
+            cards_frame, "下架物品", "0", "#d4a574", 0, 3
         )
         
-        finance_frame = ttk.LabelFrame(main_container, text="💰 财务统计", padding=15)
-        finance_frame.pack(fill=tk.X, pady=(0, 20))
+        finance_frame = ttk.LabelFrame(main_container, text="💰 财务统计", padding=20)
+        finance_frame.pack(fill=tk.X, pady=(0, 25))
         
-        finance_inner = ttk.Frame(finance_frame)
+        finance_inner = ttk.Frame(finance_frame, style="Stats.TFrame")
         finance_inner.pack(fill=tk.X)
         
         self.total_income_label = self._create_finance_card(
-            finance_inner, "总收入", "¥0.00", "#27ae60", 0, 0
+            finance_inner, "总收入", "¥0.00", "#5a9a6e", 0, 0
         )
         self.avg_price_label = self._create_finance_card(
-            finance_inner, "在售物品均价", "¥0.00", "#3498db", 0, 1
+            finance_inner, "在售物品均价", "¥0.00", "#5a86ad", 0, 1
         )
         
-        bottom_frame = ttk.Frame(main_container)
+        bottom_frame = ttk.Frame(main_container, style="Stats.TFrame")
         bottom_frame.pack(fill=tk.BOTH, expand=True)
         
-        status_frame = ttk.LabelFrame(bottom_frame, text="📈 状态分布", padding=15)
-        status_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        status_frame = ttk.LabelFrame(bottom_frame, text="📈 状态分布", padding=20)
+        status_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 12))
         
         self.status_labels = {}
         statuses = ["在售", "已售", "下架"]
-        colors = ["#2ecc71", "#9b59b6", "#e67e22"]
+        colors = ["#6ab187", "#9c8bc0", "#d4a574"]
         for i, (status, color) in enumerate(zip(statuses, colors)):
-            status_item_frame = ttk.Frame(status_frame)
-            status_item_frame.pack(fill=tk.X, pady=5)
+            status_item_frame = ttk.Frame(status_frame, style="Stats.TFrame")
+            status_item_frame.pack(fill=tk.X, pady=8)
             
-            color_indicator = tk.Frame(status_item_frame, bg=color, width=20, height=20)
-            color_indicator.pack(side=tk.LEFT, padx=(0, 10))
+            color_indicator = tk.Frame(
+                status_item_frame, 
+                bg=color, 
+                width=16, 
+                height=16,
+                relief="flat"
+            )
+            color_indicator.pack(side=tk.LEFT, padx=(0, 12))
             
             ttk.Label(
                 status_item_frame, 
                 text=f"{status}:", 
-                font=("Arial", 12)
+                font=("Arial", 12),
+                foreground="#555555"
             ).pack(side=tk.LEFT)
             
             count_label = ttk.Label(
                 status_item_frame, 
                 text="0 件 (0%)", 
-                font=("Arial", 12, "bold")
+                font=("Arial", 12, "bold"),
+                foreground="#444444"
             )
             count_label.pack(side=tk.RIGHT)
             self.status_labels[status] = count_label
         
-        category_frame = ttk.LabelFrame(bottom_frame, text="🏷️ 类别分布", padding=15)
-        category_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(10, 0))
+        category_frame = ttk.LabelFrame(bottom_frame, text="🏷️ 类别分布", padding=20)
+        category_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(12, 0))
         
-        category_inner = ttk.Frame(category_frame)
+        category_inner = ttk.Frame(category_frame, style="Stats.TFrame")
         category_inner.pack(fill=tk.BOTH, expand=True)
         
-        self.category_canvas = tk.Canvas(category_inner, highlightthickness=0)
+        self.category_canvas = tk.Canvas(category_inner, highlightthickness=0, bg="#f7f9fc")
         scrollbar = ttk.Scrollbar(category_inner, orient="vertical", command=self.category_canvas.yview)
-        self.category_scrollable_frame = ttk.Frame(self.category_canvas)
+        self.category_scrollable_frame = ttk.Frame(self.category_canvas, style="Stats.TFrame")
         
         self.category_scrollable_frame.bind(
             "<Configure>",
@@ -254,51 +276,55 @@ class MainWindow:
             self.category_scrollable_frame, 
             text="暂无类别数据", 
             font=("Arial", 12),
-            foreground="#999"
+            foreground="#999999"
         )
         self.no_category_label.pack(pady=20)
 
     def _create_stat_card(self, parent, title, value, color, row, column):
-        card_frame = tk.Frame(parent, bg="#f0f0f0", padx=20, pady=15)
-        card_frame.grid(row=row, column=column, padx=8, pady=8, sticky="nsew")
+        card_frame = tk.Frame(parent, bg="#ffffff", padx=25, pady=18)
+        card_frame.grid(row=row, column=column, padx=10, pady=10, sticky="nsew")
         
         parent.grid_columnconfigure(column, weight=1)
         
-        ttk.Label(
+        tk.Label(
             card_frame, 
             text=title, 
             font=("Arial", 11),
-            foreground="#555555"
+            foreground="#666666",
+            bg="#ffffff"
         ).pack()
         
-        value_label = ttk.Label(
+        value_label = tk.Label(
             card_frame, 
             text=value, 
             font=("Arial", 24, "bold"),
-            foreground=color
+            foreground=color,
+            bg="#ffffff"
         )
         value_label.pack()
         
         return value_label
 
     def _create_finance_card(self, parent, title, value, color, row, column):
-        card_frame = tk.Frame(parent, bg="#fafafa", padx=30, pady=20)
-        card_frame.grid(row=row, column=column, padx=15, pady=8, sticky="nsew")
+        card_frame = tk.Frame(parent, bg="#ffffff", padx=35, pady=22)
+        card_frame.grid(row=row, column=column, padx=15, pady=10, sticky="nsew")
         
         parent.grid_columnconfigure(column, weight=1)
         
-        ttk.Label(
+        tk.Label(
             card_frame, 
             text=title, 
             font=("Arial", 12),
-            foreground="#666666"
+            foreground="#666666",
+            bg="#ffffff"
         ).pack()
         
-        value_label = ttk.Label(
+        value_label = tk.Label(
             card_frame, 
             text=value, 
             font=("Arial", 28, "bold"),
-            foreground=color
+            foreground=color,
+            bg="#ffffff"
         )
         value_label.pack()
         
@@ -403,7 +429,11 @@ class MainWindow:
             widget.destroy()
         
         if stats['category_distribution']:
-            colors = ['#3498db', '#2ecc71', '#9b59b6', '#e67e22', '#e74c3c', '#1abc9c', '#f39c12']
+            soft_colors = [
+                '#5a86ad', '#6ab187', '#9c8bc0', '#d4a574', 
+                '#88a0c6', '#7fb38f', '#b8a2d2', '#d4b896',
+                '#6b9bc3', '#8bc4a1', '#a893c7', '#d4a886'
+            ]
             color_index = 0
             
             for category, count in stats['category_distribution'].items():
@@ -412,36 +442,42 @@ class MainWindow:
                 else:
                     percentage = 0
                 
-                category_item_frame = ttk.Frame(self.category_scrollable_frame)
-                category_item_frame.pack(fill=tk.X, pady=5, padx=5)
+                category_item_frame = ttk.Frame(self.category_scrollable_frame, style="Stats.TFrame")
+                category_item_frame.pack(fill=tk.X, pady=8, padx=5)
                 
                 color_indicator = tk.Frame(
                     category_item_frame, 
-                    bg=colors[color_index % len(colors)], 
-                    width=20, 
-                    height=20
+                    bg=soft_colors[color_index % len(soft_colors)], 
+                    width=16, 
+                    height=16,
+                    relief="flat"
                 )
-                color_indicator.pack(side=tk.LEFT, padx=(0, 10))
+                color_indicator.pack(side=tk.LEFT, padx=(0, 12))
                 
-                ttk.Label(
+                tk.Label(
                     category_item_frame, 
                     text=f"{category}:", 
-                    font=("Arial", 11)
+                    font=("Arial", 11),
+                    foreground="#555555",
+                    bg="#f7f9fc"
                 ).pack(side=tk.LEFT)
                 
-                ttk.Label(
+                tk.Label(
                     category_item_frame, 
                     text=f"{count} 件 ({percentage:.1f}%)", 
-                    font=("Arial", 11, "bold")
+                    font=("Arial", 11, "bold"),
+                    foreground="#444444",
+                    bg="#f7f9fc"
                 ).pack(side=tk.RIGHT)
                 
                 color_index += 1
         else:
-            ttk.Label(
+            tk.Label(
                 self.category_scrollable_frame, 
                 text="暂无类别数据", 
                 font=("Arial", 12),
-                foreground="#999"
+                foreground="#999999",
+                bg="#f7f9fc"
             ).pack(pady=20)
 
     def _on_status_filter_change(self, event=None):
