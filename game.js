@@ -84,14 +84,23 @@ class GomokuGame {
     if (this.gameMode === 'pve' && this.currentPlayer === 'black') return;
     
     const rect = this.canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
+    const scaleX = this.canvas.width / rect.width;
+    const scaleY = this.canvas.height / rect.height;
+    
+    const x = (e.clientX - rect.left) * scaleX;
+    const y = (e.clientY - rect.top) * scaleY;
     
     const col = Math.round((x - this.padding) / this.cellSize);
     const row = Math.round((y - this.padding) / this.cellSize);
     
     if (col >= 0 && col < this.boardSize && row >= 0 && row < this.boardSize) {
-      this.makeMove(row, col);
+      const intersectionX = this.padding + col * this.cellSize;
+      const intersectionY = this.padding + row * this.cellSize;
+      
+      const tolerance = this.cellSize * 0.4;
+      if (Math.abs(x - intersectionX) <= tolerance && Math.abs(y - intersectionY) <= tolerance) {
+        this.makeMove(row, col);
+      }
     }
   }
   
