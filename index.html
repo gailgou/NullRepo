@@ -428,7 +428,7 @@
                         this.previewImage.src = filePath;
                         this.previewImage.style.display = 'block';
                         this.previewPlaceholder.style.display = 'none';
-                        this.resetGame();
+                        this.shuffle();
                     };
                     
                     img.onerror = () => {
@@ -625,19 +625,16 @@
                 const tempHTML = tile1.innerHTML;
                 const tempValue = tile1.dataset.value;
                 const tempBackground = tile1.style.background;
-                const tempText = tile1.textContent;
                 const tempEmpty = tile1.classList.contains('empty');
                 
                 tile1.innerHTML = tile2.innerHTML;
                 tile1.dataset.value = tile2.dataset.value;
                 tile1.style.background = tile2.style.background;
-                tile1.textContent = tile2.textContent;
                 tile1.classList.toggle('empty', tile2.classList.contains('empty'));
                 
                 tile2.innerHTML = tempHTML;
                 tile2.dataset.value = tempValue;
                 tile2.style.background = tempBackground;
-                tile2.textContent = tempText;
                 tile2.classList.toggle('empty', tempEmpty);
             }
             
