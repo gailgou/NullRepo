@@ -375,7 +375,6 @@ class QuantityOperationDialog(tk.Toplevel):
         }
         
         self.title(operation_titles.get(operation, "操作"))
-        self.geometry("350x200")
         self.resizable(False, False)
         self.transient(parent)
         self.grab_set()
@@ -669,7 +668,7 @@ class FoodInventoryApp:
                 self.sort_column = new_sort
                 self.sort_reverse = False
             
-            self.refresh_data()
+            self._apply_filters()
     
     def _display_items(self, items: List[FoodItem]):
         for item in self.tree.get_children():
