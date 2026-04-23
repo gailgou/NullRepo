@@ -148,14 +148,163 @@ class MainWindow:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
 
     def _create_statistics_tab(self):
-        statistics_frame = ttk.Frame(self.notebook)
+        statistics_frame = ttk.Frame(self.notebook, padding=20)
         self.notebook.add(statistics_frame, text="统计信息")
         
-        self.stats_text = tk.Text(statistics_frame, font=("Arial", 12), wrap=tk.WORD)
-        self.stats_text.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        main_container = ttk.Frame(statistics_frame)
+        main_container.pack(fill=tk.BOTH, expand=True)
         
-        refresh_btn = ttk.Button(statistics_frame, text="刷新统计", command=self._refresh_statistics)
-        refresh_btn.pack(pady=10)
+        top_frame = ttk.Frame(main_container)
+        top_frame.pack(fill=tk.X, pady=(0, 20))
+        
+        ttk.Label(
+            top_frame, 
+            text="📊 数据统计概览", 
+            font=("Arial", 18, "bold")
+        ).pack(side=tk.LEFT)
+        
+        refresh_btn = ttk.Button(
+            top_frame, 
+            text="🔄 刷新数据", 
+            command=self._refresh_statistics
+        )
+        refresh_btn.pack(side=tk.RIGHT)
+        
+        cards_frame = ttk.Frame(main_container)
+        cards_frame.pack(fill=tk.X, pady=(0, 20))
+        
+        self.total_items_label = self._create_stat_card(
+            cards_frame, "总物品数", "0", "#3498db", 0, 0
+        )
+        self.on_sale_label = self._create_stat_card(
+            cards_frame, "在售物品", "0", "#2ecc71", 0, 1
+        )
+        self.sold_label = self._create_stat_card(
+            cards_frame, "已售物品", "0", "#9b59b6", 0, 2
+        )
+        self.off_sale_label = self._create_stat_card(
+            cards_frame, "下架物品", "0", "#e67e22", 0, 3
+        )
+        
+        finance_frame = ttk.LabelFrame(main_container, text="💰 财务统计", padding=15)
+        finance_frame.pack(fill=tk.X, pady=(0, 20))
+        
+        finance_inner = ttk.Frame(finance_frame)
+        finance_inner.pack(fill=tk.X)
+        
+        self.total_income_label = self._create_finance_card(
+            finance_inner, "总收入", "¥0.00", "#27ae60", 0, 0
+        )
+        self.avg_price_label = self._create_finance_card(
+            finance_inner, "在售物品均价", "¥0.00", "#3498db", 0, 1
+        )
+        
+        bottom_frame = ttk.Frame(main_container)
+        bottom_frame.pack(fill=tk.BOTH, expand=True)
+        
+        status_frame = ttk.LabelFrame(bottom_frame, text="📈 状态分布", padding=15)
+        status_frame.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 10))
+        
+        self.status_labels = {}
+        statuses = ["在售", "已售", "下架"]
+        colors = ["#2ecc71", "#9b59b6", "#e67e22"]
+        for i, (status, color) in enumerate(zip(statuses, colors)):
+            status_item_frame = ttk.Frame(status_frame)
+            status_item_frame.pack(fill=tk.X, pady=5)
+            
+            color_indicator = tk.Frame(status_item_frame, bg=color, width=20, height=20)
+            color_indicator.pack(side=tk.LEFT, padx=(0, 10))
+            
+            ttk.Label(
+                status_item_frame, 
+                text=f"{status}:", 
+                font=("Arial", 12)
+            ).pack(side=tk.LEFT)
+            
+            count_label = ttk.Label(
+                status_item_frame, 
+                text="0 件 (0%)", 
+                font=("Arial", 12, "bold")
+            )
+            count_label.pack(side=tk.RIGHT)
+            self.status_labels[status] = count_label
+        
+        category_frame = ttk.LabelFrame(bottom_frame, text="🏷️ 类别分布", padding=15)
+        category_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=True, padx=(10, 0))
+        
+        category_inner = ttk.Frame(category_frame)
+        category_inner.pack(fill=tk.BOTH, expand=True)
+        
+        self.category_canvas = tk.Canvas(category_inner, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(category_inner, orient="vertical", command=self.category_canvas.yview)
+        self.category_scrollable_frame = ttk.Frame(self.category_canvas)
+        
+        self.category_scrollable_frame.bind(
+            "<Configure>",
+            lambda e: self.category_canvas.configure(scrollregion=self.category_canvas.bbox("all"))
+        )
+        
+        self.category_canvas.create_window((0, 0), window=self.category_scrollable_frame, anchor="nw", width=300)
+        self.category_canvas.configure(yscrollcommand=scrollbar.set)
+        
+        self.category_canvas.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        self.no_category_label = ttk.Label(
+            self.category_scrollable_frame, 
+            text="暂无类别数据", 
+            font=("Arial", 12),
+            foreground="#999"
+        )
+        self.no_category_label.pack(pady=20)
+
+    def _create_stat_card(self, parent, title, value, color, row, column):
+        card_frame = tk.Frame(parent, bg="#f8f9fa", padx=20, pady=15)
+        card_frame.grid(row=row, column=column, padx=10, pady=10, sticky="nsew")
+        
+        parent.grid_columnconfigure(column, weight=1)
+        
+        ttk.Label(
+            card_frame, 
+            text=title, 
+            font=("Arial", 11),
+            background="#f8f9fa"
+        ).pack()
+        
+        value_label = ttk.Label(
+            card_frame, 
+            text=value, 
+            font=("Arial", 24, "bold"),
+            foreground=color,
+            background="#f8f9fa"
+        )
+        value_label.pack()
+        
+        return value_label
+
+    def _create_finance_card(self, parent, title, value, color, row, column):
+        card_frame = tk.Frame(parent, bg="white", padx=30, pady=20)
+        card_frame.grid(row=row, column=column, padx=20, pady=10, sticky="nsew")
+        
+        parent.grid_columnconfigure(column, weight=1)
+        
+        ttk.Label(
+            card_frame, 
+            text=title, 
+            font=("Arial", 12),
+            background="white"
+        ).pack()
+        
+        value_label = ttk.Label(
+            card_frame, 
+            text=value, 
+            font=("Arial", 28, "bold"),
+            foreground=color,
+            background="white"
+        )
+        value_label.pack()
+        
+        return value_label
 
     def _refresh_all(self):
         self._refresh_categories()
@@ -236,49 +385,66 @@ class MainWindow:
     def _refresh_statistics(self):
         stats = self.statistics.get_all_statistics()
         
-        stats_text = f"""
-═══════════════════════════════════════
-           二手物品交易统计报告
-═══════════════════════════════════════
-
-【基本统计】
-  总物品数：{stats['total_count']} 件
-  在售物品：{stats['on_sale_count']} 件
-  已售物品：{stats['sold_count']} 件
-  下架物品：{stats['off_sale_count']} 件
-
-【财务统计】
-  总收入：¥{stats['total_income']:.2f}
-  在售物品均价：¥{stats['on_sale_avg_price']:.2f}
-
-【状态分布】
-"""
+        self.total_items_label.config(text=str(stats['total_count']))
+        self.on_sale_label.config(text=str(stats['on_sale_count']))
+        self.sold_label.config(text=str(stats['sold_count']))
+        self.off_sale_label.config(text=str(stats['off_sale_count']))
+        
+        self.total_income_label.config(text=f"¥{stats['total_income']:.2f}")
+        self.avg_price_label.config(text=f"¥{stats['on_sale_avg_price']:.2f}")
+        
         for status, count in stats['status_distribution'].items():
             if stats['total_count'] > 0:
                 percentage = count / stats['total_count'] * 100
             else:
                 percentage = 0
-            stats_text += f"  {status}：{count} 件 ({percentage:.1f}%)\n"
+            if status in self.status_labels:
+                self.status_labels[status].config(text=f"{count} 件 ({percentage:.1f}%)")
         
-        stats_text += """
-【类别分布】
-"""
+        for widget in self.category_scrollable_frame.winfo_children():
+            widget.destroy()
+        
         if stats['category_distribution']:
+            colors = ['#3498db', '#2ecc71', '#9b59b6', '#e67e22', '#e74c3c', '#1abc9c', '#f39c12']
+            color_index = 0
+            
             for category, count in stats['category_distribution'].items():
                 if stats['total_count'] > 0:
                     percentage = count / stats['total_count'] * 100
                 else:
                     percentage = 0
-                stats_text += f"  {category}：{count} 件 ({percentage:.1f}%)\n"
+                
+                category_item_frame = ttk.Frame(self.category_scrollable_frame)
+                category_item_frame.pack(fill=tk.X, pady=5, padx=5)
+                
+                color_indicator = tk.Frame(
+                    category_item_frame, 
+                    bg=colors[color_index % len(colors)], 
+                    width=20, 
+                    height=20
+                )
+                color_indicator.pack(side=tk.LEFT, padx=(0, 10))
+                
+                ttk.Label(
+                    category_item_frame, 
+                    text=f"{category}:", 
+                    font=("Arial", 11)
+                ).pack(side=tk.LEFT)
+                
+                ttk.Label(
+                    category_item_frame, 
+                    text=f"{count} 件 ({percentage:.1f}%)", 
+                    font=("Arial", 11, "bold")
+                ).pack(side=tk.RIGHT)
+                
+                color_index += 1
         else:
-            stats_text += "  暂无数据\n"
-        
-        stats_text += """
-═══════════════════════════════════════
-"""
-        
-        self.stats_text.delete(1.0, tk.END)
-        self.stats_text.insert(tk.END, stats_text)
+            ttk.Label(
+                self.category_scrollable_frame, 
+                text="暂无类别数据", 
+                font=("Arial", 12),
+                foreground="#999"
+            ).pack(pady=20)
 
     def _on_status_filter_change(self, event=None):
         self._refresh_items()
@@ -385,6 +551,10 @@ class MainWindow:
         
         if item.status == ItemStatus.SOLD:
             messagebox.showwarning("提示", "该物品已售出！")
+            return
+        
+        if item.status == ItemStatus.OFF_SALE:
+            messagebox.showwarning("提示", "该物品已下架，请先上架后再登记交易！")
             return
         
         dialog = TransactionDialog(self.root, "登记交易", item)
