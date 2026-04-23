@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>五子棋游戏</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="game-container">
+    <header class="game-header">
+      <h1>五子棋</h1>
+      <div class="game-info">
+        <div class="mode-selection">
+          <button id="pvp-btn" class="mode-btn active">双人对战</button>
+          <button id="pve-btn" class="mode-btn">人机对战</button>
+        </div>
+        <div class="game-status">
+          <span id="current-player">当前玩家: 白子</span>
+          <span id="move-count">已落子: 0</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="board-container">
+      <canvas id="board-canvas"></canvas>
+    </div>
+    
+    <footer class="game-footer">
+      <button id="restart-btn">重新开始</button>
+      <div id="game-result" class="game-result hidden"></div>
+    </footer>
+  </div>
+  
+  <script src="game.js"></script>
+</body>
+</html>
