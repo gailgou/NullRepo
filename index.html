@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>拼图游戏</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+            font-size: 28px;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 25px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        select, button {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        select {
+            background: white;
+            min-width: 100px;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-bottom: 25px;
+            padding: 15px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+            font-weight: 600;
+        }
+
+        .game-area {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            gap: 30px;
+            flex-wrap: wrap;
+        }
+
+        .puzzle-container {
+            position: relative;
+            background: #f0f0f0;
+            border-radius: 15px;
+            padding: 10px;
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .puzzle-grid {
+            display: grid;
+            gap: 3px;
+            background: #ccc;
+            border-radius: 10px;
+            padding: 3px;
+        }
+
+        .puzzle-tile {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+            overflow: hidden;
+            border-radius: 5px;
+            user-select: none;
+        }
+
+        .puzzle-tile:not(.empty):hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .puzzle-tile.empty {
+            background: #f0f0f0;
+            cursor: default;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .puzzle-tile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+
+        .preview-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .preview-label {
+            font-size: 14px;
+            color: #666;
+            font-weight: 600;
+        }
+
+        .preview-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+            background: #f0f0f0;
+        }
+
+        .placeholder-text {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 200px;
+            height: 200px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            color: #999;
+            font-size: 14px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 400px;
+            animation: modalIn 0.3s ease;
+        }
+
+        @keyframes modalIn {
+            from {
+                transform: scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .modal h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 24px;
+        }
+
+        .modal-stats {
+            margin: 20px 0;
+        }
+
+        .modal-stat {
+            font-size: 18px;
+            margin: 10px 0;
+            color: #333;
+        }
+
+        .modal-stat span {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .modal button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 16px;
+        }
+
+        .hint {
+            text-align: center;
+            color: #999;
+            font-size: 12px;
+            margin-top: 20px;
+        }
+
+        .dragging {
+            opacity: 0.8;
+            transform: scale(1.05);
+            z-index: 100;
+        }
+
+        .drag-over {
+            border: 3px dashed #667eea !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 拼图游戏</h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label>难度选择</label>
+                <select id="difficulty">
+                    <option value="3">3 × 3</option>
+                    <option value="4">4 × 4</option>
+                    <option value="5">5 × 5</option>
+                    <option value="6">6 × 6</option>
+                </select>
+            </div>
+            
+            <button id="loadImage">📁 加载图片</button>
+            <button id="shuffle">🔀 重置重排</button>
+            <button id="hint">💡 显示原图</button>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-value" id="gridSize">3×3</div>
+                <div class="stat-label">拼图规格</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="timer">00:00</div>
+                <div class="stat-label">用时</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="moves">0</div>
+                <div class="stat-label">步数</div>
+            </div>
+        </div>
+        
+        <div class="game-area">
+            <div class="puzzle-container">
+                <div class="puzzle-grid" id="puzzleGrid"></div>
+            </div>
+            
+            <div class="preview-container">
+                <div class="preview-label">原图预览</div>
+                <div id="previewPlaceholder" class="placeholder-text">请先加载图片</div>
+                <img id="previewImage" class="preview-image" style="display: none;" alt="原图预览">
+            </div>
+        </div>
+        
+        <p class="hint">提示：点击相邻的碎片可移动到空位，也可以拖动碎片移动</p>
+    </div>
+    
+    <div class="modal" id="winModal">
+        <div class="modal-content">
+            <h2>🎉 恭喜通关！</h2>
+            <div class="modal-stats">
+                <div class="modal-stat">用时：<span id="finalTime">00:00</span></div>
+                <div class="modal-stat">步数：<span id="finalMoves">0</span></div>
+                <div class="modal-stat">难度：<span id="finalDifficulty">3×3</span></div>
+            </div>
+            <button id="playAgain">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        const { ipcRenderer } = require('electron');
+
+        class PuzzleGame {
+            constructor() {
+                this.gridSize = 3;
+                this.moves = 0;
+                this.seconds = 0;
+                this.timer = null;
+                this.isPlaying = false;
+                this.imageLoaded = false;
+                this.currentImage = null;
+                this.tiles = [];
+                this.emptyIndex = -1;
+                this.tileSize = 100;
+                this.showingHint = false;
+                
+                this.initElements();
+                this.bindEvents();
+            }
+            
+            initElements() {
+                this.gridElement = document.getElementById('puzzleGrid');
+                this.difficultySelect = document.getElementById('difficulty');
+                this.loadImageBtn = document.getElementById('loadImage');
+                this.shuffleBtn = document.getElementById('shuffle');
+                this.hintBtn = document.getElementById('hint');
+                this.timerDisplay = document.getElementById('timer');
+                this.movesDisplay = document.getElementById('moves');
+                this.gridSizeDisplay = document.getElementById('gridSize');
+                this.previewImage = document.getElementById('previewImage');
+                this.previewPlaceholder = document.getElementById('previewPlaceholder');
+                this.winModal = document.getElementById('winModal');
+                this.finalTime = document.getElementById('finalTime');
+                this.finalMoves = document.getElementById('finalMoves');
+                this.finalDifficulty = document.getElementById('finalDifficulty');
+                this.playAgainBtn = document.getElementById('playAgain');
+            }
+            
+            bindEvents() {
+                this.difficultySelect.addEventListener('change', (e) => {
+                    this.gridSize = parseInt(e.target.value);
+                    this.gridSizeDisplay.textContent = `${this.gridSize}×${this.gridSize}`;
+                    if (this.imageLoaded) {
+                        this.resetGame();
+                    }
+                });
+                
+                this.loadImageBtn.addEventListener('click', () => this.loadImage());
+                this.shuffleBtn.addEventListener('click', () => this.shuffle());
+                this.hintBtn.addEventListener('click', () => this.toggleHint());
+                this.playAgainBtn.addEventListener('click', () => {
+                    this.winModal.classList.remove('show');
+                    this.shuffle();
+                });
+            }
+            
+            async loadImage() {
+                const result = await ipcRenderer.invoke('dialog:openFile');
+                
+                if (!result.canceled && result.filePaths.length > 0) {
+                    const filePath = result.filePaths[0];
+                    const img = new Image();
+                    
+                    img.onload = () => {
+                        this.currentImage = img;
+                        this.imageLoaded = true;
+                        this.previewImage.src = filePath;
+                        this.previewImage.style.display = 'block';
+                        this.previewPlaceholder.style.display = 'none';
+                        this.resetGame();
+                    };
+                    
+                    img.onerror = () => {
+                        alert('无法加载图片，请选择有效的图片文件');
+                    };
+                    
+                    img.src = filePath;
+                }
+            }
+            
+            resetGame() {
+                this.stopTimer();
+                this.moves = 0;
+                this.seconds = 0;
+                this.isPlaying = false;
+                this.updateDisplays();
+                this.createGrid();
+            }
+            
+            createGrid() {
+                this.gridElement.innerHTML = '';
+                this.tiles = [];
+                
+                const totalTiles = this.gridSize * this.gridSize;
+                const maxSize = 400;
+                this.tileSize = Math.floor(maxSize / this.gridSize);
+                
+                this.gridElement.style.gridTemplateColumns = `repeat(${this.gridSize}, ${this.tileSize}px)`;
+                this.gridElement.style.gridTemplateRows = `repeat(${this.gridSize}, ${this.tileSize}px)`;
+                
+                for (let i = 0; i < totalTiles; i++) {
+                    const tile = document.createElement('div');
+                    tile.className = 'puzzle-tile';
+                    tile.style.width = `${this.tileSize}px`;
+                    tile.style.height = `${this.tileSize}px`;
+                    tile.dataset.index = i;
+                    tile.dataset.value = i;
+                    
+                    if (i === totalTiles - 1) {
+                        tile.classList.add('empty');
+                        this.emptyIndex = i;
+                    } else if (this.imageLoaded) {
+                        this.setImageToTile(tile, i);
+                    } else {
+                        tile.style.background = `linear-gradient(135deg, #${((i * 47) % 255).toString(16).padStart(2, '0')}95, #${((i * 89) % 255).toString(16).padStart(2, '0')}95)`;
+                        tile.style.color = 'white';
+                        tile.style.fontSize = '24px';
+                        tile.style.fontWeight = 'bold';
+                        tile.textContent = i + 1;
+                    }
+                    
+                    this.bindTileEvents(tile);
+                    this.gridElement.appendChild(tile);
+                    this.tiles.push(tile);
+                }
+            }
+            
+            setImageToTile(tile, originalIndex) {
+                if (!this.currentImage) return;
+                
+                const img = document.createElement('img');
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                
+                canvas.width = this.tileSize;
+                canvas.height = this.tileSize;
+                
+                const imgSize = Math.min(this.currentImage.width, this.currentImage.height);
+                const startX = (this.currentImage.width - imgSize) / 2;
+                const startY = (this.currentImage.height - imgSize) / 2;
+                
+                const col = originalIndex % this.gridSize;
+                const row = Math.floor(originalIndex / this.gridSize);
+                
+                const sourceX = startX + (col * imgSize / this.gridSize);
+                const sourceY = startY + (row * imgSize / this.gridSize);
+                const sourceSize = imgSize / this.gridSize;
+                
+                ctx.drawImage(
+                    this.currentImage,
+                    sourceX, sourceY, sourceSize, sourceSize,
+                    0, 0, this.tileSize, this.tileSize
+                );
+                
+                img.src = canvas.toDataURL();
+                tile.innerHTML = '';
+                tile.appendChild(img);
+            }
+            
+            bindTileEvents(tile) {
+                tile.addEventListener('click', () => {
+                    if (tile.classList.contains('empty')) return;
+                    this.tryMoveTile(parseInt(tile.dataset.index));
+                });
+                
+                tile.setAttribute('draggable', 'true');
+                
+                tile.addEventListener('dragstart', (e) => {
+                    if (tile.classList.contains('empty')) {
+                        e.preventDefault();
+                        return;
+                    }
+                    e.dataTransfer.setData('text/plain', tile.dataset.index);
+                    tile.classList.add('dragging');
+                });
+                
+                tile.addEventListener('dragend', () => {
+                    tile.classList.remove('dragging');
+                    document.querySelectorAll('.drag-over').forEach(el => {
+                        el.classList.remove('drag-over');
+                    });
+                });
+                
+                tile.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    if (tile.classList.contains('empty')) {
+                        tile.classList.add('drag-over');
+                    }
+                });
+                
+                tile.addEventListener('dragleave', () => {
+                    tile.classList.remove('drag-over');
+                });
+                
+                tile.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    tile.classList.remove('drag-over');
+                    
+                    if (!tile.classList.contains('empty')) return;
+                    
+                    const sourceIndex = parseInt(e.dataTransfer.getData('text/plain'));
+                    this.tryMoveTile(sourceIndex);
+                });
+                
+                tile.addEventListener('touchstart', (e) => {
+                    if (tile.classList.contains('empty')) return;
+                    e.preventDefault();
+                    tile.style.transform = 'scale(1.05)';
+                    tile.dataset.touchStart = e.changedTouches[0].identifier;
+                });
+                
+                tile.addEventListener('touchend', (e) => {
+                    if (tile.classList.contains('empty')) return;
+                    tile.style.transform = '';
+                    
+                    const touch = e.changedTouches[0];
+                    const emptyTile = this.tiles[this.emptyIndex];
+                    const emptyRect = emptyTile.getBoundingClientRect();
+                    
+                    if (touch.clientX >= emptyRect.left && 
+                        touch.clientX <= emptyRect.right &&
+                        touch.clientY >= emptyRect.top && 
+                        touch.clientY <= emptyRect.bottom) {
+                        this.tryMoveTile(parseInt(tile.dataset.index));
+                    }
+                });
+            }
+            
+            tryMoveTile(tileIndex) {
+                if (!this.isAdjacent(tileIndex, this.emptyIndex)) return;
+                
+                this.swapTiles(tileIndex, this.emptyIndex);
+                this.emptyIndex = tileIndex;
+                this.moves++;
+                
+                if (!this.isPlaying) {
+                    this.isPlaying = true;
+                    this.startTimer();
+                }
+                
+                this.updateDisplays();
+                
+                if (this.checkWin()) {
+                    this.gameWin();
+                }
+            }
+            
+            isAdjacent(index1, index2) {
+                const row1 = Math.floor(index1 / this.gridSize);
+                const col1 = index1 % this.gridSize;
+                const row2 = Math.floor(index2 / this.gridSize);
+                const col2 = index2 % this.gridSize;
+                
+                const isSameRow = row1 === row2 && Math.abs(col1 - col2) === 1;
+                const isSameCol = col1 === col2 && Math.abs(row1 - row2) === 1;
+                
+                return isSameRow || isSameCol;
+            }
+            
+            swapTiles(index1, index2) {
+                const tile1 = this.tiles[index1];
+                const tile2 = this.tiles[index2];
+                
+                const tempHTML = tile1.innerHTML;
+                const tempValue = tile1.dataset.value;
+                const tempBackground = tile1.style.background;
+                const tempText = tile1.textContent;
+                const tempEmpty = tile1.classList.contains('empty');
+                
+                tile1.innerHTML = tile2.innerHTML;
+                tile1.dataset.value = tile2.dataset.value;
+                tile1.style.background = tile2.style.background;
+                tile1.textContent = tile2.textContent;
+                tile1.classList.toggle('empty', tile2.classList.contains('empty'));
+                
+                tile2.innerHTML = tempHTML;
+                tile2.dataset.value = tempValue;
+                tile2.style.background = tempBackground;
+                tile2.textContent = tempText;
+                tile2.classList.toggle('empty', tempEmpty);
+            }
+            
+            shuffle() {
+                if (!this.imageLoaded && this.gridSize === 3) {
+                    this.imageLoaded = false;
+                }
+                
+                this.resetGame();
+                
+                const totalTiles = this.gridSize * this.gridSize;
+                const positions = [];
+                for (let i = 0; i < totalTiles; i++) {
+                    positions.push(i);
+                }
+                
+                let shuffleAttempts = 0;
+                do {
+                    this.fisherYatesShuffle(positions);
+                    shuffleAttempts++;
+                } while (!this.isSolvable(positions) && shuffleAttempts < 1000);
+                
+                for (let i = 0; i < totalTiles; i++) {
+                    const targetValue = positions[i];
+                    const currentTile = this.tiles[i];
+                    
+                    if (targetValue === totalTiles - 1) {
+                        currentTile.innerHTML = '';
+                        currentTile.classList.add('empty');
+                        currentTile.dataset.value = targetValue;
+                        this.emptyIndex = i;
+                    } else {
+                        currentTile.classList.remove('empty');
+                        currentTile.dataset.value = targetValue;
+                        
+                        if (this.imageLoaded) {
+                            this.setImageToTile(currentTile, targetValue);
+                        } else {
+                            currentTile.style.background = `linear-gradient(135deg, #${((targetValue * 47) % 255).toString(16).padStart(2, '0')}95, #${((targetValue * 89) % 255).toString(16).padStart(2, '0')}95)`;
+                            currentTile.innerHTML = '';
+                            currentTile.textContent = targetValue + 1;
+                        }
+                    }
+                }
+            }
+            
+            fisherYatesShuffle(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+            
+            isSolvable(positions) {
+                const totalTiles = this.gridSize * this.gridSize;
+                const emptyValue = totalTiles - 1;
+                
+                let inversions = 0;
+                let emptyRow = -1;
+                
+                for (let i = 0; i < positions.length; i++) {
+                    if (positions[i] === emptyValue) {
+                        emptyRow = Math.floor(i / this.gridSize);
+                        continue;
+                    }
+                    
+                    for (let j = i + 1; j < positions.length; j++) {
+                        if (positions[j] !== emptyValue && positions[j] < positions[i]) {
+                            inversions++;
+                        }
+                    }
+                }
+                
+                if (this.gridSize % 2 === 1) {
+                    return inversions % 2 === 0;
+                } else {
+                    const emptyRowFromBottom = this.gridSize - emptyRow;
+                    return (emptyRowFromBottom % 2 === 1) ? (inversions % 2 === 0) : (inversions % 2 === 1);
+                }
+            }
+            
+            checkWin() {
+                for (let i = 0; i < this.tiles.length; i++) {
+                    const tile = this.tiles[i];
+                    if (parseInt(tile.dataset.value) !== i) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            
+            gameWin() {
+                this.stopTimer();
+                this.isPlaying = false;
+                
+                this.finalTime.textContent = this.timerDisplay.textContent;
+                this.finalMoves.textContent = this.moves;
+                this.finalDifficulty.textContent = `${this.gridSize}×${this.gridSize}`;
+                
+                setTimeout(() => {
+                    this.winModal.classList.add('show');
+                }, 300);
+            }
+            
+            toggleHint() {
+                if (!this.imageLoaded) {
+                    alert('请先加载图片');
+                    return;
+                }
+                
+                this.showingHint = !this.showingHint;
+                
+                if (this.showingHint) {
+                    const originalTiles = [];
+                    for (let i = 0; i < this.tiles.length; i++) {
+                        originalTiles.push({
+                            html: this.tiles[i].innerHTML,
+                            value: this.tiles[i].dataset.value,
+                            background: this.tiles[i].style.background,
+                            textContent: this.tiles[i].textContent,
+                            isEmpty: this.tiles[i].classList.contains('empty')
+                        });
+                    }
+                    this._originalTiles = originalTiles;
+                    
+                    const totalTiles = this.gridSize * this.gridSize;
+                    for (let i = 0; i < totalTiles; i++) {
+                        const tile = this.tiles[i];
+                        if (i === totalTiles - 1) {
+                            tile.innerHTML = '';
+                            tile.classList.add('empty');
+                            tile.dataset.value = i;
+                        } else {
+                            tile.classList.remove('empty');
+                            tile.dataset.value = i;
+                            this.setImageToTile(tile, i);
+                        }
+                    }
+                    
+                    this.hintBtn.textContent = '🙈 隐藏原图';
+                } else {
+                    if (this._originalTiles) {
+                        for (let i = 0; i < this._originalTiles.length; i++) {
+                            const tile = this.tiles[i];
+                            const original = this._originalTiles[i];
+                            tile.innerHTML = original.html;
+                            tile.dataset.value = original.value;
+                            tile.style.background = original.background;
+                            tile.textContent = original.textContent;
+                            tile.classList.toggle('empty', original.isEmpty);
+                        }
+                    }
+                    this.hintBtn.textContent = '💡 显示原图';
+                }
+            }
+            
+            startTimer() {
+                this.stopTimer();
+                this.timer = setInterval(() => {
+                    this.seconds++;
+                    this.updateDisplays();
+                }, 1000);
+            }
+            
+            stopTimer() {
+                if (this.timer) {
+                    clearInterval(this.timer);
+                    this.timer = null;
+                }
+            }
+            
+            updateDisplays() {
+                const minutes = Math.floor(this.seconds / 60);
+                const secs = this.seconds % 60;
+                this.timerDisplay.textContent = `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+                this.movesDisplay.textContent = this.moves;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const game = new PuzzleGame();
+            game.createGrid();
+        });
+    </script>
+</body>
+</html>
