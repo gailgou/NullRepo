@@ -1,0 +1,30 @@
+{
+  "name": "puzzle-game",
+  "version": "1.0.0",
+  "description": "桌面拼图小游戏，支持 3×3 至 6×6 多规格",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "keywords": ["puzzle", "game", "electron"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.puzzle.game",
+    "productName": "拼图游戏",
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "target": ["dmg", "zip"]
+    },
+    "win": {
+      "target": ["nsis", "portable"]
+    }
+  }
+}
