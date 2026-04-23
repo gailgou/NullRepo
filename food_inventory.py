@@ -246,7 +246,14 @@ class AddFoodDialog(tk.Toplevel):
         ttk.Label(main_frame, text="食材类别:").grid(row=1, column=0, sticky=tk.W, pady=5)
         self.category_var = tk.StringVar()
         self.category_combo = ttk.Combobox(main_frame, textvariable=self.category_var, width=27)
-        self.category_combo['values'] = self.data_manager.get_categories()
+        default_categories = [
+            '蔬菜类', '水果类', '肉类', '海鲜类', '乳制品', 
+            '粮油类', '调料类', '饮料类', '零食类', '冷冻食品', 
+            '熟食/即食', '蛋类', '豆制品', '干货类', '其他'
+        ]
+        existing_categories = self.data_manager.get_categories()
+        all_categories = sorted(list(set(default_categories + existing_categories)))
+        self.category_combo['values'] = all_categories
         self.category_combo.grid(row=1, column=1, sticky=tk.W, pady=5, padx=5)
         
         ttk.Label(main_frame, text="数量:").grid(row=2, column=0, sticky=tk.W, pady=5)
