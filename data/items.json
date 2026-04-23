@@ -1,0 +1,41 @@
+[
+  {
+    "item_id": 1,
+    "name": "11",
+    "category": "111",
+    "condition": "11",
+    "purchase_price": 100.0,
+    "selling_price": 10.0,
+    "stock": 1,
+    "notes": "",
+    "status": "下架",
+    "created_at": "2026-04-23 10:24:37",
+    "updated_at": "2026-04-23 10:26:01"
+  },
+  {
+    "item_id": 2,
+    "name": "22",
+    "category": "22",
+    "condition": "9",
+    "purchase_price": 12.0,
+    "selling_price": 34.0,
+    "stock": 1,
+    "notes": "",
+    "status": "已售",
+    "created_at": "2026-04-23 10:24:50",
+    "updated_at": "2026-04-23 10:26:10"
+  },
+  {
+    "item_id": 3,
+    "name": "1221",
+    "category": "2121",
+    "condition": "212",
+    "purchase_price": 1212.0,
+    "selling_price": 1.0,
+    "stock": 1,
+    "notes": "",
+    "status": "在售",
+    "created_at": "2026-04-23 10:24:59",
+    "updated_at": "2026-04-23 10:25:39"
+  }
+]
