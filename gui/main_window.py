@@ -259,8 +259,8 @@ class MainWindow:
         self.no_category_label.pack(pady=20)
 
     def _create_stat_card(self, parent, title, value, color, row, column):
-        card_frame = tk.Frame(parent, bg="#f8f9fa", padx=20, pady=15)
-        card_frame.grid(row=row, column=column, padx=10, pady=10, sticky="nsew")
+        card_frame = tk.Frame(parent, bg="#f0f0f0", padx=20, pady=15)
+        card_frame.grid(row=row, column=column, padx=8, pady=8, sticky="nsew")
         
         parent.grid_columnconfigure(column, weight=1)
         
@@ -268,23 +268,22 @@ class MainWindow:
             card_frame, 
             text=title, 
             font=("Arial", 11),
-            background="#f8f9fa"
+            foreground="#555555"
         ).pack()
         
         value_label = ttk.Label(
             card_frame, 
             text=value, 
             font=("Arial", 24, "bold"),
-            foreground=color,
-            background="#f8f9fa"
+            foreground=color
         )
         value_label.pack()
         
         return value_label
 
     def _create_finance_card(self, parent, title, value, color, row, column):
-        card_frame = tk.Frame(parent, bg="white", padx=30, pady=20)
-        card_frame.grid(row=row, column=column, padx=20, pady=10, sticky="nsew")
+        card_frame = tk.Frame(parent, bg="#fafafa", padx=30, pady=20)
+        card_frame.grid(row=row, column=column, padx=15, pady=8, sticky="nsew")
         
         parent.grid_columnconfigure(column, weight=1)
         
@@ -292,15 +291,14 @@ class MainWindow:
             card_frame, 
             text=title, 
             font=("Arial", 12),
-            background="white"
+            foreground="#666666"
         ).pack()
         
         value_label = ttk.Label(
             card_frame, 
             text=value, 
             font=("Arial", 28, "bold"),
-            foreground=color,
-            background="white"
+            foreground=color
         )
         value_label.pack()
         
