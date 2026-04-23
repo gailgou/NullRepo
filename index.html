@@ -401,9 +401,7 @@
                 this.difficultySelect.addEventListener('change', (e) => {
                     this.gridSize = parseInt(e.target.value);
                     this.gridSizeDisplay.textContent = `${this.gridSize}×${this.gridSize}`;
-                    if (this.imageLoaded) {
-                        this.resetGame();
-                    }
+                    this.shuffle();
                 });
                 
                 this.loadImageBtn.addEventListener('click', () => this.loadImage());
