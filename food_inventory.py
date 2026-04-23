@@ -539,6 +539,23 @@ class FoodInventoryApp:
         
         ttk.Button(filter_frame, text="应用数量筛选", command=self._apply_filters).pack(side=tk.LEFT, padx=10)
         ttk.Button(filter_frame, text="清除筛选", command=self._clear_filters).pack(side=tk.LEFT, padx=5)
+        
+        ttk.Separator(filter_frame, orient=tk.VERTICAL).pack(side=tk.LEFT, padx=15, fill=tk.Y)
+        
+        ttk.Label(filter_frame, text="排序:").pack(side=tk.LEFT, padx=5)
+        self.sort_by_var = tk.StringVar(value='保质期')
+        self.sort_by_combo = ttk.Combobox(filter_frame, textvariable=self.sort_by_var,
+                                           width=12, state='readonly')
+        self.sort_by_combo['values'] = ['保质期', '数量', '名称', '类别', '购入日期', 'ID']
+        self.sort_by_combo.pack(side=tk.LEFT, padx=5)
+        
+        self.sort_order_var = tk.StringVar(value='升序')
+        self.sort_order_combo = ttk.Combobox(filter_frame, textvariable=self.sort_order_var,
+                                              width=8, state='readonly')
+        self.sort_order_combo['values'] = ['升序', '降序']
+        self.sort_order_combo.pack(side=tk.LEFT, padx=5)
+        
+        ttk.Button(filter_frame, text="应用排序", command=self._apply_sort).pack(side=tk.LEFT, padx=10)
     
     def _create_treeview(self):
         tree_frame = ttk.Frame(self.root)
@@ -648,7 +665,29 @@ class FoodInventoryApp:
         self.expiry_filter_combo.current(0)
         self.min_quantity_var.set('')
         self.max_quantity_var.set('')
+        self.sort_by_var.set('保质期')
+        self.sort_order_var.set('升序')
+        self.sort_column = 'expiry_date'
+        self.sort_reverse = False
         self.refresh_data()
+    
+    def _apply_sort(self):
+        sort_map = {
+            'ID': 'id',
+            '名称': 'name',
+            '类别': 'category',
+            '数量': 'quantity',
+            '购入日期': 'purchase_date',
+            '保质期': 'expiry_date'
+        }
+        
+        sort_by = self.sort_by_var.get()
+        sort_order = self.sort_order_var.get()
+        
+        if sort_by in sort_map:
+            self.sort_column = sort_map[sort_by]
+            self.sort_reverse = (sort_order == '降序')
+            self._apply_filters()
     
     def _sort_by(self, column):
         sort_map = {
@@ -660,6 +699,8 @@ class FoodInventoryApp:
             '保质期': 'expiry_date'
         }
         
+        reverse_sort_map = {v: k for k, v in sort_map.items()}
+        
         if column in sort_map:
             new_sort = sort_map[column]
             if self.sort_column == new_sort:
@@ -667,6 +708,10 @@ class FoodInventoryApp:
             else:
                 self.sort_column = new_sort
                 self.sort_reverse = False
+            
+            if self.sort_column in reverse_sort_map:
+                self.sort_by_var.set(reverse_sort_map[self.sort_column])
+            self.sort_order_var.set('降序' if self.sort_reverse else '升序')
             
             self._apply_filters()
     
