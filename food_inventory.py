@@ -510,52 +510,57 @@ class FoodInventoryApp:
         filter_frame = ttk.LabelFrame(self.root, text="筛选条件", padding="5")
         filter_frame.pack(fill=tk.X, padx=10, pady=5)
         
-        ttk.Label(filter_frame, text="类别:").pack(side=tk.LEFT, padx=5)
+        filter_row1 = ttk.Frame(filter_frame)
+        filter_row1.pack(fill=tk.X, pady=3)
+        
+        ttk.Label(filter_row1, text="类别:").pack(side=tk.LEFT, padx=5)
         self.category_filter_var = tk.StringVar()
-        self.category_filter_combo = ttk.Combobox(filter_frame, textvariable=self.category_filter_var, 
-                                                    width=15, state='readonly')
+        self.category_filter_combo = ttk.Combobox(filter_row1, textvariable=self.category_filter_var, 
+                                                    width=12, state='readonly')
         self.category_filter_combo.pack(side=tk.LEFT, padx=5)
         self.category_filter_combo.bind('<<ComboboxSelected>>', lambda e: self._apply_filters())
         
-        ttk.Label(filter_frame, text="保质期状态:").pack(side=tk.LEFT, padx=(20, 5))
+        ttk.Label(filter_row1, text="保质期状态:").pack(side=tk.LEFT, padx=(15, 5))
         self.expiry_filter_var = tk.StringVar()
-        self.expiry_filter_combo = ttk.Combobox(filter_frame, textvariable=self.expiry_filter_var,
-                                                  width=12, state='readonly')
+        self.expiry_filter_combo = ttk.Combobox(filter_row1, textvariable=self.expiry_filter_var,
+                                                  width=10, state='readonly')
         self.expiry_filter_combo['values'] = ['全部', '正常', '临期', '过期']
         self.expiry_filter_combo.current(0)
         self.expiry_filter_combo.pack(side=tk.LEFT, padx=5)
         self.expiry_filter_combo.bind('<<ComboboxSelected>>', lambda e: self._apply_filters())
         
-        ttk.Label(filter_frame, text="数量范围:").pack(side=tk.LEFT, padx=(20, 5))
+        ttk.Label(filter_row1, text="数量范围:").pack(side=tk.LEFT, padx=(15, 5))
         self.min_quantity_var = tk.StringVar()
-        self.min_quantity_entry = ttk.Entry(filter_frame, textvariable=self.min_quantity_var, width=8)
+        self.min_quantity_entry = ttk.Entry(filter_row1, textvariable=self.min_quantity_var, width=8)
         self.min_quantity_entry.pack(side=tk.LEFT, padx=2)
         
-        ttk.Label(filter_frame, text="-").pack(side=tk.LEFT, padx=2)
+        ttk.Label(filter_row1, text="-").pack(side=tk.LEFT, padx=2)
         
         self.max_quantity_var = tk.StringVar()
-        self.max_quantity_entry = ttk.Entry(filter_frame, textvariable=self.max_quantity_var, width=8)
+        self.max_quantity_entry = ttk.Entry(filter_row1, textvariable=self.max_quantity_var, width=8)
         self.max_quantity_entry.pack(side=tk.LEFT, padx=2)
         
-        ttk.Button(filter_frame, text="应用数量筛选", command=self._apply_filters).pack(side=tk.LEFT, padx=10)
-        ttk.Button(filter_frame, text="清除筛选", command=self._clear_filters).pack(side=tk.LEFT, padx=5)
+        ttk.Button(filter_row1, text="应用数量筛选", command=self._apply_filters).pack(side=tk.LEFT, padx=10)
+        ttk.Button(filter_row1, text="清除筛选", command=self._clear_filters).pack(side=tk.LEFT, padx=5)
         
-        ttk.Separator(filter_frame, orient=tk.VERTICAL).pack(side=tk.LEFT, padx=15, fill=tk.Y)
+        filter_row2 = ttk.Frame(filter_frame)
+        filter_row2.pack(fill=tk.X, pady=3)
         
-        ttk.Label(filter_frame, text="排序:").pack(side=tk.LEFT, padx=5)
+        ttk.Label(filter_row2, text="排序:").pack(side=tk.LEFT, padx=5)
         self.sort_by_var = tk.StringVar(value='保质期')
-        self.sort_by_combo = ttk.Combobox(filter_frame, textvariable=self.sort_by_var,
-                                           width=12, state='readonly')
+        self.sort_by_combo = ttk.Combobox(filter_row2, textvariable=self.sort_by_var,
+                                           width=10, state='readonly')
         self.sort_by_combo['values'] = ['保质期', '数量', '名称', '类别', '购入日期', 'ID']
         self.sort_by_combo.pack(side=tk.LEFT, padx=5)
+        self.sort_by_combo.bind('<<ComboboxSelected>>', lambda e: self._apply_sort())
         
+        ttk.Label(filter_row2, text="方向:").pack(side=tk.LEFT, padx=(15, 5))
         self.sort_order_var = tk.StringVar(value='升序')
-        self.sort_order_combo = ttk.Combobox(filter_frame, textvariable=self.sort_order_var,
+        self.sort_order_combo = ttk.Combobox(filter_row2, textvariable=self.sort_order_var,
                                               width=8, state='readonly')
         self.sort_order_combo['values'] = ['升序', '降序']
         self.sort_order_combo.pack(side=tk.LEFT, padx=5)
-        
-        ttk.Button(filter_frame, text="应用排序", command=self._apply_sort).pack(side=tk.LEFT, padx=10)
+        self.sort_order_combo.bind('<<ComboboxSelected>>', lambda e: self._apply_sort())
     
     def _create_treeview(self):
         tree_frame = ttk.Frame(self.root)
