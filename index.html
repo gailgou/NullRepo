@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>番茄时钟</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 标题栏 -->
+    <div class="title-bar">
+      <div class="window-controls">
+        <button class="btn-minimize" id="btn-minimize" title="最小化"></button>
+        <button class="btn-close" id="btn-close" title="关闭"></button>
+      </div>
+      <h1>番茄时钟</h1>
+    </div>
+    
+    <!-- 主内容区 -->
+    <div class="main-content">
+      <!-- 状态标签 -->
+      <div class="status-label" id="status-label">专注模式</div>
+      
+      <!-- 倒计时显示 -->
+      <div class="timer-container">
+        <div class="timer-display" id="timer-display">25:00</div>
+        <div class="progress-ring">
+          <svg class="progress-ring-svg" viewBox="0 0 120 120">
+            <circle class="progress-ring-circle-bg" cx="60" cy="60" r="54"></circle>
+            <circle class="progress-ring-circle" id="progress-ring-circle" cx="60" cy="60" r="54"></circle>
+          </svg>
+        </div>
+      </div>
+      
+      <!-- 周期信息 -->
+      <div class="cycle-info" id="cycle-info">
+        <span class="cycle-count">第 1 轮</span>
+        <span class="cycle-divider">/</span>
+        <span class="cycle-total">4 轮</span>
+      </div>
+      
+      <!-- 控制面板 -->
+      <div class="controls">
+        <button class="control-btn btn-reset" id="btn-reset" title="重置">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+        <button class="control-btn btn-play" id="btn-play" title="开始/暂停">
+          <svg class="play-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5,3 19,12 5,21"/>
+          </svg>
+          <svg class="pause-icon" width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="4" width="4" height="16"/>
+            <rect x="14" y="4" width="4" height="16"/>
+          </svg>
+        </button>
+        <button class="control-btn btn-settings" id="btn-settings" title="设置">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    
+    <!-- 设置面板 -->
+    <div class="settings-panel" id="settings-panel">
+      <div class="settings-header">
+        <h2>设置</h2>
+        <button class="btn-close-settings" id="btn-close-settings" title="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="settings-content">
+        <div class="setting-group">
+          <h3>时间设置</h3>
+          
+          <div class="setting-item">
+            <label for="focus-time">专注时间（分钟）</label>
+            <input type="number" id="focus-time" min="1" max="120" value="25">
+          </div>
+          
+          <div class="setting-item">
+            <label for="short-break">短休息时间（分钟）</label>
+            <input type="number" id="short-break" min="1" max="60" value="5">
+          </div>
+          
+          <div class="setting-item">
+            <label for="long-break">长休息时间（分钟）</label>
+            <input type="number" id="long-break" min="1" max="60" value="10">
+          </div>
+          
+          <div class="setting-item">
+            <label for="long-break-interval">长休息间隔（轮数）</label>
+            <input type="number" id="long-break-interval" min="2" max="10" value="4">
+          </div>
+        </div>
+        
+        <div class="setting-group">
+          <h3>提醒设置</h3>
+          
+          <div class="setting-item checkbox-item">
+            <label for="enable-sound">启用音效提醒</label>
+            <input type="checkbox" id="enable-sound" checked>
+          </div>
+          
+          <div class="setting-item checkbox-item">
+            <label for="enable-notification">启用弹窗提醒</label>
+            <input type="checkbox" id="enable-notification" checked>
+          </div>
+        </div>
+      </div>
+      
+      <div class="settings-footer">
+        <button class="btn-save-settings" id="btn-save-settings">保存设置</button>
+      </div>
+    </div>
+    
+    <!-- 统计面板 -->
+    <div class="stats-panel" id="stats-panel">
+      <div class="stats-header">
+        <h2>统计</h2>
+        <button class="btn-close-stats" id="btn-close-stats" title="关闭">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      
+      <div class="stats-content">
+        <div class="stat-card">
+          <div class="stat-icon">🍅</div>
+          <div class="stat-info">
+            <div class="stat-value" id="today-tomatoes">0</div>
+            <div class="stat-label">今日番茄数</div>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">⏱️</div>
+          <div class="stat-info">
+            <div class="stat-value" id="today-minutes">0</div>
+            <div class="stat-label">今日专注分钟</div>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">📊</div>
+          <div class="stat-info">
+            <div class="stat-value" id="total-tomatoes">0</div>
+            <div class="stat-label">累计番茄数</div>
+          </div>
+        </div>
+        
+        <div class="stat-card">
+          <div class="stat-icon">🎯</div>
+          <div class="stat-info">
+            <div class="stat-value" id="total-minutes">0</div>
+            <div class="stat-label">累计专注分钟</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <!-- JavaScript -->
+  <script src="renderer.js"></script>
+</body>
+</html>
