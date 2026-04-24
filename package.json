@@ -1,0 +1,39 @@
+{
+  "name": "tomato-clock",
+  "version": "1.0.0",
+  "description": "A desktop tomato clock application for Mac OS",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "keywords": [
+    "tomato",
+    "clock",
+    "productivity",
+    "electron"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.tomato.clock",
+    "productName": "番茄时钟",
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    }
+  },
+  "dependencies": {
+    "fs-extra": "^11.2.0"
+  }
+}
