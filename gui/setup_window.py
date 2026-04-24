@@ -1,19 +1,11 @@
 import tkinter as tk
 from tkinter import ttk, messagebox
-from typing import Optional
 
 
 class SetupWindow(tk.Toplevel):
     """首次运行设置密码窗口"""
     
     def __init__(self, parent: tk.Tk, crypto_manager):
-        """
-        初始化设置窗口
-        
-        Args:
-            parent: 父窗口
-            crypto_manager: 加密管理器实例
-        """
         super().__init__(parent)
         
         self.parent = parent
@@ -21,18 +13,17 @@ class SetupWindow(tk.Toplevel):
         self.success = False
         
         self.title("设置主密码 - 隐私日记")
-        self.geometry("400x300")
+        self.geometry("450x350")
         self.resizable(False, False)
-        self.transient(parent)
-        self.grab_set()
         
         self._center_window()
         self._create_widgets()
         
         self.protocol("WM_DELETE_WINDOW", self._on_close)
+        
+        self.after(100, self._bring_to_front)
     
     def _center_window(self):
-        """将窗口居中显示"""
         self.update_idletasks()
         width = self.winfo_width()
         height = self.winfo_height()
@@ -40,69 +31,75 @@ class SetupWindow(tk.Toplevel):
         y = (self.winfo_screenheight() // 2) - (height // 2)
         self.geometry(f'{width}x{height}+{x}+{y}')
     
+    def _bring_to_front(self):
+        self.lift()
+        self.focus_force()
+        self.grab_set()
+    
     def _create_widgets(self):
-        """创建界面组件"""
-        main_frame = ttk.Frame(self, padding="20")
+        main_frame = ttk.Frame(self, padding="30")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
         title_label = ttk.Label(
             main_frame, 
-            text="欢迎使用隐私日记", 
-            font=("PingFang SC", 16, "bold")
+            text="🔒 隐私日记", 
+            font=("PingFang SC", 20, "bold")
         )
-        title_label.pack(pady=(0, 10))
+        title_label.pack(pady=(0, 5))
         
         desc_label = ttk.Label(
             main_frame,
-            text="请设置主密码以保护您的日记安全\n密码设置后将用于每次启动验证",
-            font=("PingFang SC", 11),
-            justify=tk.CENTER
+            text="首次使用，请设置主密码以保护您的日记安全",
+            font=("PingFang SC", 12)
         )
-        desc_label.pack(pady=(0, 20))
+        desc_label.pack(pady=(0, 25))
         
         password_frame = ttk.Frame(main_frame)
-        password_frame.pack(fill=tk.X, pady=5)
+        password_frame.pack(fill=tk.X, pady=8)
         
-        ttk.Label(password_frame, text="主密码:", font=("PingFang SC", 11)).pack(anchor=tk.W)
-        self.password_entry = ttk.Entry(password_frame, show="●", font=("PingFang SC", 12))
+        ttk.Label(password_frame, text="主密码:", font=("PingFang SC", 12)).pack(anchor=tk.W)
+        self.password_entry = ttk.Entry(password_frame, show="●", font=("PingFang SC", 14))
         self.password_entry.pack(fill=tk.X, pady=5)
-        self.password_entry.focus_set()
         
         confirm_frame = ttk.Frame(main_frame)
-        confirm_frame.pack(fill=tk.X, pady=5)
+        confirm_frame.pack(fill=tk.X, pady=8)
         
-        ttk.Label(confirm_frame, text="确认密码:", font=("PingFang SC", 11)).pack(anchor=tk.W)
-        self.confirm_entry = ttk.Entry(confirm_frame, show="●", font=("PingFang SC", 12))
+        ttk.Label(confirm_frame, text="确认密码:", font=("PingFang SC", 12)).pack(anchor=tk.W)
+        self.confirm_entry = ttk.Entry(confirm_frame, show="●", font=("PingFang SC", 14))
         self.confirm_entry.pack(fill=tk.X, pady=5)
         
         hint_label = ttk.Label(
             main_frame,
-            text="提示：请牢记密码，密码丢失无法恢复",
-            font=("PingFang SC", 9),
-            foreground="red"
+            text="⚠️  请牢记密码，密码丢失无法恢复",
+            font=("PingFang SC", 10),
+            foreground="#FF3B30"
         )
-        hint_label.pack(pady=10)
+        hint_label.pack(pady=15)
         
         button_frame = ttk.Frame(main_frame)
         button_frame.pack(fill=tk.X, pady=10)
         
-        ttk.Button(
+        confirm_btn = ttk.Button(
             button_frame, 
             text="确认设置", 
-            command=self._confirm_setup
-        ).pack(side=tk.RIGHT, padx=5)
+            command=self._confirm_setup,
+            style='Accent.TButton'
+        )
+        confirm_btn.pack(side=tk.RIGHT, padx=5)
         
-        ttk.Button(
+        cancel_btn = ttk.Button(
             button_frame, 
             text="取消", 
             command=self._on_close
-        ).pack(side=tk.RIGHT, padx=5)
+        )
+        cancel_btn.pack(side=tk.RIGHT, padx=5)
         
         self.password_entry.bind('<Return>', lambda e: self.confirm_entry.focus_set())
         self.confirm_entry.bind('<Return>', lambda e: self._confirm_setup())
+        
+        self.password_entry.focus_set()
     
     def _confirm_setup(self):
-        """确认设置密码"""
         password = self.password_entry.get()
         confirm = self.confirm_entry.get()
         
@@ -121,12 +118,13 @@ class SetupWindow(tk.Toplevel):
         if self.crypto.setup_master_password(password):
             messagebox.showinfo("成功", "密码设置成功！\n请妥善保管您的密码", parent=self)
             self.success = True
+            self.grab_release()
             self.destroy()
         else:
             messagebox.showerror("错误", "密码设置失败，请重试", parent=self)
     
     def _on_close(self):
-        """关闭窗口"""
         if messagebox.askyesno("确认", "取消设置将无法使用程序，确定要取消吗？", parent=self):
             self.success = False
+            self.grab_release()
             self.destroy()
