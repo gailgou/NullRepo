@@ -3,7 +3,7 @@ from tkinter import ttk, messagebox
 from typing import Optional
 
 
-class SetupWindow:
+class SetupWindow(tk.Toplevel):
     """首次运行设置密码窗口"""
     
     def __init__(self, parent: tk.Tk, crypto_manager):
@@ -14,34 +14,35 @@ class SetupWindow:
             parent: 父窗口
             crypto_manager: 加密管理器实例
         """
+        super().__init__(parent)
+        
         self.parent = parent
         self.crypto = crypto_manager
         self.success = False
         
-        self.window = tk.Toplevel(parent)
-        self.window.title("设置主密码 - 隐私日记")
-        self.window.geometry("400x300")
-        self.window.resizable(False, False)
-        self.window.transient(parent)
-        self.window.grab_set()
+        self.title("设置主密码 - 隐私日记")
+        self.geometry("400x300")
+        self.resizable(False, False)
+        self.transient(parent)
+        self.grab_set()
         
         self._center_window()
         self._create_widgets()
         
-        self.window.protocol("WM_DELETE_WINDOW", self._on_close)
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
     
     def _center_window(self):
         """将窗口居中显示"""
-        self.window.update_idletasks()
-        width = self.window.winfo_width()
-        height = self.window.winfo_height()
-        x = (self.window.winfo_screenwidth() // 2) - (width // 2)
-        y = (self.window.winfo_screenheight() // 2) - (height // 2)
-        self.window.geometry(f'{width}x{height}+{x}+{y}')
+        self.update_idletasks()
+        width = self.winfo_width()
+        height = self.winfo_height()
+        x = (self.winfo_screenwidth() // 2) - (width // 2)
+        y = (self.winfo_screenheight() // 2) - (height // 2)
+        self.geometry(f'{width}x{height}+{x}+{y}')
     
     def _create_widgets(self):
         """创建界面组件"""
-        main_frame = ttk.Frame(self.window, padding="20")
+        main_frame = ttk.Frame(self, padding="20")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
         title_label = ttk.Label(
@@ -106,26 +107,26 @@ class SetupWindow:
         confirm = self.confirm_entry.get()
         
         if not password or not confirm:
-            messagebox.showwarning("提示", "密码不能为空", parent=self.window)
+            messagebox.showwarning("提示", "密码不能为空", parent=self)
             return
         
         if password != confirm:
-            messagebox.showerror("错误", "两次输入的密码不一致", parent=self.window)
+            messagebox.showerror("错误", "两次输入的密码不一致", parent=self)
             return
         
         if len(password) < 6:
-            messagebox.showwarning("提示", "密码长度至少为6位", parent=self.window)
+            messagebox.showwarning("提示", "密码长度至少为6位", parent=self)
             return
         
         if self.crypto.setup_master_password(password):
-            messagebox.showinfo("成功", "密码设置成功！\n请妥善保管您的密码", parent=self.window)
+            messagebox.showinfo("成功", "密码设置成功！\n请妥善保管您的密码", parent=self)
             self.success = True
-            self.window.destroy()
+            self.destroy()
         else:
-            messagebox.showerror("错误", "密码设置失败，请重试", parent=self.window)
+            messagebox.showerror("错误", "密码设置失败，请重试", parent=self)
     
     def _on_close(self):
         """关闭窗口"""
-        if messagebox.askyesno("确认", "取消设置将无法使用程序，确定要取消吗？", parent=self.window):
+        if messagebox.askyesno("确认", "取消设置将无法使用程序，确定要取消吗？", parent=self):
             self.success = False
-            self.window.destroy()
+            self.destroy()
