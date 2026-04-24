@@ -7,43 +7,43 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		8A000001 /* QuoteWidgetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000000 /* QuoteWidgetApp.swift */; };
-		8A000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000002 /* ContentView.swift */; };
-		8A000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A000004 /* Assets.xcassets */; };
-		8A000008 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8A000007 /* Preview Assets.xcassets */; };
-		8A00000B /* Quote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A00000A /* Quote.swift */; };
-		8A00000D /* QuoteStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A00000C /* QuoteStorage.swift */; };
-		8A00000F /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A00000E /* Settings.swift */; };
-		8A000011 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000010 /* WindowManager.swift */; };
-		8A000013 /* StatusBarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000012 /* StatusBarManager.swift */; };
-		8A000015 /* FloatingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000014 /* FloatingWindow.swift */; };
-		8A000017 /* QuoteCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000016 /* QuoteCardView.swift */; };
-		8A000019 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A000018 /* SettingsView.swift */; };
-		8A00001B /* QuoteManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A00001A /* QuoteManagerView.swift */; };
-		8A00001D /* MoodSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A00001C /* MoodSelectorView.swift */; };
+		10000001 /* QuoteWidgetApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000000 /* QuoteWidgetApp.swift */; };
+		10000003 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000002 /* ContentView.swift */; };
+		10000005 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10000004 /* Assets.xcassets */; };
+		10000008 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 10000007 /* Preview Assets.xcassets */; };
+		1000000B /* Quote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000A /* Quote.swift */; };
+		1000000D /* QuoteStorage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000C /* QuoteStorage.swift */; };
+		1000000F /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000000E /* Settings.swift */; };
+		10000011 /* WindowManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000010 /* WindowManager.swift */; };
+		10000013 /* StatusBarManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000012 /* StatusBarManager.swift */; };
+		10000015 /* FloatingWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000014 /* FloatingWindow.swift */; };
+		10000017 /* QuoteCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000016 /* QuoteCardView.swift */; };
+		10000019 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10000018 /* SettingsView.swift */; };
+		1000001B /* QuoteManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000001A /* QuoteManagerView.swift */; };
+		1000001D /* MoodSelectorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1000001C /* MoodSelectorView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		8A000000 /* QuoteWidgetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteWidgetApp.swift; sourceTree = "<group>"; };
-		8A000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
-		8A000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		8A000006 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Preview Content"; sourceTree = "<group>"; };
-		8A000007 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
-		8A00000A /* Quote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quote.swift; sourceTree = "<group>"; };
-		8A00000C /* QuoteStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteStorage.swift; sourceTree = "<group>"; };
-		8A00000E /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
-		8A000010 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
-		8A000012 /* StatusBarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarManager.swift; sourceTree = "<group>"; };
-		8A000014 /* FloatingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingWindow.swift; sourceTree = "<group>"; };
-		8A000016 /* QuoteCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteCardView.swift; sourceTree = "<group>"; };
-		8A000018 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		8A00001A /* QuoteManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteManagerView.swift; sourceTree = "<group>"; };
-		8A00001C /* MoodSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodSelectorView.swift; sourceTree = "<group>"; };
-		8A00001F /* QuoteWidget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuoteWidget.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		10000000 /* QuoteWidgetApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteWidgetApp.swift; sourceTree = "<group>"; };
+		10000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		10000004 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		10000006 /* Preview Content */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Preview Content"; sourceTree = "<group>"; };
+		10000007 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
+		1000000A /* Quote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Quote.swift; sourceTree = "<group>"; };
+		1000000C /* QuoteStorage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteStorage.swift; sourceTree = "<group>"; };
+		1000000E /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		10000010 /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
+		10000012 /* StatusBarManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBarManager.swift; sourceTree = "<group>"; };
+		10000014 /* FloatingWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingWindow.swift; sourceTree = "<group>"; };
+		10000016 /* QuoteCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteCardView.swift; sourceTree = "<group>"; };
+		10000018 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		1000001A /* QuoteManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuoteManagerView.swift; sourceTree = "<group>"; };
+		1000001C /* MoodSelectorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoodSelectorView.swift; sourceTree = "<group>"; };
+		1000001F /* QuoteWidget.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = QuoteWidget.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		8A00001E /* Frameworks */ = {
+		10000024 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -53,85 +53,85 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		8A000009 /* Preview Content */ = {
+		10000009 /* Preview Content */ = {
 			isa = PBXGroup;
 			children = (
-				8A000007 /* Preview Assets.xcassets */,
+				10000007 /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
-		8A00000E /* Models */ = {
+		10000020 /* Models */ = {
 			isa = PBXGroup;
 			children = (
-				8A00000A /* Quote.swift */,
-				8A00000E /* Settings.swift */,
+				1000000A /* Quote.swift */,
+				1000000E /* Settings.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
 		};
-		8A00000F /* Managers */ = {
+		10000021 /* Managers */ = {
 			isa = PBXGroup;
 			children = (
-				8A00000C /* QuoteStorage.swift */,
-				8A000010 /* WindowManager.swift */,
-				8A000012 /* StatusBarManager.swift */,
+				1000000C /* QuoteStorage.swift */,
+				10000010 /* WindowManager.swift */,
+				10000012 /* StatusBarManager.swift */,
 			);
 			path = Managers;
 			sourceTree = "<group>";
 		};
-		8A000011 /* Views */ = {
+		10000022 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				8A000014 /* FloatingWindow.swift */,
-				8A000016 /* QuoteCardView.swift */,
-				8A000018 /* SettingsView.swift */,
-				8A00001A /* QuoteManagerView.swift */,
-				8A00001C /* MoodSelectorView.swift */,
+				10000014 /* FloatingWindow.swift */,
+				10000016 /* QuoteCardView.swift */,
+				10000018 /* SettingsView.swift */,
+				1000001A /* QuoteManagerView.swift */,
+				1000001C /* MoodSelectorView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
 		};
-		8A00001E /* Products */ = {
+		10000023 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				8A00001F /* QuoteWidget.app */,
+				1000001F /* QuoteWidget.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
 		};
-		8A00000F /* QuoteWidget */ = {
+		10000025 /* QuoteWidget */ = {
 			isa = PBXGroup;
 			children = (
-				8A000000 /* QuoteWidgetApp.swift */,
-				8A000002 /* ContentView.swift */,
-				8A000004 /* Assets.xcassets */,
-				8A000006 /* Preview Content */,
-				8A00000E /* Models */,
-				8A00000F /* Managers */,
-				8A000011 /* Views */,
+				10000000 /* QuoteWidgetApp.swift */,
+				10000002 /* ContentView.swift */,
+				10000004 /* Assets.xcassets */,
+				10000006 /* Preview Content */,
+				10000020 /* Models */,
+				10000021 /* Managers */,
+				10000022 /* Views */,
 			);
 			path = QuoteWidget;
 			sourceTree = "<group>";
 		};
-		8A000008 /* Project object */ = {
+		10000026 /* Project object */ = {
 			isa = PBXGroup;
 			children = (
-				8A00000F /* QuoteWidget */,
-				8A00001E /* Products */,
+				10000025 /* QuoteWidget */,
+				10000023 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		8A00001E /* QuoteWidget */ = {
+		10000027 /* QuoteWidget */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 8A000021 /* Build configuration list for PBXNativeTarget "QuoteWidget" */;
+			buildConfigurationList = 10000029 /* Build configuration list for PBXNativeTarget "QuoteWidget" */;
 			buildPhases = (
-				8A00001B /* Sources */,
-				8A00001E /* Frameworks */,
-				8A00001D /* Resources */,
+				10000028 /* Sources */,
+				10000024 /* Frameworks */,
+				10000030 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -139,25 +139,25 @@
 			);
 			name = QuoteWidget;
 			productName = QuoteWidget;
-			productReference = 8A00001F /* QuoteWidget.app */;
+			productReference = 1000001F /* QuoteWidget.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		8A000007 /* Project object */ = {
+		1000002A /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
 				LastUpgradeCheck = 1500;
 				TargetAttributes = {
-					8A00001E = {
+					10000027 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
 			};
-			buildConfigurationList = 8A00000A /* Build configuration list for PBXProject "QuoteWidget" */;
+			buildConfigurationList = 1000002B /* Build configuration list for PBXProject "QuoteWidget" */;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -166,52 +166,52 @@
 				Base,
 				"zh-Hans",
 			);
-			mainGroup = 8A000008 /* Project object */;
-			productRefGroup = 8A00001E /* Products */;
+			mainGroup = 10000026 /* Project object */;
+			productRefGroup = 10000023 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				8A00001E /* QuoteWidget */,
+				10000027 /* QuoteWidget */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		8A00001D /* Resources */ = {
+		10000030 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8A000008 /* Preview Assets.xcassets in Resources */,
-				8A000005 /* Assets.xcassets in Resources */,
+				10000008 /* Preview Assets.xcassets in Resources */,
+				10000005 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		8A00001B /* Sources */ = {
+		10000028 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				8A00001B /* QuoteManagerView.swift in Sources */,
-				8A000013 /* StatusBarManager.swift in Sources */,
-				8A00001D /* MoodSelectorView.swift in Sources */,
-				8A000003 /* ContentView.swift in Sources */,
-				8A000017 /* QuoteCardView.swift in Sources */,
-				8A000011 /* WindowManager.swift in Sources */,
-				8A000001 /* QuoteWidgetApp.swift in Sources */,
-				8A000019 /* SettingsView.swift in Sources */,
-				8A00000F /* Settings.swift in Sources */,
-				8A00000B /* Quote.swift in Sources */,
-				8A000015 /* FloatingWindow.swift in Sources */,
-				8A00000D /* QuoteStorage.swift in Sources */,
+				1000001B /* QuoteManagerView.swift in Sources */,
+				10000013 /* StatusBarManager.swift in Sources */,
+				1000001D /* MoodSelectorView.swift in Sources */,
+				10000003 /* ContentView.swift in Sources */,
+				10000017 /* QuoteCardView.swift in Sources */,
+				10000011 /* WindowManager.swift in Sources */,
+				10000001 /* QuoteWidgetApp.swift in Sources */,
+				10000019 /* SettingsView.swift in Sources */,
+				1000000F /* Settings.swift in Sources */,
+				1000000B /* Quote.swift in Sources */,
+				10000015 /* FloatingWindow.swift in Sources */,
+				1000000D /* QuoteStorage.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
-		8A00001F /* Debug */ = {
+		10000031 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -274,7 +274,7 @@
 			};
 			name = Debug;
 		};
-		8A000020 /* Release */ = {
+		10000032 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -330,7 +330,7 @@
 			};
 			name = Release;
 		};
-		8A000022 /* Debug */ = {
+		10000033 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -358,7 +358,7 @@
 			};
 			name = Debug;
 		};
-		8A000023 /* Release */ = {
+		10000034 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -389,25 +389,25 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		8A00000A /* Build configuration list for PBXProject "QuoteWidget" */ = {
+		1000002B /* Build configuration list for PBXProject "QuoteWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8A00001F /* Debug */,
-				8A000020 /* Release */,
+				10000031 /* Debug */,
+				10000032 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		8A000021 /* Build configuration list for PBXNativeTarget "QuoteWidget" */ = {
+		10000029 /* Build configuration list for PBXNativeTarget "QuoteWidget" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8A000022 /* Debug */,
-				8A000023 /* Release */,
+				10000033 /* Debug */,
+				10000034 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 8A000007 /* Project object */;
+	rootObject = 1000002A /* Project object */;
 }
