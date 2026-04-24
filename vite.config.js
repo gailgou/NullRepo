@@ -10,7 +10,8 @@ export default defineConfig({
     }
   },
   server: {
-    port: 3000
+    port: 18765,
+    strictPort: false
   },
   base: './'
 })
