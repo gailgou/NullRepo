@@ -114,6 +114,7 @@ body {
   align-items: center;
   justify-content: center;
   height: calc(100% - 40px);
+  -webkit-app-region: no-drag;
 }
 
 .status-label {
@@ -186,6 +187,7 @@ body {
   display: flex;
   align-items: center;
   gap: 20px;
+  -webkit-app-region: no-drag;
 }
 
 .control-btn {

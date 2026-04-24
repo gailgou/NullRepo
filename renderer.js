@@ -147,11 +147,39 @@ class TomatoClock {
     }
     
     // 设置面板
-    document.getElementById('btn-close-settings').addEventListener('click', () => this.closeSettings());
-    document.getElementById('btn-save-settings').addEventListener('click', () => this.saveSettings());
+    const btnCloseSettings = document.getElementById('btn-close-settings');
+    const btnSaveSettings = document.getElementById('btn-save-settings');
+    
+    if (btnCloseSettings) {
+      btnCloseSettings.addEventListener('click', () => {
+        console.log('点击关闭设置按钮');
+        this.closeSettings();
+      });
+    } else {
+      console.error('找不到关闭设置按钮');
+    }
+    
+    if (btnSaveSettings) {
+      btnSaveSettings.addEventListener('click', () => {
+        console.log('点击保存设置按钮');
+        this.saveSettings();
+      });
+    } else {
+      console.error('找不到保存设置按钮');
+    }
     
     // 统计面板
-    document.getElementById('btn-close-stats').addEventListener('click', () => this.closeStats());
+    const btnCloseStats = document.getElementById('btn-close-stats');
+    if (btnCloseStats) {
+      btnCloseStats.addEventListener('click', () => {
+        console.log('点击关闭统计按钮');
+        this.closeStats();
+      });
+    } else {
+      console.error('找不到关闭统计按钮');
+    }
+    
+    console.log('所有事件绑定完成');
   }
   
   toggleTimer() {

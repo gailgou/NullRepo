@@ -2,6 +2,10 @@ const { app, BrowserWindow, ipcMain, Menu, Tray } = require('electron');
 const path = require('path');
 const fs = require('fs-extra');
 
+app.disableHardwareAcceleration();
+app.commandLine.appendSwitch('disable-gpu');
+app.commandLine.appendSwitch('disable-software-rasterizer');
+
 let mainWindow;
 let tray;
 
@@ -149,11 +153,14 @@ function createWindow() {
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
-      preload: path.join(__dirname, 'preload.js')
+      preload: path.join(__dirname, 'preload.js'),
+      devTools: true
     }
   });
 
   mainWindow.loadFile('index.html');
+
+  mainWindow.webContents.openDevTools({ mode: 'detach' });
 
   mainWindow.on('close', (event) => {
     if (!app.isQuiting) {
@@ -186,7 +193,7 @@ function createTray() {
     }
     
     if (trayIcon.isEmpty()) {
-      console.log('警告: 托盘图标文件不存在，托盘功能可能受限');
+      console.log('提示: 托盘图标文件不存在，跳过托盘创建');
       return;
     }
     
