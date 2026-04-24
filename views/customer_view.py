@@ -260,22 +260,22 @@ class CustomerView:
         
         detail_window = tk.Toplevel(self.root)
         detail_window.title("选择菜品")
-        UIUtils.center_window(detail_window, 550, 650)
-        detail_window.minsize(500, 550)
+        UIUtils.center_window(detail_window, 520, 580)
+        detail_window.minsize(480, 520)
         detail_window.configure(bg="white")
         detail_window.transient(self.root)
         detail_window.grab_set()
         
         dish = self.selected_dish
         
-        header_frame = tk.Frame(detail_window, bg=UIUtils.PRIMARY_LIGHT)
-        header_frame.pack(fill=tk.X, pady=(0, 10))
+        top_frame = tk.Frame(detail_window, bg=UIUtils.PRIMARY_LIGHT)
+        top_frame.pack(fill=tk.X)
         
         name_label = UIUtils.create_label(
-            header_frame, dish['name'], font_size=18, bold=True,
+            top_frame, dish['name'], font_size=18, bold=True,
             bg=UIUtils.PRIMARY_LIGHT, fg=UIUtils.PRIMARY_COLOR
         )
-        name_label.pack(pady=15, padx=20)
+        name_label.pack(pady=12, padx=20)
         
         if dish.get('description'):
             desc_label = UIUtils.create_label(
@@ -288,45 +288,30 @@ class CustomerView:
             detail_window, f"¥{dish['price']:.2f}", font_size=20, bold=True,
             bg="white", fg=UIUtils.DANGER_COLOR
         )
-        price_label.pack(pady=10)
+        price_label.pack(pady=8)
         
         self.selected_spec_id = None
         self.selected_addon_ids = []
         
-        content_canvas = tk.Canvas(detail_window, bg="white", highlightthickness=0)
-        content_scrollbar = ttk.Scrollbar(detail_window, orient=tk.VERTICAL, command=content_canvas.yview)
-        
-        content_frame = tk.Frame(content_canvas, bg="white")
-        content_frame.bind(
-            "<Configure>",
-            lambda e: content_canvas.configure(scrollregion=content_canvas.bbox("all"))
-        )
-        
-        content_canvas.create_window((0, 0), window=content_frame, anchor="nw", width=520)
-        content_canvas.configure(yscrollcommand=content_scrollbar.set)
-        
-        content_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(15, 0))
-        content_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        content_frame = tk.Frame(detail_window, bg="white")
+        content_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=5)
         
         specs = dish.get('specs', [])
         if specs:
-            spec_frame = tk.Frame(content_frame, bg="white")
-            spec_frame.pack(fill=tk.X, padx=10, pady=10)
-            
-            spec_title = UIUtils.create_label(spec_frame, "规格:", bold=True, bg="white")
+            spec_title = UIUtils.create_label(content_frame, "规格:", bold=True, bg="white")
             spec_title.pack(anchor="w")
             
             self.spec_var = tk.StringVar(value="")
             
             for spec in specs:
                 spec_rb = tk.Radiobutton(
-                    spec_frame, text=f"{spec['name']} - ¥{spec['price']:.2f}",
+                    content_frame, text=f"{spec['name']} - ¥{spec['price']:.2f}",
                     variable=self.spec_var, value=str(spec['id']),
                     font=("PingFang SC", 13), bg="white",
                     selectcolor=UIUtils.PRIMARY_LIGHT,
                     command=lambda sid=spec['id']: self._on_spec_select(sid)
                 )
-                spec_rb.pack(anchor="w", pady=5)
+                spec_rb.pack(anchor="w", pady=3)
             
             if specs:
                 self.spec_var.set(str(specs[0]['id']))
@@ -334,26 +319,23 @@ class CustomerView:
         
         addons = dish.get('addons', [])
         if addons:
-            addon_frame = tk.Frame(content_frame, bg="white")
-            addon_frame.pack(fill=tk.X, padx=10, pady=10)
-            
-            addon_title = UIUtils.create_label(addon_frame, "加料:", bold=True, bg="white")
-            addon_title.pack(anchor="w")
+            addon_title = UIUtils.create_label(content_frame, "加料:", bold=True, bg="white")
+            addon_title.pack(anchor="w", pady=(10, 0))
             
             self.addon_vars = {}
             for addon in addons:
                 var = tk.BooleanVar()
                 self.addon_vars[addon['id']] = var
                 addon_cb = tk.Checkbutton(
-                    addon_frame, text=f"{addon['name']} +¥{addon['price']:.2f}",
+                    content_frame, text=f"{addon['name']} +¥{addon['price']:.2f}",
                     variable=var, font=("PingFang SC", 13), bg="white",
                     selectcolor=UIUtils.PRIMARY_LIGHT,
                     command=lambda aid=addon['id'], v=var: self._on_addon_toggle(aid, v)
                 )
-                addon_cb.pack(anchor="w", pady=5)
+                addon_cb.pack(anchor="w", pady=3)
         
         qty_frame = tk.Frame(content_frame, bg="white")
-        qty_frame.pack(pady=20)
+        qty_frame.pack(pady=15)
         
         qty_label = UIUtils.create_label(qty_frame, "数量:", bold=True, bg="white", font_size=14)
         qty_label.pack(side=tk.LEFT, padx=10)
@@ -362,36 +344,36 @@ class CustomerView:
         
         minus_btn = UIUtils.create_button(
             qty_frame, "-", command=lambda: self._adjust_quantity(-1),
-            style="default", width=4
+            style="default", width=3
         )
         minus_btn.pack(side=tk.LEFT, padx=5)
         
         qty_entry = tk.Entry(
-            qty_frame, textvariable=self.quantity_var, font=("PingFang SC", 16),
-            width=6, justify="center", relief=tk.SOLID, bd=1
+            qty_frame, textvariable=self.quantity_var, font=("PingFang SC", 14),
+            width=5, justify="center", relief=tk.SOLID, bd=1
         )
         qty_entry.pack(side=tk.LEFT, padx=5)
         
         plus_btn = UIUtils.create_button(
             qty_frame, "+", command=lambda: self._adjust_quantity(1),
-            style="default", width=4
+            style="default", width=3
         )
         plus_btn.pack(side=tk.LEFT, padx=5)
         
         btn_frame = tk.Frame(detail_window, bg=UIUtils.SECONDARY_COLOR)
-        btn_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=(10, 0))
+        btn_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=(5, 0))
         
         cancel_btn = UIUtils.create_button(
             btn_frame, "取消", command=detail_window.destroy,
-            style="default", width=12
+            style="default", width=10
         )
-        cancel_btn.pack(side=tk.LEFT, padx=20, pady=15)
+        cancel_btn.pack(side=tk.LEFT, padx=30, pady=12)
         
         add_btn = UIUtils.create_button(
             btn_frame, "加入购物车", command=lambda: self._add_to_cart(detail_window),
-            style="primary", width=14
+            style="primary", width=12
         )
-        add_btn.pack(side=tk.RIGHT, padx=20, pady=15)
+        add_btn.pack(side=tk.RIGHT, padx=30, pady=12)
     
     def _on_spec_select(self, spec_id: int):
         self.selected_spec_id = spec_id
@@ -472,127 +454,131 @@ class CustomerView:
         
         checkout_window = tk.Toplevel(self.root)
         checkout_window.title("确认订单")
-        UIUtils.center_window(checkout_window, 580, 700)
-        checkout_window.minsize(550, 600)
+        UIUtils.center_window(checkout_window, 550, 650)
+        checkout_window.minsize(500, 580)
         checkout_window.configure(bg="white")
         checkout_window.transient(self.root)
         checkout_window.grab_set()
         
-        title_label = UIUtils.create_label(
-            checkout_window, "确认订单", font_size=18, bold=True, bg="white"
+        btn_bottom_frame = tk.Frame(checkout_window, bg=UIUtils.SECONDARY_COLOR)
+        btn_bottom_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        
+        cancel_btn = UIUtils.create_button(
+            btn_bottom_frame, "取消", command=checkout_window.destroy,
+            style="default", width=10
         )
-        title_label.pack(pady=15)
+        cancel_btn.pack(side=tk.LEFT, padx=30, pady=12)
         
         order_type = self.order_type_var.get()
+        from config import SERVICE_FEE_RATE, TAKEAWAY_PACKAGE_FEE
+        
+        total_amount = Decimal("0.00")
+        for item in self.cart:
+            total_amount += Decimal(str(item.subtotal))
+        
+        service_fee = total_amount * Decimal(str(SERVICE_FEE_RATE)) if order_type == OrderType.DINE_IN else Decimal("0.00")
+        package_fee = Decimal(str(TAKEAWAY_PACKAGE_FEE)) if order_type == OrderType.TAKEAWAY else Decimal("0.00")
+        final_amount = total_amount + service_fee + package_fee
+        
+        submit_btn = UIUtils.create_button(
+            btn_bottom_frame, "确认下单", command=lambda: self._submit_order(
+                checkout_window, order_type, float(final_amount)
+            ),
+            style="primary", width=12
+        )
+        submit_btn.pack(side=tk.RIGHT, padx=30, pady=12)
+        
+        top_frame = tk.Frame(checkout_window, bg=UIUtils.PRIMARY_LIGHT)
+        top_frame.pack(fill=tk.X)
+        
+        title_label = UIUtils.create_label(
+            top_frame, "确认订单", font_size=18, bold=True,
+            bg=UIUtils.PRIMARY_LIGHT, fg=UIUtils.PRIMARY_COLOR
+        )
+        title_label.pack(pady=12)
+        
         type_text = UIUtils.get_order_type_text(order_type)
         type_label = UIUtils.create_label(
             checkout_window, f"就餐方式: {type_text}", font_size=14, bg="white"
         )
         type_label.pack(pady=5)
         
-        items_frame = tk.Frame(checkout_window, bg="white")
-        items_frame.pack(fill=tk.BOTH, expand=True, padx=20, pady=10)
+        main_frame = tk.Frame(checkout_window, bg="white")
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=5)
         
-        items_title = UIUtils.create_label(items_frame, "订单明细:", bold=True, bg="white")
+        items_title = UIUtils.create_label(main_frame, "订单明细:", bold=True, bg="white")
         items_title.pack(anchor="w")
         
         items_listbox = tk.Listbox(
-            items_frame, font=("PingFang SC", 11),
+            main_frame, font=("PingFang SC", 11),
             bg="white", fg=UIUtils.TEXT_COLOR,
-            height=8
+            height=5
         )
-        items_listbox.pack(fill=tk.BOTH, expand=True, pady=5)
+        items_listbox.pack(fill=tk.X, pady=5)
         
-        total_amount = Decimal("0.00")
         for item in self.cart:
             display_text = f"{item} x{item.quantity} - ¥{item.subtotal:.2f}"
             items_listbox.insert(tk.END, display_text)
-            total_amount += Decimal(str(item.subtotal))
         
-        info_frame = tk.Frame(checkout_window, bg="white")
-        info_frame.pack(fill=tk.X, padx=20, pady=10)
+        info_frame = tk.Frame(main_frame, bg="white")
+        info_frame.pack(fill=tk.X, pady=10)
         
         if order_type == OrderType.DINE_IN:
             table_label = UIUtils.create_label(info_frame, "桌号:", bold=True, bg="white")
-            table_label.grid(row=0, column=0, sticky="w", pady=5)
+            table_label.grid(row=0, column=0, sticky="w", pady=3)
             
-            self.table_entry = UIUtils.create_entry(info_frame, "请输入桌号")
-            self.table_entry.grid(row=0, column=1, sticky="ew", pady=5, padx=10)
+            self.table_entry = UIUtils.create_entry(info_frame, "请输入桌号", width=25)
+            self.table_entry.grid(row=0, column=1, sticky="w", pady=3, padx=10)
         else:
             name_label = UIUtils.create_label(info_frame, "姓名:", bold=True, bg="white")
-            name_label.grid(row=0, column=0, sticky="w", pady=5)
+            name_label.grid(row=0, column=0, sticky="w", pady=3)
             
-            self.name_entry = UIUtils.create_entry(info_frame, "请输入姓名")
-            self.name_entry.grid(row=0, column=1, sticky="ew", pady=5, padx=10)
+            self.name_entry = UIUtils.create_entry(info_frame, "请输入姓名", width=25)
+            self.name_entry.grid(row=0, column=1, sticky="w", pady=3, padx=10)
             
             phone_label = UIUtils.create_label(info_frame, "电话:", bold=True, bg="white")
-            phone_label.grid(row=1, column=0, sticky="w", pady=5)
+            phone_label.grid(row=1, column=0, sticky="w", pady=3)
             
-            self.phone_entry = UIUtils.create_entry(info_frame, "请输入联系电话")
-            self.phone_entry.grid(row=1, column=1, sticky="ew", pady=5, padx=10)
+            self.phone_entry = UIUtils.create_entry(info_frame, "请输入联系电话", width=25)
+            self.phone_entry.grid(row=1, column=1, sticky="w", pady=3, padx=10)
         
-        info_frame.grid_columnconfigure(1, weight=1)
-        
-        taste_label = UIUtils.create_label(checkout_window, "口味/忌口:", bold=True, bg="white")
-        taste_label.pack(anchor="w", padx=20)
+        taste_label = UIUtils.create_label(main_frame, "口味/忌口:", bold=True, bg="white")
+        taste_label.pack(anchor="w", pady=(5, 0))
         
         self.taste_text = UIUtils.create_text(
-            checkout_window, "如：少辣、不吃香菜等", height=2
+            main_frame, "如：少辣、不吃香菜等", height=2
         )
-        self.taste_text.pack(fill=tk.X, padx=20, pady=5)
+        self.taste_text.pack(fill=tk.X, pady=3)
         
-        notes_label = UIUtils.create_label(checkout_window, "备注:", bold=True, bg="white")
-        notes_label.pack(anchor="w", padx=20, pady=(10, 0))
+        notes_label = UIUtils.create_label(main_frame, "备注:", bold=True, bg="white")
+        notes_label.pack(anchor="w", pady=(5, 0))
         
         self.notes_text = UIUtils.create_text(
-            checkout_window, "其他特殊要求", height=2
+            main_frame, "其他特殊要求", height=2
         )
-        self.notes_text.pack(fill=tk.X, padx=20, pady=5)
+        self.notes_text.pack(fill=tk.X, pady=3)
         
-        from config import SERVICE_FEE_RATE, TAKEAWAY_PACKAGE_FEE
-        
-        service_fee = total_amount * Decimal(str(SERVICE_FEE_RATE)) if order_type == OrderType.DINE_IN else Decimal("0.00")
-        package_fee = Decimal(str(TAKEAWAY_PACKAGE_FEE)) if order_type == OrderType.TAKEAWAY else Decimal("0.00")
-        final_amount = total_amount + service_fee + package_fee
-        
-        price_frame = tk.Frame(checkout_window, bg="white")
-        price_frame.pack(fill=tk.X, padx=20, pady=10)
+        price_frame = tk.Frame(main_frame, bg=UIUtils.SECONDARY_COLOR)
+        price_frame.pack(fill=tk.X, pady=10)
         
         if order_type == OrderType.DINE_IN:
             fee_label = UIUtils.create_label(
                 price_frame, f"服务费(10%): ¥{float(service_fee):.2f}",
-                font_size=12, bg="white", fg=UIUtils.LIGHT_TEXT
+                font_size=11, bg=UIUtils.SECONDARY_COLOR, fg=UIUtils.LIGHT_TEXT
             )
-            fee_label.pack(anchor="w")
+            fee_label.pack(anchor="w", padx=10, pady=3)
         else:
             fee_label = UIUtils.create_label(
                 price_frame, f"打包费: ¥{float(package_fee):.2f}",
-                font_size=12, bg="white", fg=UIUtils.LIGHT_TEXT
+                font_size=11, bg=UIUtils.SECONDARY_COLOR, fg=UIUtils.LIGHT_TEXT
             )
-            fee_label.pack(anchor="w")
+            fee_label.pack(anchor="w", padx=10, pady=3)
         
         total_label = UIUtils.create_label(
             price_frame, f"订单总价: ¥{float(final_amount):.2f}",
-            font_size=16, bold=True, bg="white", fg=UIUtils.PRIMARY_COLOR
+            font_size=16, bold=True, bg=UIUtils.SECONDARY_COLOR, fg=UIUtils.PRIMARY_COLOR
         )
-        total_label.pack(anchor="w", pady=5)
-        
-        btn_frame = tk.Frame(checkout_window, bg="white")
-        btn_frame.pack(pady=20)
-        
-        cancel_btn = UIUtils.create_button(
-            btn_frame, "取消", command=checkout_window.destroy,
-            style="default", width=10
-        )
-        cancel_btn.pack(side=tk.LEFT, padx=10)
-        
-        submit_btn = UIUtils.create_button(
-            btn_frame, "确认下单", command=lambda: self._submit_order(
-                checkout_window, order_type, float(final_amount)
-            ),
-            style="primary", width=12
-        )
-        submit_btn.pack(side=tk.LEFT, padx=10)
+        total_label.pack(anchor="w", padx=10, pady=5)
     
     def _submit_order(self, window: tk.Toplevel, order_type: str, final_amount: float):
         customer_name = ""

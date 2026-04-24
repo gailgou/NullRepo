@@ -520,11 +520,26 @@ class MerchantView:
     def show_add_dish_dialog(self):
         dialog = tk.Toplevel(self.root)
         dialog.title("添加新菜品")
-        UIUtils.center_window(dialog, 650, 750)
-        dialog.minsize(600, 700)
+        UIUtils.center_window(dialog, 620, 700)
+        dialog.minsize(580, 650)
         dialog.configure(bg="white")
         dialog.transient(self.root)
         dialog.grab_set()
+        
+        btn_bottom_frame = tk.Frame(dialog, bg=UIUtils.SECONDARY_COLOR)
+        btn_bottom_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        
+        cancel_btn = UIUtils.create_button(
+            btn_bottom_frame, "取消", command=dialog.destroy,
+            style="default", width=10
+        )
+        cancel_btn.pack(side=tk.LEFT, padx=30, pady=12)
+        
+        save_btn = UIUtils.create_button(
+            btn_bottom_frame, "保存菜品", command=lambda: self.save_new_dish(dialog),
+            style="primary", width=12
+        )
+        save_btn.pack(side=tk.RIGHT, padx=30, pady=12)
         
         header_frame = tk.Frame(dialog, bg=UIUtils.PRIMARY_LIGHT)
         header_frame.pack(fill=tk.X)
@@ -533,57 +548,45 @@ class MerchantView:
             header_frame, "添加新菜品", font_size=18, bold=True,
             bg=UIUtils.PRIMARY_LIGHT, fg=UIUtils.PRIMARY_COLOR
         )
-        title_label.pack(pady=15)
+        title_label.pack(pady=12)
         
-        main_canvas = tk.Canvas(dialog, bg="white", highlightthickness=0)
-        main_scrollbar = ttk.Scrollbar(dialog, orient=tk.VERTICAL, command=main_canvas.yview)
-        
-        main_frame = tk.Frame(main_canvas, bg="white")
-        main_frame.bind(
-            "<Configure>",
-            lambda e: main_canvas.configure(scrollregion=main_canvas.bbox("all"))
-        )
-        
-        main_canvas.create_window((0, 0), window=main_frame, anchor="nw", width=620)
-        main_canvas.configure(yscrollcommand=main_scrollbar.set)
-        
-        main_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(15, 0))
-        main_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        main_frame = tk.Frame(dialog, bg="white")
+        main_frame.pack(fill=tk.BOTH, expand=True, padx=15, pady=10)
         
         form_frame = tk.Frame(main_frame, bg="white")
-        form_frame.pack(fill=tk.X, padx=20, pady=20)
+        form_frame.pack(fill=tk.X)
         
         name_label = UIUtils.create_label(form_frame, "菜品名称*:", bold=True, bg="white")
-        name_label.grid(row=0, column=0, sticky="w", pady=8)
-        self.new_dish_name = UIUtils.create_entry(form_frame, "请输入菜品名称", width=35)
-        self.new_dish_name.grid(row=0, column=1, sticky="w", pady=8, padx=10)
+        name_label.grid(row=0, column=0, sticky="w", pady=5)
+        self.new_dish_name = UIUtils.create_entry(form_frame, "请输入菜品名称", width=30)
+        self.new_dish_name.grid(row=0, column=1, sticky="w", pady=5, padx=10)
         
         price_label = UIUtils.create_label(form_frame, "价格*:", bold=True, bg="white")
-        price_label.grid(row=1, column=0, sticky="w", pady=8)
+        price_label.grid(row=1, column=0, sticky="w", pady=5)
         self.new_dish_price = UIUtils.create_entry(form_frame, "如: 28.00", width=15)
-        self.new_dish_price.grid(row=1, column=1, sticky="w", pady=8, padx=10)
+        self.new_dish_price.grid(row=1, column=1, sticky="w", pady=5, padx=10)
         
         cat_label = UIUtils.create_label(form_frame, "分类*:", bold=True, bg="white")
-        cat_label.grid(row=2, column=0, sticky="w", pady=8)
+        cat_label.grid(row=2, column=0, sticky="w", pady=5)
         
         categories = self.dish_model.category_model.get_all_categories()
         cat_values = [cat['name'] for cat in categories]
         self.new_dish_category_var = tk.StringVar()
         self.new_dish_category_ids = {cat['name']: cat['id'] for cat in categories}
         
-        self.new_dish_category = UIUtils.create_combobox(form_frame, cat_values, textvariable=self.new_dish_category_var, width=30)
-        self.new_dish_category.grid(row=2, column=1, sticky="w", pady=8, padx=10)
+        self.new_dish_category = UIUtils.create_combobox(form_frame, cat_values, textvariable=self.new_dish_category_var, width=28)
+        self.new_dish_category.grid(row=2, column=1, sticky="w", pady=5, padx=10)
         
         desc_label = UIUtils.create_label(form_frame, "描述:", bold=True, bg="white")
-        desc_label.grid(row=3, column=0, sticky="nw", pady=8)
-        self.new_dish_desc = UIUtils.create_text(form_frame, "菜品描述（可选）", height=3, width=35)
-        self.new_dish_desc.grid(row=3, column=1, sticky="w", pady=8, padx=10)
+        desc_label.grid(row=3, column=0, sticky="nw", pady=5)
+        self.new_dish_desc = UIUtils.create_text(form_frame, "菜品描述（可选）", height=2, width=30)
+        self.new_dish_desc.grid(row=3, column=1, sticky="w", pady=5, padx=10)
         
         stock_label = UIUtils.create_label(form_frame, "库存:", bold=True, bg="white")
-        stock_label.grid(row=4, column=0, sticky="w", pady=8)
+        stock_label.grid(row=4, column=0, sticky="w", pady=5)
         
         stock_frame = tk.Frame(form_frame, bg="white")
-        stock_frame.grid(row=4, column=1, sticky="w", pady=8, padx=10)
+        stock_frame.grid(row=4, column=1, sticky="w", pady=5, padx=10)
         
         self.new_dish_stock_var = tk.IntVar(value=-1)
         self.new_dish_stock_infinite = tk.Radiobutton(
@@ -609,45 +612,30 @@ class MerchantView:
         self.new_addons = []
         
         specs_frame = tk.LabelFrame(main_frame, text="规格选项（可选，如：小/中/大份）", 
-                                     font=("PingFang SC", 12, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
-        specs_frame.pack(fill=tk.X, padx=20, pady=10)
+                                     font=("PingFang SC", 11, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
+        specs_frame.pack(fill=tk.X, pady=5)
         
         self.specs_list_frame = tk.Frame(specs_frame, bg="white")
-        self.specs_list_frame.pack(fill=tk.X, padx=10, pady=10)
+        self.specs_list_frame.pack(fill=tk.X, padx=10, pady=5)
         
         add_spec_btn = UIUtils.create_button(
             specs_frame, "➕ 添加规格", command=self.add_spec_row,
             style="default", width=10
         )
-        add_spec_btn.pack(anchor="w", padx=10, pady=5)
+        add_spec_btn.pack(anchor="w", padx=10, pady=3)
         
         addons_frame = tk.LabelFrame(main_frame, text="加料选项（可选，如：加蛋、加芝士）", 
-                                      font=("PingFang SC", 12, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
-        addons_frame.pack(fill=tk.X, padx=20, pady=10)
+                                      font=("PingFang SC", 11, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
+        addons_frame.pack(fill=tk.X, pady=5)
         
         self.addons_list_frame = tk.Frame(addons_frame, bg="white")
-        self.addons_list_frame.pack(fill=tk.X, padx=10, pady=10)
+        self.addons_list_frame.pack(fill=tk.X, padx=10, pady=5)
         
         add_addon_btn = UIUtils.create_button(
             addons_frame, "➕ 添加加料", command=self.add_addon_row,
             style="default", width=10
         )
-        add_addon_btn.pack(anchor="w", padx=10, pady=5)
-        
-        btn_frame = tk.Frame(dialog, bg=UIUtils.SECONDARY_COLOR)
-        btn_frame.pack(fill=tk.X, side=tk.BOTTOM)
-        
-        cancel_btn = UIUtils.create_button(
-            btn_frame, "取消", command=dialog.destroy,
-            style="default", width=12
-        )
-        cancel_btn.pack(side=tk.LEFT, padx=30, pady=15)
-        
-        save_btn = UIUtils.create_button(
-            btn_frame, "保存菜品", command=lambda: self.save_new_dish(dialog),
-            style="primary", width=12
-        )
-        save_btn.pack(side=tk.RIGHT, padx=30, pady=15)
+        add_addon_btn.pack(anchor="w", padx=10, pady=3)
     
     def add_spec_row(self):
         row_frame = tk.Frame(self.specs_list_frame, bg="white")
