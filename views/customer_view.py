@@ -138,8 +138,8 @@ class CustomerView:
         scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
         
         right_frame = tk.Frame(main_frame, bg="white", width=350)
-        right_frame.pack(side=tk.RIGHT, fill=tk.Y)
-        right_frame.pack_propagate(False)
+        right_frame.pack(side=tk.RIGHT, fill=tk.BOTH, expand=False)
+        right_frame.pack_propagate(True)
         
         cart_title = UIUtils.create_label(right_frame, "购物车", bold=True, bg="white")
         cart_title.pack(pady=10)
@@ -260,38 +260,58 @@ class CustomerView:
         
         detail_window = tk.Toplevel(self.root)
         detail_window.title("选择菜品")
-        UIUtils.center_window(detail_window, 500, 500)
+        UIUtils.center_window(detail_window, 550, 650)
+        detail_window.minsize(500, 550)
         detail_window.configure(bg="white")
         detail_window.transient(self.root)
         detail_window.grab_set()
         
         dish = self.selected_dish
         
+        header_frame = tk.Frame(detail_window, bg=UIUtils.PRIMARY_LIGHT)
+        header_frame.pack(fill=tk.X, pady=(0, 10))
+        
         name_label = UIUtils.create_label(
-            detail_window, dish['name'], font_size=18, bold=True, bg="white"
+            header_frame, dish['name'], font_size=18, bold=True,
+            bg=UIUtils.PRIMARY_LIGHT, fg=UIUtils.PRIMARY_COLOR
         )
-        name_label.pack(pady=15)
+        name_label.pack(pady=15, padx=20)
         
         if dish.get('description'):
             desc_label = UIUtils.create_label(
                 detail_window, dish['description'], font_size=12,
                 bg="white", fg=UIUtils.LIGHT_TEXT
             )
-            desc_label.pack(pady=5)
+            desc_label.pack(pady=5, padx=20)
         
         price_label = UIUtils.create_label(
-            detail_window, f"¥{dish['price']:.2f}", font_size=16, bold=True,
-            bg="white", fg=UIUtils.PRIMARY_COLOR
+            detail_window, f"¥{dish['price']:.2f}", font_size=20, bold=True,
+            bg="white", fg=UIUtils.DANGER_COLOR
         )
         price_label.pack(pady=10)
         
         self.selected_spec_id = None
         self.selected_addon_ids = []
         
+        content_canvas = tk.Canvas(detail_window, bg="white", highlightthickness=0)
+        content_scrollbar = ttk.Scrollbar(detail_window, orient=tk.VERTICAL, command=content_canvas.yview)
+        
+        content_frame = tk.Frame(content_canvas, bg="white")
+        content_frame.bind(
+            "<Configure>",
+            lambda e: content_canvas.configure(scrollregion=content_canvas.bbox("all"))
+        )
+        
+        content_canvas.create_window((0, 0), window=content_frame, anchor="nw", width=520)
+        content_canvas.configure(yscrollcommand=content_scrollbar.set)
+        
+        content_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(15, 0))
+        content_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
         specs = dish.get('specs', [])
         if specs:
-            spec_frame = tk.Frame(detail_window, bg="white")
-            spec_frame.pack(fill=tk.X, padx=20, pady=10)
+            spec_frame = tk.Frame(content_frame, bg="white")
+            spec_frame.pack(fill=tk.X, padx=10, pady=10)
             
             spec_title = UIUtils.create_label(spec_frame, "规格:", bold=True, bg="white")
             spec_title.pack(anchor="w")
@@ -302,10 +322,11 @@ class CustomerView:
                 spec_rb = tk.Radiobutton(
                     spec_frame, text=f"{spec['name']} - ¥{spec['price']:.2f}",
                     variable=self.spec_var, value=str(spec['id']),
-                    font=("PingFang SC", 12), bg="white",
+                    font=("PingFang SC", 13), bg="white",
+                    selectcolor=UIUtils.PRIMARY_LIGHT,
                     command=lambda sid=spec['id']: self._on_spec_select(sid)
                 )
-                spec_rb.pack(anchor="w", pady=2)
+                spec_rb.pack(anchor="w", pady=5)
             
             if specs:
                 self.spec_var.set(str(specs[0]['id']))
@@ -313,8 +334,8 @@ class CustomerView:
         
         addons = dish.get('addons', [])
         if addons:
-            addon_frame = tk.Frame(detail_window, bg="white")
-            addon_frame.pack(fill=tk.X, padx=20, pady=10)
+            addon_frame = tk.Frame(content_frame, bg="white")
+            addon_frame.pack(fill=tk.X, padx=10, pady=10)
             
             addon_title = UIUtils.create_label(addon_frame, "加料:", bold=True, bg="white")
             addon_title.pack(anchor="w")
@@ -325,51 +346,52 @@ class CustomerView:
                 self.addon_vars[addon['id']] = var
                 addon_cb = tk.Checkbutton(
                     addon_frame, text=f"{addon['name']} +¥{addon['price']:.2f}",
-                    variable=var, font=("PingFang SC", 12), bg="white",
+                    variable=var, font=("PingFang SC", 13), bg="white",
+                    selectcolor=UIUtils.PRIMARY_LIGHT,
                     command=lambda aid=addon['id'], v=var: self._on_addon_toggle(aid, v)
                 )
-                addon_cb.pack(anchor="w", pady=2)
+                addon_cb.pack(anchor="w", pady=5)
         
-        qty_frame = tk.Frame(detail_window, bg="white")
-        qty_frame.pack(pady=15)
+        qty_frame = tk.Frame(content_frame, bg="white")
+        qty_frame.pack(pady=20)
         
-        qty_label = UIUtils.create_label(qty_frame, "数量:", bold=True, bg="white")
-        qty_label.pack(side=tk.LEFT, padx=5)
+        qty_label = UIUtils.create_label(qty_frame, "数量:", bold=True, bg="white", font_size=14)
+        qty_label.pack(side=tk.LEFT, padx=10)
         
         self.quantity_var = tk.IntVar(value=1)
         
         minus_btn = UIUtils.create_button(
             qty_frame, "-", command=lambda: self._adjust_quantity(-1),
-            style="default", width=3
+            style="default", width=4
         )
         minus_btn.pack(side=tk.LEFT, padx=5)
         
         qty_entry = tk.Entry(
-            qty_frame, textvariable=self.quantity_var, font=("PingFang SC", 14),
-            width=5, justify="center"
+            qty_frame, textvariable=self.quantity_var, font=("PingFang SC", 16),
+            width=6, justify="center", relief=tk.SOLID, bd=1
         )
         qty_entry.pack(side=tk.LEFT, padx=5)
         
         plus_btn = UIUtils.create_button(
             qty_frame, "+", command=lambda: self._adjust_quantity(1),
-            style="default", width=3
+            style="default", width=4
         )
         plus_btn.pack(side=tk.LEFT, padx=5)
         
-        btn_frame = tk.Frame(detail_window, bg="white")
-        btn_frame.pack(pady=20)
+        btn_frame = tk.Frame(detail_window, bg=UIUtils.SECONDARY_COLOR)
+        btn_frame.pack(fill=tk.X, side=tk.BOTTOM, pady=(10, 0))
         
         cancel_btn = UIUtils.create_button(
             btn_frame, "取消", command=detail_window.destroy,
-            style="default", width=10
+            style="default", width=12
         )
-        cancel_btn.pack(side=tk.LEFT, padx=10)
+        cancel_btn.pack(side=tk.LEFT, padx=20, pady=15)
         
         add_btn = UIUtils.create_button(
             btn_frame, "加入购物车", command=lambda: self._add_to_cart(detail_window),
-            style="primary", width=12
+            style="primary", width=14
         )
-        add_btn.pack(side=tk.LEFT, padx=10)
+        add_btn.pack(side=tk.RIGHT, padx=20, pady=15)
     
     def _on_spec_select(self, spec_id: int):
         self.selected_spec_id = spec_id
@@ -450,7 +472,8 @@ class CustomerView:
         
         checkout_window = tk.Toplevel(self.root)
         checkout_window.title("确认订单")
-        UIUtils.center_window(checkout_window, 500, 600)
+        UIUtils.center_window(checkout_window, 580, 700)
+        checkout_window.minsize(550, 600)
         checkout_window.configure(bg="white")
         checkout_window.transient(self.root)
         checkout_window.grab_set()

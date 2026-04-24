@@ -3,13 +3,19 @@ from tkinter import ttk, messagebox
 from typing import Optional, Callable, Any, Dict
 
 class UIUtils:
-    PRIMARY_COLOR = "#E64340"
-    SECONDARY_COLOR = "#F5F5F5"
-    TEXT_COLOR = "#333333"
-    LIGHT_TEXT = "#666666"
-    SUCCESS_COLOR = "#52C41A"
-    WARNING_COLOR = "#FAAD14"
-    DANGER_COLOR = "#F5222D"
+    PRIMARY_COLOR = "#4A90D9"
+    PRIMARY_LIGHT = "#E8F4FD"
+    SECONDARY_COLOR = "#F0F2F5"
+    SECONDARY_DARK = "#D9D9D9"
+    TEXT_COLOR = "#2C3E50"
+    LIGHT_TEXT = "#7F8C8D"
+    SUCCESS_COLOR = "#27AE60"
+    SUCCESS_LIGHT = "#D5F5E3"
+    WARNING_COLOR = "#E67E22"
+    WARNING_LIGHT = "#FDEBD0"
+    DANGER_COLOR = "#E74C3C"
+    DANGER_LIGHT = "#FADBD8"
+    WHITE = "#FFFFFF"
     
     @staticmethod
     def center_window(window: tk.Toplevel, width: int, height: int):
@@ -32,30 +38,51 @@ class UIUtils:
                       style: str = "primary", **kwargs) -> tk.Button:
         if style == "primary":
             bg = UIUtils.PRIMARY_COLOR
-            fg = "white"
-            active_bg = "#C41E3A"
+            fg = UIUtils.WHITE
+            active_bg = "#357ABD"
+            active_fg = UIUtils.WHITE
+            bd = 0
         elif style == "success":
             bg = UIUtils.SUCCESS_COLOR
-            fg = "white"
-            active_bg = "#389E0D"
+            fg = UIUtils.WHITE
+            active_bg = "#1E8449"
+            active_fg = UIUtils.WHITE
+            bd = 0
         elif style == "danger":
             bg = UIUtils.DANGER_COLOR
-            fg = "white"
-            active_bg = "#CF1322"
+            fg = UIUtils.WHITE
+            active_bg = "#C0392B"
+            active_fg = UIUtils.WHITE
+            bd = 0
         elif style == "warning":
             bg = UIUtils.WARNING_COLOR
-            fg = "white"
-            active_bg = "#D48806"
+            fg = UIUtils.WHITE
+            active_bg = "#D35400"
+            active_fg = UIUtils.WHITE
+            bd = 0
         else:
             bg = UIUtils.SECONDARY_COLOR
             fg = UIUtils.TEXT_COLOR
-            active_bg = "#E0E0E0"
+            active_bg = UIUtils.SECONDARY_DARK
+            active_fg = UIUtils.TEXT_COLOR
+            bd = 1
         
         font = ("PingFang SC", 13, "bold")
+        
+        if 'padx' not in kwargs:
+            kwargs['padx'] = 15
+        if 'pady' not in kwargs:
+            kwargs['pady'] = 8
+        if 'bd' not in kwargs:
+            kwargs['bd'] = bd
+        
         return tk.Button(
             parent, text=text, font=font,
-            bg=bg, fg=fg, activebackground=active_bg,
-            relief=tk.FLAT, cursor="hand2",
+            bg=bg, fg=fg,
+            activebackground=active_bg,
+            activeforeground=active_fg,
+            relief=tk.GROOVE if bd > 0 else tk.FLAT,
+            cursor="hand2",
             command=command, **kwargs
         )
     

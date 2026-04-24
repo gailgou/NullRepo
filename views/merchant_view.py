@@ -366,8 +366,14 @@ class MerchantView:
         toolbar = tk.Frame(dishes_frame, bg="white")
         toolbar.pack(fill=tk.X, padx=10, pady=10)
         
+        add_btn = UIUtils.create_button(
+            toolbar, "➕ 添加新菜品", command=self.show_add_dish_dialog,
+            style="primary", width=12
+        )
+        add_btn.pack(side=tk.LEFT, padx=5)
+        
         refresh_btn = UIUtils.create_button(
-            toolbar, "刷新", command=self.load_dishes,
+            toolbar, "🔄 刷新", command=self.load_dishes,
             style="default", width=8
         )
         refresh_btn.pack(side=tk.LEFT, padx=5)
@@ -510,6 +516,288 @@ class MerchantView:
             style="primary", width=8
         )
         confirm_btn.pack(side=tk.LEFT, padx=10)
+    
+    def show_add_dish_dialog(self):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("添加新菜品")
+        UIUtils.center_window(dialog, 650, 750)
+        dialog.minsize(600, 700)
+        dialog.configure(bg="white")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        
+        header_frame = tk.Frame(dialog, bg=UIUtils.PRIMARY_LIGHT)
+        header_frame.pack(fill=tk.X)
+        
+        title_label = UIUtils.create_label(
+            header_frame, "添加新菜品", font_size=18, bold=True,
+            bg=UIUtils.PRIMARY_LIGHT, fg=UIUtils.PRIMARY_COLOR
+        )
+        title_label.pack(pady=15)
+        
+        main_canvas = tk.Canvas(dialog, bg="white", highlightthickness=0)
+        main_scrollbar = ttk.Scrollbar(dialog, orient=tk.VERTICAL, command=main_canvas.yview)
+        
+        main_frame = tk.Frame(main_canvas, bg="white")
+        main_frame.bind(
+            "<Configure>",
+            lambda e: main_canvas.configure(scrollregion=main_canvas.bbox("all"))
+        )
+        
+        main_canvas.create_window((0, 0), window=main_frame, anchor="nw", width=620)
+        main_canvas.configure(yscrollcommand=main_scrollbar.set)
+        
+        main_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(15, 0))
+        main_scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        
+        form_frame = tk.Frame(main_frame, bg="white")
+        form_frame.pack(fill=tk.X, padx=20, pady=20)
+        
+        name_label = UIUtils.create_label(form_frame, "菜品名称*:", bold=True, bg="white")
+        name_label.grid(row=0, column=0, sticky="w", pady=8)
+        self.new_dish_name = UIUtils.create_entry(form_frame, "请输入菜品名称", width=35)
+        self.new_dish_name.grid(row=0, column=1, sticky="w", pady=8, padx=10)
+        
+        price_label = UIUtils.create_label(form_frame, "价格*:", bold=True, bg="white")
+        price_label.grid(row=1, column=0, sticky="w", pady=8)
+        self.new_dish_price = UIUtils.create_entry(form_frame, "如: 28.00", width=15)
+        self.new_dish_price.grid(row=1, column=1, sticky="w", pady=8, padx=10)
+        
+        cat_label = UIUtils.create_label(form_frame, "分类*:", bold=True, bg="white")
+        cat_label.grid(row=2, column=0, sticky="w", pady=8)
+        
+        categories = self.dish_model.category_model.get_all_categories()
+        cat_values = [cat['name'] for cat in categories]
+        self.new_dish_category_var = tk.StringVar()
+        self.new_dish_category_ids = {cat['name']: cat['id'] for cat in categories}
+        
+        self.new_dish_category = UIUtils.create_combobox(form_frame, cat_values, textvariable=self.new_dish_category_var, width=30)
+        self.new_dish_category.grid(row=2, column=1, sticky="w", pady=8, padx=10)
+        
+        desc_label = UIUtils.create_label(form_frame, "描述:", bold=True, bg="white")
+        desc_label.grid(row=3, column=0, sticky="nw", pady=8)
+        self.new_dish_desc = UIUtils.create_text(form_frame, "菜品描述（可选）", height=3, width=35)
+        self.new_dish_desc.grid(row=3, column=1, sticky="w", pady=8, padx=10)
+        
+        stock_label = UIUtils.create_label(form_frame, "库存:", bold=True, bg="white")
+        stock_label.grid(row=4, column=0, sticky="w", pady=8)
+        
+        stock_frame = tk.Frame(form_frame, bg="white")
+        stock_frame.grid(row=4, column=1, sticky="w", pady=8, padx=10)
+        
+        self.new_dish_stock_var = tk.IntVar(value=-1)
+        self.new_dish_stock_infinite = tk.Radiobutton(
+            stock_frame, text="无限库存", variable=self.new_dish_stock_var, value=-1,
+            font=("PingFang SC", 12), bg="white"
+        )
+        self.new_dish_stock_infinite.pack(side=tk.LEFT, padx=5)
+        
+        self.new_dish_stock_limited = tk.Radiobutton(
+            stock_frame, text="有限:", variable=self.new_dish_stock_var, value=0,
+            font=("PingFang SC", 12), bg="white"
+        )
+        self.new_dish_stock_limited.pack(side=tk.LEFT, padx=5)
+        
+        self.new_dish_stock_value = tk.IntVar(value=100)
+        self.new_dish_stock_entry = tk.Entry(
+            stock_frame, textvariable=self.new_dish_stock_value,
+            font=("PingFang SC", 12), width=8
+        )
+        self.new_dish_stock_entry.pack(side=tk.LEFT, padx=5)
+        
+        self.new_specs = []
+        self.new_addons = []
+        
+        specs_frame = tk.LabelFrame(main_frame, text="规格选项（可选，如：小/中/大份）", 
+                                     font=("PingFang SC", 12, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
+        specs_frame.pack(fill=tk.X, padx=20, pady=10)
+        
+        self.specs_list_frame = tk.Frame(specs_frame, bg="white")
+        self.specs_list_frame.pack(fill=tk.X, padx=10, pady=10)
+        
+        add_spec_btn = UIUtils.create_button(
+            specs_frame, "➕ 添加规格", command=self.add_spec_row,
+            style="default", width=10
+        )
+        add_spec_btn.pack(anchor="w", padx=10, pady=5)
+        
+        addons_frame = tk.LabelFrame(main_frame, text="加料选项（可选，如：加蛋、加芝士）", 
+                                      font=("PingFang SC", 12, "bold"), bg="white", fg=UIUtils.TEXT_COLOR)
+        addons_frame.pack(fill=tk.X, padx=20, pady=10)
+        
+        self.addons_list_frame = tk.Frame(addons_frame, bg="white")
+        self.addons_list_frame.pack(fill=tk.X, padx=10, pady=10)
+        
+        add_addon_btn = UIUtils.create_button(
+            addons_frame, "➕ 添加加料", command=self.add_addon_row,
+            style="default", width=10
+        )
+        add_addon_btn.pack(anchor="w", padx=10, pady=5)
+        
+        btn_frame = tk.Frame(dialog, bg=UIUtils.SECONDARY_COLOR)
+        btn_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        
+        cancel_btn = UIUtils.create_button(
+            btn_frame, "取消", command=dialog.destroy,
+            style="default", width=12
+        )
+        cancel_btn.pack(side=tk.LEFT, padx=30, pady=15)
+        
+        save_btn = UIUtils.create_button(
+            btn_frame, "保存菜品", command=lambda: self.save_new_dish(dialog),
+            style="primary", width=12
+        )
+        save_btn.pack(side=tk.RIGHT, padx=30, pady=15)
+    
+    def add_spec_row(self):
+        row_frame = tk.Frame(self.specs_list_frame, bg="white")
+        row_frame.pack(fill=tk.X, pady=3)
+        
+        row_idx = len(self.new_specs)
+        spec_id = row_idx + 1
+        
+        name_label = UIUtils.create_label(row_frame, "名称:", bg="white", font_size=12)
+        name_label.pack(side=tk.LEFT, padx=2)
+        
+        name_var = tk.StringVar()
+        name_entry = tk.Entry(row_frame, textvariable=name_var, font=("PingFang SC", 12), width=12)
+        name_entry.pack(side=tk.LEFT, padx=2)
+        
+        price_label = UIUtils.create_label(row_frame, "价格:", bg="white", font_size=12)
+        price_label.pack(side=tk.LEFT, padx=(10, 2))
+        
+        price_var = tk.StringVar()
+        price_entry = tk.Entry(row_frame, textvariable=price_var, font=("PingFang SC", 12), width=8)
+        price_entry.pack(side=tk.LEFT, padx=2)
+        
+        def remove_row():
+            row_frame.destroy()
+            if (spec_id, name_var, price_var) in self.new_specs:
+                self.new_specs.remove((spec_id, name_var, price_var))
+        
+        del_btn = UIUtils.create_button(
+            row_frame, "删除", command=remove_row,
+            style="danger", width=6
+        )
+        del_btn.pack(side=tk.LEFT, padx=10)
+        
+        self.new_specs.append((spec_id, name_var, price_var))
+    
+    def add_addon_row(self):
+        row_frame = tk.Frame(self.addons_list_frame, bg="white")
+        row_frame.pack(fill=tk.X, pady=3)
+        
+        row_idx = len(self.new_addons)
+        addon_id = row_idx + 1
+        
+        name_label = UIUtils.create_label(row_frame, "名称:", bg="white", font_size=12)
+        name_label.pack(side=tk.LEFT, padx=2)
+        
+        name_var = tk.StringVar()
+        name_entry = tk.Entry(row_frame, textvariable=name_var, font=("PingFang SC", 12), width=12)
+        name_entry.pack(side=tk.LEFT, padx=2)
+        
+        price_label = UIUtils.create_label(row_frame, "价格:", bg="white", font_size=12)
+        price_label.pack(side=tk.LEFT, padx=(10, 2))
+        
+        price_var = tk.StringVar()
+        price_entry = tk.Entry(row_frame, textvariable=price_var, font=("PingFang SC", 12), width=8)
+        price_entry.pack(side=tk.LEFT, padx=2)
+        
+        def remove_row():
+            row_frame.destroy()
+            if (addon_id, name_var, price_var) in self.new_addons:
+                self.new_addons.remove((addon_id, name_var, price_var))
+        
+        del_btn = UIUtils.create_button(
+            row_frame, "删除", command=remove_row,
+            style="danger", width=6
+        )
+        del_btn.pack(side=tk.LEFT, padx=10)
+        
+        self.new_addons.append((addon_id, name_var, price_var))
+    
+    def save_new_dish(self, dialog: tk.Toplevel):
+        name = self.new_dish_name.get().strip()
+        if name == "请输入菜品名称" or not name:
+            UIUtils.show_warning("请输入菜品名称")
+            return
+        
+        price_str = self.new_dish_price.get().strip()
+        if price_str == "如: 28.00" or not price_str:
+            UIUtils.show_warning("请输入价格")
+            return
+        
+        try:
+            price = float(price_str)
+        except ValueError:
+            UIUtils.show_warning("价格格式不正确，请输入数字")
+            return
+        
+        category_name = self.new_dish_category_var.get()
+        if not category_name:
+            UIUtils.show_warning("请选择分类")
+            return
+        
+        category_id = self.new_dish_category_ids.get(category_name)
+        if not category_id:
+            UIUtils.show_warning("分类无效")
+            return
+        
+        desc = self.new_dish_desc.get("1.0", tk.END).strip()
+        if desc == "菜品描述（可选）":
+            desc = ""
+        
+        stock = self.new_dish_stock_var.get()
+        if stock != -1:
+            stock = self.new_dish_stock_value.get()
+        
+        specs = []
+        for spec_id, name_var, price_var in self.new_specs:
+            spec_name = name_var.get().strip()
+            spec_price_str = price_var.get().strip()
+            if spec_name and spec_price_str:
+                try:
+                    spec_price = float(spec_price_str)
+                    specs.append({
+                        'id': spec_id,
+                        'name': spec_name,
+                        'price': spec_price
+                    })
+                except ValueError:
+                    pass
+        
+        addons = []
+        for addon_id, name_var, price_var in self.new_addons:
+            addon_name = name_var.get().strip()
+            addon_price_str = price_var.get().strip()
+            if addon_name and addon_price_str:
+                try:
+                    addon_price = float(addon_price_str)
+                    addons.append({
+                        'id': addon_id,
+                        'name': addon_name,
+                        'price': addon_price
+                    })
+                except ValueError:
+                    pass
+        
+        try:
+            self.dish_model.create_dish(
+                name=name,
+                price=price,
+                category_id=category_id,
+                description=desc,
+                stock=stock,
+                specs=specs if specs else None,
+                addons=addons if addons else None
+            )
+            
+            UIUtils.show_info(f"菜品「{name}」添加成功！")
+            dialog.destroy()
+            self.load_dishes()
+        except Exception as e:
+            UIUtils.show_error(f"添加失败: {str(e)}")
     
     def create_history_tab(self):
         history_frame = tk.Frame(self.notebook, bg="white")
