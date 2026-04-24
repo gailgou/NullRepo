@@ -28,9 +28,3 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
     }
 }
-
-struct ContentView: View {
-    var body: some View {
-        EmptyView()
-    }
-}

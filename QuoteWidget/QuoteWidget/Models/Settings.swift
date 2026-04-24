@@ -8,8 +8,8 @@ struct AppSettings: Codable {
     var autoRefreshEnabled: Bool
     var refreshInterval: TimeInterval
     var selectedMood: MoodTag?
-    var windowPosition: CGPoint?
-    var windowSize: CGSize
+    var windowPosition: CodablePoint?
+    var windowSize: CodableSize
     
     init(
         fontSize: CGFloat = 18,
@@ -29,45 +29,45 @@ struct AppSettings: Codable {
         self.autoRefreshEnabled = autoRefreshEnabled
         self.refreshInterval = refreshInterval
         self.selectedMood = selectedMood
-        self.windowPosition = windowPosition
-        self.windowSize = windowSize
+        self.windowPosition = windowPosition.map { CodablePoint(from: $0) }
+        self.windowSize = CodableSize(from: windowSize)
+    }
+    
+    var cgWindowPosition: CGPoint? {
+        get { windowPosition?.toCGPoint() }
+        set { windowPosition = newValue.map { CodablePoint(from: $0) } }
+    }
+    
+    var cgWindowSize: CGSize {
+        get { windowSize.toCGSize() }
+        set { windowSize = CodableSize(from: newValue) }
     }
 }
 
-extension CGPoint: Codable {
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let x = try container.decode(CGFloat.self, forKey: .x)
-        let y = try container.decode(CGFloat.self, forKey: .y)
-        self.init(x: x, y: y)
+struct CodablePoint: Codable {
+    let x: CGFloat
+    let y: CGFloat
+    
+    init(from point: CGPoint) {
+        self.x = point.x
+        self.y = point.y
     }
     
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(x, forKey: .x)
-        try container.encode(y, forKey: .y)
-    }
-    
-    enum CodingKeys: String, CodingKey {
-        case x, y
+    func toCGPoint() -> CGPoint {
+        return CGPoint(x: x, y: y)
     }
 }
 
-extension CGSize: Codable {
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let width = try container.decode(CGFloat.self, forKey: .width)
-        let height = try container.decode(CGFloat.self, forKey: .height)
-        self.init(width: width, height: height)
+struct CodableSize: Codable {
+    let width: CGFloat
+    let height: CGFloat
+    
+    init(from size: CGSize) {
+        self.width = size.width
+        self.height = size.height
     }
     
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(width, forKey: .width)
-        try container.encode(height, forKey: .height)
-    }
-    
-    enum CodingKeys: String, CodingKey {
-        case width, height
+    func toCGSize() -> CGSize {
+        return CGSize(width: width, height: height)
     }
 }

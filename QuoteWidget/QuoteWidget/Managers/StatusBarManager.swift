@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 import Combine
 
-class StatusBarManager: ObservableObject {
+class StatusBarManager: NSObject, ObservableObject {
     static let shared = StatusBarManager()
     
     private var statusItem: NSStatusItem?

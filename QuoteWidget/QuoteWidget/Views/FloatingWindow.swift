@@ -40,11 +40,11 @@ class FloatingWindowController: NSWindowController {
         let storage = QuoteStorage.shared
         let settings = storage.settings
         
-        let windowSize = settings.windowSize
+        let windowSize = settings.cgWindowSize
         let screenRect = NSScreen.main?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1920, height: 1080)
         
         var windowRect: NSRect
-        if let savedPosition = settings.windowPosition {
+        if let savedPosition = settings.cgWindowPosition {
             windowRect = NSRect(
                 x: savedPosition.x,
                 y: savedPosition.y,
@@ -87,14 +87,14 @@ class FloatingWindowController: NSWindowController {
     @objc private func windowDidMove() {
         guard let window = window else { return }
         let storage = QuoteStorage.shared
-        storage.settings.windowPosition = window.frame.origin
+        storage.settings.cgWindowPosition = window.frame.origin
         storage.saveSettings()
     }
     
     @objc private func windowDidResize() {
         guard let window = window else { return }
         let storage = QuoteStorage.shared
-        storage.settings.windowSize = window.frame.size
+        storage.settings.cgWindowSize = window.frame.size
         storage.saveSettings()
     }
     
