@@ -21,18 +21,36 @@ class TomatoClock {
     this.totalRounds = 4;
     this.currentTime = 25 * 60;
     this.totalTime = 25 * 60;
-    this.settings = null;
-    this.stats = null;
+    this.settings = {
+      focusTime: 25 * 60,
+      shortBreak: 5 * 60,
+      longBreak: 10 * 60,
+      longBreakInterval: 4,
+      enableSound: true,
+      enableNotification: true,
+      soundVolume: 0.5
+    };
+    this.stats = {
+      daily: {},
+      total: { tomatoes: 0, focusMinutes: 0 },
+      history: []
+    };
     this.timer = null;
     
-    this.init();
-  }
-  
-  async init() {
-    this.loadSettings();
-    this.loadStats();
     this.bindEvents();
     this.updateUI();
+    this.initAsync();
+  }
+  
+  async initAsync() {
+    try {
+      await this.loadSettings();
+      await this.loadStats();
+      this.updateUI();
+      console.log('番茄钟初始化完成');
+    } catch (error) {
+      console.error('异步初始化失败:', error);
+    }
   }
   
   async loadSettings() {
@@ -71,18 +89,62 @@ class TomatoClock {
   
   bindEvents() {
     // 控制按钮
-    document.getElementById('btn-play').addEventListener('click', () => this.toggleTimer());
-    document.getElementById('btn-reset').addEventListener('click', () => this.resetTimer());
-    document.getElementById('btn-settings').addEventListener('click', () => this.openSettings());
+    const btnPlay = document.getElementById('btn-play');
+    const btnReset = document.getElementById('btn-reset');
+    const btnSettings = document.getElementById('btn-settings');
+    
+    if (btnPlay) {
+      btnPlay.addEventListener('click', () => {
+        console.log('点击开始/暂停按钮');
+        this.toggleTimer();
+      });
+    } else {
+      console.error('找不到开始按钮');
+    }
+    
+    if (btnReset) {
+      btnReset.addEventListener('click', () => {
+        console.log('点击重置按钮');
+        this.resetTimer();
+      });
+    } else {
+      console.error('找不到重置按钮');
+    }
+    
+    if (btnSettings) {
+      btnSettings.addEventListener('click', () => {
+        console.log('点击设置按钮');
+        this.openSettings();
+      });
+    } else {
+      console.error('找不到设置按钮');
+    }
     
     // 窗口控制
-    document.getElementById('btn-minimize').addEventListener('click', () => {
-      window.electronAPI.minimizeWindow();
-    });
+    const btnMinimize = document.getElementById('btn-minimize');
+    const btnClose = document.getElementById('btn-close');
     
-    document.getElementById('btn-close').addEventListener('click', () => {
-      window.electronAPI.hideWindow();
-    });
+    if (btnMinimize) {
+      btnMinimize.addEventListener('click', () => {
+        console.log('点击最小化按钮');
+        if (window.electronAPI && window.electronAPI.minimizeWindow) {
+          window.electronAPI.minimizeWindow();
+        } else {
+          console.warn('electronAPI不可用');
+        }
+      });
+    }
+    
+    if (btnClose) {
+      btnClose.addEventListener('click', () => {
+        console.log('点击关闭按钮');
+        if (window.electronAPI && window.electronAPI.hideWindow) {
+          window.electronAPI.hideWindow();
+        } else {
+          console.warn('electronAPI不可用');
+        }
+      });
+    }
     
     // 设置面板
     document.getElementById('btn-close-settings').addEventListener('click', () => this.closeSettings());

@@ -45,28 +45,66 @@ body {
   display: flex;
   gap: 8px;
   -webkit-app-region: no-drag;
+  margin-left: 8px;
 }
 
 .window-controls button {
-  width: 12px;
-  height: 12px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   border: none;
   cursor: pointer;
-  transition: opacity 0.2s;
+  transition: all 0.2s ease;
   -webkit-app-region: no-drag;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
 .btn-minimize {
   background-color: #ffc107;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.btn-minimize::after {
+  content: '';
+  width: 6px;
+  height: 1px;
+  background-color: rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.btn-minimize:hover::after {
+  opacity: 1;
 }
 
 .btn-close {
   background-color: #ff4757;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.btn-close::after {
+  content: '×';
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 10px;
+  font-weight: bold;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.btn-close:hover::after {
+  opacity: 1;
 }
 
 .window-controls button:hover {
-  opacity: 0.8;
+  transform: scale(1.1);
+}
+
+.window-controls button:active {
+  transform: scale(0.95);
 }
 
 .main-content {
