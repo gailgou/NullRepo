@@ -1,0 +1,171 @@
+[
+  {
+    "name": "招牌牛肉饭",
+    "price": 28.0,
+    "category_id": 1,
+    "dish_type": "single",
+    "description": "精选澳洲肥牛，搭配秘制酱汁",
+    "image": "",
+    "stock": 50,
+    "status": "on_sale",
+    "specs": [
+      {
+        "id": 1,
+        "name": "小份",
+        "price": 22.0
+      },
+      {
+        "id": 2,
+        "name": "中份",
+        "price": 28.0
+      },
+      {
+        "id": 3,
+        "name": "大份",
+        "price": 35.0
+      }
+    ],
+    "addons": [
+      {
+        "id": 1,
+        "name": "加蛋",
+        "price": 3.0
+      },
+      {
+        "id": 2,
+        "name": "加芝士",
+        "price": 5.0
+      },
+      {
+        "id": 3,
+        "name": "加蔬菜",
+        "price": 4.0
+      }
+    ],
+    "combo_items": [],
+    "sales_count": 0,
+    "id": 1,
+    "created_at": "2026-04-24T10:03:50.742186",
+    "updated_at": "2026-04-24T10:03:50.742195"
+  },
+  {
+    "name": "经典汉堡套餐",
+    "price": 38.0,
+    "category_id": 1,
+    "dish_type": "combo",
+    "description": "牛肉汉堡 + 薯条 + 可乐",
+    "image": "",
+    "stock": -1,
+    "status": "on_sale",
+    "specs": [],
+    "addons": [],
+    "combo_items": [
+      {
+        "name": "牛肉汉堡",
+        "quantity": 1
+      },
+      {
+        "name": "薯条",
+        "quantity": 1
+      },
+      {
+        "name": "可乐",
+        "quantity": 1
+      }
+    ],
+    "sales_count": 0,
+    "id": 2,
+    "created_at": "2026-04-24T10:03:50.743065",
+    "updated_at": "2026-04-24T10:03:50.743073"
+  },
+  {
+    "name": "蛋炒饭",
+    "price": 15.0,
+    "category_id": 2,
+    "dish_type": "single",
+    "description": "",
+    "image": "",
+    "stock": 100,
+    "status": "on_sale",
+    "specs": [],
+    "addons": [
+      {
+        "id": 1,
+        "name": "加火腿",
+        "price": 4.0
+      }
+    ],
+    "combo_items": [],
+    "sales_count": 0,
+    "id": 3,
+    "created_at": "2026-04-24T10:03:50.743997",
+    "updated_at": "2026-04-24T10:03:50.744005"
+  },
+  {
+    "name": "珍珠奶茶",
+    "price": 12.0,
+    "category_id": 3,
+    "dish_type": "single",
+    "description": "",
+    "image": "",
+    "stock": -1,
+    "status": "on_sale",
+    "specs": [
+      {
+        "id": 1,
+        "name": "中杯",
+        "price": 12.0
+      },
+      {
+        "id": 2,
+        "name": "大杯",
+        "price": 16.0
+      }
+    ],
+    "addons": [
+      {
+        "id": 1,
+        "name": "加珍珠",
+        "price": 3.0
+      },
+      {
+        "id": 2,
+        "name": "加椰果",
+        "price": 3.0
+      }
+    ],
+    "combo_items": [],
+    "sales_count": 0,
+    "id": 4,
+    "created_at": "2026-04-24T10:03:50.744648",
+    "updated_at": "2026-04-24T10:03:50.744656"
+  },
+  {
+    "name": "炸鸡块",
+    "price": 18.0,
+    "category_id": 4,
+    "dish_type": "single",
+    "description": "",
+    "image": "",
+    "stock": 80,
+    "status": "on_sale",
+    "specs": [
+      {
+        "id": 1,
+        "name": "5块",
+        "price": 18.0
+      },
+      {
+        "id": 2,
+        "name": "10块",
+        "price": 32.0
+      }
+    ],
+    "addons": [],
+    "combo_items": [],
+    "sales_count": 0,
+    "id": 5,
+    "created_at": "2026-04-24T10:03:50.745591",
+    "updated_at": "2026-04-24T10:03:50.745604"
+  }
+]
