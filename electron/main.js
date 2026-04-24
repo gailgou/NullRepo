@@ -107,6 +107,21 @@ ipcMain.handle('user:login', async (event, { username, password, role }) => {
   }
 })
 
+ipcMain.handle('user:register', async (event, { username, password, name, role }) => {
+  console.log('Register attempt:', { username, name, role })
+  try {
+    if (!checkDbReady()) {
+      return { success: false, message: '数据库未就绪' }
+    }
+    const result = db.registerUser(username, password, name, role)
+    console.log('Register result:', result)
+    return result
+  } catch (error) {
+    console.error('Register error:', error)
+    return { success: false, message: error.message }
+  }
+})
+
 ipcMain.handle('course:getAll', async (event) => {
   console.log('Getting all courses...')
   try {

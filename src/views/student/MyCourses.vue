@@ -124,6 +124,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../store/user'
+import { api } from '../../utils/api'
 
 const userStore = useUserStore()
 const courses = ref([])
@@ -191,7 +192,7 @@ const getCoursesAtTime = (day, timeSlot) => {
 const loadCourses = async () => {
   loading.value = true
   try {
-    const result = await window.electronAPI.getStudentSelections(userStore.user.value.id)
+    const result = await api.getStudentSelections(userStore.user.value.id)
     if (result.success) {
       courses.value = result.selections
     }
@@ -213,7 +214,7 @@ const confirmDrop = async () => {
   
   dropping.value = true
   try {
-    const result = await window.electronAPI.dropCourse(
+    const result = await api.dropCourse(
       userStore.user.value.id,
       selectedCourse.value.course_id
     )

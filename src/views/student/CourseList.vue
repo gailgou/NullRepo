@@ -104,6 +104,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useUserStore } from '../../store/user'
+import { api } from '../../utils/api'
 
 const userStore = useUserStore()
 const courses = ref([])
@@ -181,7 +182,7 @@ const getSelectButtonText = (course) => {
 const loadCourses = async () => {
   loading.value = true
   try {
-    const result = await window.electronAPI.getAllCourses()
+    const result = await api.getAllCourses()
     if (result.success) {
       courses.value = result.courses
     }
@@ -195,7 +196,7 @@ const loadCourses = async () => {
 
 const loadMyCourses = async () => {
   try {
-    const result = await window.electronAPI.getStudentSelections(userStore.user.value.id)
+    const result = await api.getStudentSelections(userStore.user.value.id)
     if (result.success) {
       myCourseIds.value = result.selections.map(s => s.course_id)
     }
@@ -211,7 +212,7 @@ const handleSelectCourse = async (course) => {
   
   // 检查时间冲突
   try {
-    const result = await window.electronAPI.checkConflict(userStore.user.value.id, course.id)
+    const result = await api.checkConflict(userStore.user.value.id, course.id)
     if (result.success) {
       timeConflict.value = result.hasConflict
     }
@@ -225,7 +226,7 @@ const confirmSelect = async () => {
   
   selecting.value = true
   try {
-    const result = await window.electronAPI.selectCourse(
+    const result = await api.selectCourse(
       userStore.user.value.id,
       selectedCourse.value.id
     )

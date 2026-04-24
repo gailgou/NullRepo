@@ -98,6 +98,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { api } from '../../utils/api'
 
 const loading = ref(true)
 const submitting = ref(false)
@@ -134,7 +135,7 @@ const getPeriodDescription = () => {
 const loadCurrentPeriod = async () => {
   loading.value = true
   try {
-    const result = await window.electronAPI.getCurrentPeriod()
+    const result = await api.getCurrentPeriod()
     if (result.success && result.period) {
       currentPeriod.value = result.period
       // 设置表单默认值
@@ -170,7 +171,7 @@ const handleUpdatePeriod = async () => {
 
   submitting.value = true
   try {
-    const result = await window.electronAPI.updatePeriod(periodForm.value)
+    const result = await api.updatePeriod(periodForm.value)
     if (result.success) {
       showToast('选课周期设置成功', 'success')
       loadCurrentPeriod()

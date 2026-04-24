@@ -53,6 +53,7 @@
 import { computed, ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { useUserStore } from '../store/user'
+import { api } from '../utils/api'
 
 const router = useRouter()
 const route = useRoute()
@@ -76,7 +77,7 @@ const handleLogout = () => {
 
 const loadPeriod = async () => {
   try {
-    const result = await window.electronAPI.getCurrentPeriod()
+    const result = await api.getCurrentPeriod()
     if (result.success && result.period) {
       const today = new Date().toISOString().split('T')[0]
       period.value = {

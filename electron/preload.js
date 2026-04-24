@@ -4,6 +4,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // 用户相关
   login: (username, password, role) => 
     ipcRenderer.invoke('user:login', { username, password, role }),
+  
+  register: (username, password, name, role) =>
+    ipcRenderer.invoke('user:register', { username, password, name, role }),
 
   // 课程相关
   getAllCourses: () => ipcRenderer.invoke('course:getAll'),

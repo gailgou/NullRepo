@@ -242,6 +242,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { useUserStore } from '../../store/user'
+import { api } from '../../utils/api'
 
 const userStore = useUserStore()
 const courses = ref([])
@@ -288,7 +289,7 @@ const formatDate = (dateStr) => {
 const loadCourses = async () => {
   loading.value = true
   try {
-    const result = await window.electronAPI.getCoursesByTeacher(userStore.user.value.id)
+    const result = await api.getCoursesByTeacher(userStore.user.value.id)
     if (result.success) {
       courses.value = result.courses
     }
@@ -347,9 +348,9 @@ const handleSubmit = async () => {
 
     let result
     if (isEdit.value) {
-      result = await window.electronAPI.updateCourse(courseData)
+      result = await api.updateCourse(courseData)
     } else {
-      result = await window.electronAPI.createCourse(courseData)
+      result = await api.createCourse(courseData)
     }
 
     if (result.success) {
@@ -376,7 +377,7 @@ const confirmDelete = async () => {
 
   deleting.value = true
   try {
-    const result = await window.electronAPI.deleteCourse(currentCourse.value.id)
+    const result = await api.deleteCourse(currentCourse.value.id)
     if (result.success) {
       showToast('删除成功', 'success')
       showDeleteModal.value = false
@@ -398,7 +399,7 @@ const viewSelections = async (course) => {
   loadingSelections.value = true
 
   try {
-    const result = await window.electronAPI.getCourseSelections(course.id)
+    const result = await api.getCourseSelections(course.id)
     if (result.success) {
       courseSelections.value = result.selections
     }

@@ -1,6 +1,8 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { useUserStore } from '../store/user'
 
+let isAuthChecked = false
+
 const routes = [
   {
     path: '/',
@@ -63,17 +65,22 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const userStore = useUserStore()
   
+  if (!isAuthChecked) {
+    userStore.checkAuth()
+    isAuthChecked = true
+  }
+  
   if (to.meta.requiresAuth) {
-    if (!userStore.isLoggedIn) {
+    if (!userStore.isLoggedIn.value) {
       next('/login')
-    } else if (to.meta.role && userStore.user.role !== to.meta.role) {
+    } else if (to.meta.role && userStore.user.value.role !== to.meta.role) {
       next('/login')
     } else {
       next()
     }
   } else {
-    if (to.path === '/login' && userStore.isLoggedIn) {
-      if (userStore.user.role === 'student') {
+    if (to.path === '/login' && userStore.isLoggedIn.value) {
+      if (userStore.user.value.role === 'student') {
         next('/student/courses')
       } else {
         next('/teacher/courses')

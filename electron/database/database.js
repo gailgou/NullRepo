@@ -87,15 +87,17 @@ class CourseDatabase {
   }
 
   prepare(sql) {
+    const self = this
     return {
       run: (...params) => {
-        this.db.run(sql, params)
-        this.saveDatabase()
-        const lastId = this.db.exec('SELECT last_insert_rowid() as id')[0]?.values[0]?.[0]
-        return { lastInsertRowid: lastId, changes: this.db.getRowsModified() }
+        self.db.run(sql, params)
+        self.saveDatabase()
+        const result = self.db.exec('SELECT last_insert_rowid() as id')
+        const lastId = result && result[0] && result[0].values && result[0].values[0] ? result[0].values[0][0] : undefined
+        return { lastInsertRowid: lastId, changes: self.db.getRowsModified() }
       },
       get: (...params) => {
-        const stmt = this.db.prepare(sql)
+        const stmt = self.db.prepare(sql)
         stmt.bind(params)
         if (stmt.step()) {
           const result = stmt.getAsObject()
@@ -107,7 +109,7 @@ class CourseDatabase {
       },
       all: (...params) => {
         const results = []
-        const stmt = this.db.prepare(sql)
+        const stmt = self.db.prepare(sql)
         stmt.bind(params)
         while (stmt.step()) {
           results.push(stmt.getAsObject())
@@ -259,6 +261,39 @@ class CourseDatabase {
       SELECT * FROM users 
       WHERE username = ? AND password = ? AND role = ?
     `).get(username, password, role)
+  }
+
+  registerUser(username, password, name, role) {
+    const existing = this.prepare(`
+      SELECT * FROM users WHERE username = ?
+    `).get(username)
+
+    if (existing) {
+      return { success: false, message: '用户名已存在' }
+    }
+
+    try {
+      const result = this.prepare(`
+        INSERT INTO users (username, password, name, role)
+        VALUES (?, ?, ?, ?)
+      `).run(username, password, name, role)
+
+      const newUser = this.prepare(`
+        SELECT * FROM users WHERE id = ?
+      `).get(result.lastInsertRowid)
+
+      return { 
+        success: true, 
+        user: { 
+          id: newUser.id, 
+          username: newUser.username, 
+          name: newUser.name, 
+          role: newUser.role 
+        } 
+      }
+    } catch (error) {
+      return { success: false, message: '注册失败：' + error.message }
+    }
   }
 
   getAllCourses() {
