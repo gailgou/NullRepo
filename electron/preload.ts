@@ -4,6 +4,7 @@ const electronAPI = {
   startPicking: () => ipcRenderer.invoke('start-picking'),
   stopPicking: () => ipcRenderer.invoke('stop-picking'),
   confirmColor: (colorData: any) => ipcRenderer.invoke('confirm-color', colorData),
+  captureAndGetColor: () => ipcRenderer.invoke('capture-and-get-color'),
   getScreenshots: () => ipcRenderer.invoke('get-screenshots'),
   onScreenshotsUpdated: (callback: (screenshots: any[]) => void) => {
     ipcRenderer.on('screenshots-updated', (_, screenshots) => callback(screenshots))

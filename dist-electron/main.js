@@ -22,8 +22,6 @@ const fs__namespace = /* @__PURE__ */ _interopNamespaceDefault(fs);
 let mainWindow = null;
 let pickerOverlayWindow = null;
 let isPicking = false;
-let pickerInterval = null;
-let lastScreenshot = [];
 function createMainWindow() {
   mainWindow = new electron.BrowserWindow({
     width: 900,
@@ -83,7 +81,6 @@ function createPickerOverlayWindow() {
     }
   });
   pickerOverlayWindow.setIgnoreMouseEvents(false);
-  pickerOverlayWindow.setContentProtection(true);
   if (process.env.VITE_DEV_SERVER_URL) {
     pickerOverlayWindow.loadURL(`${process.env.VITE_DEV_SERVER_URL}#/picker-overlay`);
   } else {
@@ -110,9 +107,6 @@ electron.app.on("window-all-closed", () => {
 });
 electron.app.on("will-quit", () => {
   electron.globalShortcut.unregisterAll();
-  if (pickerInterval) {
-    clearInterval(pickerInterval);
-  }
 });
 async function captureAllScreens() {
   const displays = electron.screen.getAllDisplays();
@@ -138,7 +132,6 @@ async function captureAllScreens() {
         });
       }
     }
-    lastScreenshot = captures;
     return captures;
   } catch (error) {
     console.error("Capture error:", error);
@@ -151,19 +144,12 @@ electron.ipcMain.handle("start-picking", async () => {
   if (mainWindow) {
     mainWindow.minimize();
   }
-  await captureAllScreens();
   if (!pickerOverlayWindow) {
     createPickerOverlayWindow();
   } else {
     pickerOverlayWindow.show();
     pickerOverlayWindow.focus();
   }
-  pickerInterval = setInterval(async () => {
-    if (isPicking && pickerOverlayWindow && !pickerOverlayWindow.isDestroyed()) {
-      await captureAllScreens();
-      pickerOverlayWindow.webContents.send("screenshots-updated", lastScreenshot);
-    }
-  }, 100);
   electron.globalShortcut.register("Escape", () => {
     stopPicking();
   });
@@ -175,10 +161,6 @@ electron.ipcMain.handle("stop-picking", async () => {
 });
 function stopPicking() {
   isPicking = false;
-  if (pickerInterval) {
-    clearInterval(pickerInterval);
-    pickerInterval = null;
-  }
   electron.globalShortcut.unregister("Escape");
   if (pickerOverlayWindow && !pickerOverlayWindow.isDestroyed()) {
     pickerOverlayWindow.hide();
@@ -188,8 +170,25 @@ function stopPicking() {
     mainWindow.focus();
   }
 }
-electron.ipcMain.handle("get-screenshots", async () => {
-  return lastScreenshot;
+electron.ipcMain.handle("capture-and-get-color", async () => {
+  const cursorPos = electron.screen.getCursorScreenPoint();
+  const displays = electron.screen.getAllDisplays();
+  const targetDisplay = displays.find((d) => {
+    const { x, y, width, height } = d.bounds;
+    return cursorPos.x >= x && cursorPos.x < x + width && cursorPos.y >= y && cursorPos.y < y + height;
+  });
+  if (!targetDisplay) return null;
+  const displaysList = await captureAllScreens();
+  const targetCapture = displaysList.find((_, i) => {
+    const d = displays[i];
+    return d && d.id === targetDisplay.id;
+  }) || displaysList[0];
+  if (!targetCapture) return null;
+  return {
+    screenshot: targetCapture,
+    cursorPos,
+    displayBounds: targetDisplay.bounds
+  };
 });
 electron.ipcMain.handle("confirm-color", async (_, colorData) => {
   if (mainWindow && !mainWindow.isDestroyed()) {

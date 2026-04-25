@@ -5,8 +5,6 @@ import * as fs from 'fs'
 let mainWindow: BrowserWindow | null = null
 let pickerOverlayWindow: BrowserWindow | null = null
 let isPicking = false
-let pickerInterval: NodeJS.Timeout | null = null
-let lastScreenshot: { displayId: number; imageData: string; bounds: any }[] = []
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
@@ -75,7 +73,6 @@ function createPickerOverlayWindow() {
   })
 
   pickerOverlayWindow.setIgnoreMouseEvents(false)
-  pickerOverlayWindow.setContentProtection(true)
 
   if (process.env.VITE_DEV_SERVER_URL) {
     pickerOverlayWindow.loadURL(`${process.env.VITE_DEV_SERVER_URL}#/picker-overlay`)
@@ -108,9 +105,6 @@ app.on('window-all-closed', () => {
 
 app.on('will-quit', () => {
   globalShortcut.unregisterAll()
-  if (pickerInterval) {
-    clearInterval(pickerInterval)
-  }
 })
 
 async function captureAllScreens() {
@@ -142,7 +136,6 @@ async function captureAllScreens() {
       }
     }
     
-    lastScreenshot = captures
     return captures
   } catch (error) {
     console.error('Capture error:', error)
@@ -159,21 +152,12 @@ ipcMain.handle('start-picking', async () => {
     mainWindow.minimize()
   }
   
-  await captureAllScreens()
-  
   if (!pickerOverlayWindow) {
     createPickerOverlayWindow()
   } else {
     pickerOverlayWindow.show()
     pickerOverlayWindow.focus()
   }
-
-  pickerInterval = setInterval(async () => {
-    if (isPicking && pickerOverlayWindow && !pickerOverlayWindow.isDestroyed()) {
-      await captureAllScreens()
-      pickerOverlayWindow.webContents.send('screenshots-updated', lastScreenshot)
-    }
-  }, 100)
 
   globalShortcut.register('Escape', () => {
     stopPicking()
@@ -189,11 +173,6 @@ ipcMain.handle('stop-picking', async () => {
 
 function stopPicking() {
   isPicking = false
-  
-  if (pickerInterval) {
-    clearInterval(pickerInterval)
-    pickerInterval = null
-  }
 
   globalShortcut.unregister('Escape')
 
@@ -207,8 +186,31 @@ function stopPicking() {
   }
 }
 
-ipcMain.handle('get-screenshots', async () => {
-  return lastScreenshot
+ipcMain.handle('capture-and-get-color', async () => {
+  const cursorPos = screen.getCursorScreenPoint()
+  const displays = screen.getAllDisplays()
+  
+  const targetDisplay = displays.find(d => {
+    const { x, y, width, height } = d.bounds
+    return cursorPos.x >= x && cursorPos.x < x + width &&
+           cursorPos.y >= y && cursorPos.y < y + height
+  })
+  
+  if (!targetDisplay) return null
+  
+  const displaysList = await captureAllScreens()
+  const targetCapture = displaysList.find((_, i) => {
+    const d = displays[i]
+    return d && d.id === targetDisplay.id
+  }) || displaysList[0]
+  
+  if (!targetCapture) return null
+  
+  return {
+    screenshot: targetCapture,
+    cursorPos,
+    displayBounds: targetDisplay.bounds
+  }
 })
 
 ipcMain.handle('confirm-color', async (_, colorData) => {
