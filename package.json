@@ -1,0 +1,36 @@
+{
+  "name": "image-mosaic-tool",
+  "version": "1.0.0",
+  "description": "图片马赛克工具桌面应用",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "keywords": [
+    "electron",
+    "image",
+    "mosaic",
+    "pixelate",
+    "blur"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.imagemosaic.tool",
+    "productName": "图片马赛克工具",
+    "directories": {
+      "output": "dist"
+    },
+    "mac": {
+      "category": "public.app-category.graphics-design"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
