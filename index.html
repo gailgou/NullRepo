@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>图片马赛克工具</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- 顶部工具栏 -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <button id="btnOpen" class="btn btn-primary">
+          <span class="icon">📂</span>
+          <span>打开图片</span>
+        </button>
+        <button id="btnSave" class="btn btn-success" disabled>
+          <span class="icon">💾</span>
+          <span>保存图片</span>
+        </button>
+        <button id="btnUndo" class="btn" disabled>
+          <span class="icon">↶</span>
+          <span>撤销</span>
+        </button>
+        <button id="btnRedo" class="btn" disabled>
+          <span class="icon">↷</span>
+          <span>重做</span>
+        </button>
+      </div>
+      <div class="toolbar-right">
+        <div class="quality-control">
+          <label for="qualityRange">压缩画质:</label>
+          <input type="range" id="qualityRange" min="1" max="100" value="90">
+          <span id="qualityValue">90%</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <!-- 左侧工具面板 -->
+      <aside class="tool-panel">
+        <div class="panel-section">
+          <h3>打码模式</h3>
+          <div class="mode-buttons">
+            <button id="modePixel" class="mode-btn active" data-mode="pixel">
+              <span class="mode-icon">🔲</span>
+              <span>像素马赛克</span>
+            </button>
+            <button id="modeBlur" class="mode-btn" data-mode="blur">
+              <span class="mode-icon">💨</span>
+              <span>模糊虚化</span>
+            </button>
+            <button id="modeBlack" class="mode-btn" data-mode="black">
+              <span class="mode-icon">⬛</span>
+              <span>涂黑遮挡</span>
+            </button>
+            <button id="modeEraser" class="mode-btn" data-mode="eraser">
+              <span class="mode-icon">🧹</span>
+              <span>擦除笔</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>涂抹方式</h3>
+          <div class="draw-mode-buttons">
+            <button id="drawFree" class="draw-btn active" data-draw="free">
+              <span class="draw-icon">✏️</span>
+              <span>手绘选区</span>
+            </button>
+            <button id="drawRect" class="draw-btn" data-draw="rect">
+              <span class="draw-icon">⬜</span>
+              <span>矩形框选</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>画笔设置</h3>
+          <div class="control-group">
+            <label for="brushSize">画笔大小: <span id="brushSizeValue">20</span>px</label>
+            <input type="range" id="brushSize" min="1" max="100" value="20">
+          </div>
+          <div class="control-group" id="intensityControl">
+            <label for="mosaicIntensity">马赛克强度: <span id="intensityValue">10</span></label>
+            <input type="range" id="mosaicIntensity" min="2" max="50" value="10">
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>快速操作</h3>
+          <div class="quick-actions">
+            <button id="btnBlurAll" class="quick-btn">
+              <span class="quick-icon">🌫️</span>
+              <span>全屏打码</span>
+            </button>
+            <button id="btnReset" class="quick-btn" disabled>
+              <span class="quick-icon">🔄</span>
+              <span>恢复原图</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel-section">
+          <h3>颜色选择 (涂黑模式)</h3>
+          <div class="color-picker-group">
+            <input type="color" id="blockColor" value="#000000">
+            <span id="blockColorValue">#000000</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 中间画布区域 -->
+      <main class="canvas-area">
+        <div class="canvas-container" id="canvasContainer">
+          <canvas id="mainCanvas" class="main-canvas"></canvas>
+          <canvas id="overlayCanvas" class="overlay-canvas"></canvas>
+          <div class="placeholder" id="placeholder">
+            <div class="placeholder-icon">🖼️</div>
+            <div class="placeholder-text">拖拽图片到此处<br>或点击顶部"打开图片"按钮</div>
+            <button id="btnOpenFromPlaceholder" class="btn btn-primary">
+              <span class="icon">📂</span>
+              <span>选择图片</span>
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- 底部状态栏 -->
+    <footer class="status-bar">
+      <div class="status-left">
+        <span id="statusText">就绪</span>
+      </div>
+      <div class="status-right">
+        <span id="imageInfo">未加载图片</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
