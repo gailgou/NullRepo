@@ -183,9 +183,11 @@ const UserManagement = () => {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-800">用户管理</h1>
-        <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
-          新建用户
-        </Button>
+        {isAdmin() && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={handleCreate}>
+            新建用户
+          </Button>
+        )}
       </div>
 
       <Card>

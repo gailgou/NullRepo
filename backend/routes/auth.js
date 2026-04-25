@@ -56,7 +56,7 @@ router.get('/profile', authenticateToken, async (req, res) => {
   }
 });
 
-router.post('/users', authenticateToken, requireApprover, async (req, res) => {
+router.post('/users', authenticateToken, requireAdmin, async (req, res) => {
   try {
     const { username, password, name, role, department } = req.body;
 

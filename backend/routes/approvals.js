@@ -25,12 +25,16 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 const checkIsApprover = (user, request) => {
-  const steps = request.template.approvalSteps;
-  const currentStep = request.currentStep;
+  if (!request.template || !request.template.approvalSteps) return false;
   
-  if (currentStep >= steps.length) return false;
+  const steps = request.template.approvalSteps;
+  const currentStep = request.currentStep !== undefined ? request.currentStep : 0;
+  
+  if (!Array.isArray(steps) || currentStep >= steps.length) return false;
   
   const step = steps[currentStep];
+  if (!step || !step.approverIds || !Array.isArray(step.approverIds)) return false;
+  
   return step.approverIds.includes(user.id);
 };
 

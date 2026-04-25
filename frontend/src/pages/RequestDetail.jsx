@@ -69,7 +69,7 @@ const RequestDetail = () => {
   };
 
   const isCurrentApprover = () => {
-    if (!request || !isApprover()) return false;
+    if (!request || !isApprover() || !user) return false;
     
     const steps = request.template?.approvalSteps || [];
     const currentStep = request.currentStep || 0;
@@ -77,6 +77,8 @@ const RequestDetail = () => {
     if (currentStep >= steps.length) return false;
     
     const step = steps[currentStep];
+    if (!step || !Array.isArray(step.approverIds)) return false;
+    
     return step.approverIds.includes(user.id);
   };
 
@@ -164,12 +166,14 @@ const RequestDetail = () => {
   };
 
   const renderSteps = () => {
-    if (!request?.template?.approvalSteps) return null;
+    if (!request?.template?.approvalSteps || !Array.isArray(request.template.approvalSteps)) {
+      return null;
+    }
 
     const steps = request.template.approvalSteps;
     const currentStep = request.currentStep || 0;
 
-    return steps.map((step, index) => {
+    return steps.filter(step => step).map((step, index) => {
       const isCompleted = index < currentStep;
       const isCurrent = index === currentStep;
       const isRejected = request.status === 'rejected' && index === currentStep;
@@ -181,13 +185,13 @@ const RequestDetail = () => {
         children: (
           <div>
             <h4 className="font-bold">
-              第 {index + 1} 步: {step.name}
+              第 {index + 1} 步: {step.name || '未命名'}
               {isCompleted && <Tag color="green" className="ml-2">已完成</Tag>}
               {isCurrent && request.status === 'pending' && <Tag color="orange" className="ml-2">进行中</Tag>}
               {isRejected && <Tag color="red" className="ml-2">已驳回</Tag>}
             </h4>
             <p className="text-gray-500 text-sm">
-              审批人: {step.approverNames?.join(', ') || '未配置'}
+              审批人: {Array.isArray(step.approverNames) ? step.approverNames.join(', ') : (step.approverNames || '未配置')}
             </p>
           </div>
         )

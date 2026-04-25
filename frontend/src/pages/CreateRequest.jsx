@@ -102,7 +102,7 @@ const CreateRequest = () => {
     }
     
     if (typeof options === 'string') {
-      return options.split(',').map(opt => opt.trim()).filter(opt => opt);
+      return options.split(',').map(opt => opt.trim()).filter(opt => opt && opt.length > 0);
     }
     
     return [];
@@ -255,11 +255,22 @@ const CreateRequest = () => {
                 <Form.Item
                   name="attachments"
                   label="附件"
-                  rules={
-                    selectedTemplate.requireAttachment
-                      ? [{ required: true, message: '请上传附件' }]
-                      : []
-                  }
+                  rules={[
+                    {
+                      validator: (_, value) => {
+                        if (selectedTemplate.requireAttachment) {
+                          const fileList = value || [];
+                          const validFiles = fileList.filter(
+                            (file) => file.status !== 'error' && (file.originFileObj || file.response)
+                          );
+                          if (validFiles.length === 0) {
+                            return Promise.reject(new Error('请上传附件'));
+                          }
+                        }
+                        return Promise.resolve();
+                      }
+                    }
+                  ]}
                   valuePropName="fileList"
                   getValueFromEvent={(e) => {
                     if (Array.isArray(e)) {
