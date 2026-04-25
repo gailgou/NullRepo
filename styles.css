@@ -256,17 +256,30 @@ body {
 
 .canvas-container {
   position: relative;
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  display: block;
+  width: 0;
+  height: 0;
+}
+
+.canvas-container.has-image {
+  width: auto;
+  height: auto;
 }
 
 .main-canvas,
 .overlay-canvas {
   position: absolute;
+  top: 0;
+  left: 0;
   cursor: crosshair;
-  max-width: 100%;
-  max-height: 100%;
+}
+
+.main-canvas {
+  z-index: 1;
+}
+
+.overlay-canvas {
+  z-index: 2;
 }
 
 .placeholder {

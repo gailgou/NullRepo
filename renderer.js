@@ -81,6 +81,13 @@ class MosaicTool {
     this.maxHistory = 30;
 
     this.tempRect = null;
+
+    this.drawingImageData = null;
+    this.drawingDirtyMinX = Infinity;
+    this.drawingDirtyMaxX = -Infinity;
+    this.drawingDirtyMinY = Infinity;
+    this.drawingDirtyMaxY = -Infinity;
+    this.drawingPendingSync = false;
   }
 
   initWorkingCanvas() {
@@ -398,12 +405,14 @@ class MosaicTool {
     this.placeholder.classList.add('hidden');
     this.mainCanvas.style.display = 'block';
     this.overlayCanvas.style.display = 'block';
+    this.canvasContainer.classList.add('has-image');
   }
 
   hideCanvas() {
     this.placeholder.classList.remove('hidden');
     this.mainCanvas.style.display = 'none';
     this.overlayCanvas.style.display = 'none';
+    this.canvasContainer.classList.remove('has-image');
   }
 
   enableButtons() {
@@ -451,6 +460,7 @@ class MosaicTool {
     this.lastY = pos.y;
 
     if (this.drawMode === 'free') {
+      this.beginDrawing();
       this.applyEffectAt(pos.x, pos.y);
     } else {
       this.clearOverlay();
@@ -477,7 +487,9 @@ class MosaicTool {
 
     this.isDrawing = false;
 
-    if (this.drawMode === 'rect' && this.tempRect) {
+    if (this.drawMode === 'free') {
+      this.endDrawing();
+    } else if (this.tempRect) {
       const pos = this.getCanvasPosition(e);
       this.applyRectEffect(this.startX, this.startY, pos.x, pos.y);
       this.clearOverlay();
@@ -486,6 +498,83 @@ class MosaicTool {
 
     this.saveToHistory();
     this.updateHistoryButtons();
+  }
+
+  beginDrawing() {
+    this.drawingImageData = this.workingCtx.getImageData(
+      0, 0,
+      this.imageWidth,
+      this.imageHeight
+    );
+    this.drawingDirtyMinX = Infinity;
+    this.drawingDirtyMaxX = -Infinity;
+    this.drawingDirtyMinY = Infinity;
+    this.drawingDirtyMaxY = -Infinity;
+    this.drawingPendingSync = false;
+  }
+
+  endDrawing() {
+    if (!this.drawingImageData) return;
+
+    this.flushDrawing();
+    this.drawingImageData = null;
+  }
+
+  flushDrawing() {
+    if (!this.drawingImageData) return;
+
+    if (this.drawingDirtyMinX <= this.drawingDirtyMaxX &&
+        this.drawingDirtyMinY <= this.drawingDirtyMaxY) {
+      const dirtyX = Math.max(0, Math.floor(this.drawingDirtyMinX) - 1);
+      const dirtyY = Math.max(0, Math.floor(this.drawingDirtyMinY) - 1);
+      const dirtyW = Math.min(this.imageWidth - dirtyX, Math.ceil(this.drawingDirtyMaxX - dirtyX) + 2);
+      const dirtyH = Math.min(this.imageHeight - dirtyY, Math.ceil(this.drawingDirtyMaxY - dirtyY) + 2);
+
+      if (dirtyW > 0 && dirtyH > 0) {
+        const dirtyData = new ImageData(
+          new Uint8ClampedArray(this.drawingImageData.data.buffer,
+            (dirtyY * this.imageWidth + dirtyX) * 4,
+            dirtyW * dirtyH * 4),
+          dirtyW,
+          dirtyH
+        );
+        this.workingCtx.putImageData(dirtyData, dirtyX, dirtyY);
+      }
+    } else {
+      this.workingCtx.putImageData(this.drawingImageData, 0, 0);
+    }
+
+    this.syncWorkingToDisplay();
+  }
+
+  scheduleSync() {
+    if (this.drawingPendingSync) return;
+    this.drawingPendingSync = true;
+
+    requestAnimationFrame(() => {
+      this.drawingPendingSync = false;
+      if (this.isDrawing && this.drawingImageData) {
+        if (this.drawingDirtyMinX <= this.drawingDirtyMaxX &&
+            this.drawingDirtyMinY <= this.drawingDirtyMaxY) {
+          const dirtyX = Math.max(0, Math.floor(this.drawingDirtyMinX) - 1);
+          const dirtyY = Math.max(0, Math.floor(this.drawingDirtyMinY) - 1);
+          const dirtyW = Math.min(this.imageWidth - dirtyX, Math.ceil(this.drawingDirtyMaxX - dirtyX) + 2);
+          const dirtyH = Math.min(this.imageHeight - dirtyY, Math.ceil(this.drawingDirtyMaxY - dirtyY) + 2);
+
+          if (dirtyW > 0 && dirtyH > 0) {
+            const dirtyData = new ImageData(
+              new Uint8ClampedArray(this.drawingImageData.data.buffer,
+                (dirtyY * this.imageWidth + dirtyX) * 4,
+                dirtyW * dirtyH * 4),
+              dirtyW,
+              dirtyH
+            );
+            this.workingCtx.putImageData(dirtyData, dirtyX, dirtyY);
+          }
+        }
+        this.syncWorkingToDisplay();
+      }
+    });
   }
 
   drawLine(x1, y1, x2, y2) {
@@ -541,31 +630,118 @@ class MosaicTool {
     const workingRadius = this.toWorkingSize(this.brushSizeVal / 2);
     const workingIntensity = Math.max(2, Math.ceil(this.toWorkingSize(this.mosaicIntensityVal)));
 
-    const imageData = this.workingCtx.getImageData(
-      0, 0,
-      this.imageWidth,
-      this.imageHeight
-    );
+    const isDrawingMode = this.drawingImageData !== null;
+    const imageData = isDrawingMode ? this.drawingImageData :
+                      this.workingCtx.getImageData(0, 0, this.imageWidth, this.imageHeight);
 
     const minX = Math.max(0, Math.floor(workingX - workingRadius));
     const maxX = Math.min(this.imageWidth - 1, Math.ceil(workingX + workingRadius));
     const minY = Math.max(0, Math.floor(workingY - workingRadius));
     const maxY = Math.min(this.imageHeight - 1, Math.ceil(workingY + workingRadius));
 
-    for (let py = minY; py <= maxY; py++) {
-      for (let px = minX; px <= maxX; px++) {
-        const dx = px - workingX;
-        const dy = py - workingY;
-        const dist = Math.sqrt(dx * dx + dy * dy);
+    if (this.currentMode === 'pixel') {
+      this.applyPixelMosaicOptimized(imageData, workingX, workingY, workingRadius, workingIntensity);
+    } else {
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
+          const dx = px - workingX;
+          const dy = py - workingY;
+          const dist = Math.sqrt(dx * dx + dy * dy);
 
-        if (dist <= workingRadius) {
-          this.applyPixelEffect(imageData, px, py, workingIntensity);
+          if (dist <= workingRadius) {
+            this.applyPixelEffect(imageData, px, py, workingIntensity);
+          }
         }
       }
     }
 
-    this.workingCtx.putImageData(imageData, 0, 0);
-    this.syncWorkingToDisplay();
+    if (isDrawingMode) {
+      this.drawingDirtyMinX = Math.min(this.drawingDirtyMinX, minX);
+      this.drawingDirtyMaxX = Math.max(this.drawingDirtyMaxX, maxX);
+      this.drawingDirtyMinY = Math.min(this.drawingDirtyMinY, minY);
+      this.drawingDirtyMaxY = Math.max(this.drawingDirtyMaxY, maxY);
+      this.scheduleSync();
+    } else {
+      this.workingCtx.putImageData(imageData, 0, 0);
+      this.syncWorkingToDisplay();
+    }
+  }
+
+  applyPixelMosaicOptimized(imageData, centerX, centerY, radius, blockSize) {
+    const width = imageData.width;
+    const height = imageData.height;
+
+    const blockMinX = Math.floor((centerX - radius) / blockSize) * blockSize;
+    const blockMaxX = Math.floor((centerX + radius) / blockSize) * blockSize;
+    const blockMinY = Math.floor((centerY - radius) / blockSize) * blockSize;
+    const blockMaxY = Math.floor((centerY + radius) / blockSize) * blockSize;
+
+    const processedBlocks = new Set();
+
+    const startX = Math.max(0, Math.floor(centerX - radius));
+    const endX = Math.min(width - 1, Math.ceil(centerX + radius));
+    const startY = Math.max(0, Math.floor(centerY - radius));
+    const endY = Math.min(height - 1, Math.ceil(centerY + radius));
+
+    for (let py = startY; py <= endY; py++) {
+      for (let px = startX; px <= endX; px++) {
+        const dx = px - centerX;
+        const dy = py - centerY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist <= radius) {
+          const blockX = Math.floor(px / blockSize) * blockSize;
+          const blockY = Math.floor(py / blockSize) * blockSize;
+          const blockKey = `${blockX},${blockY}`;
+
+          if (!processedBlocks.has(blockKey)) {
+            processedBlocks.add(blockKey);
+            this.fillMosaicBlock(imageData, blockX, blockY, blockSize);
+          }
+        }
+      }
+    }
+  }
+
+  fillMosaicBlock(imageData, blockX, blockY, blockSize) {
+    const width = imageData.width;
+    const height = imageData.height;
+
+    let r = 0, g = 0, b = 0, count = 0;
+
+    for (let i = 0; i < blockSize; i++) {
+      for (let j = 0; j < blockSize; j++) {
+        const bx = blockX + i;
+        const by = blockY + j;
+        if (bx >= 0 && bx < width && by >= 0 && by < height) {
+          const bidx = (by * width + bx) * 4;
+          r += imageData.data[bidx];
+          g += imageData.data[bidx + 1];
+          b += imageData.data[bidx + 2];
+          count++;
+        }
+      }
+    }
+
+    if (count > 0) {
+      r = Math.floor(r / count);
+      g = Math.floor(g / count);
+      b = Math.floor(b / count);
+
+      for (let i = 0; i < blockSize; i++) {
+        for (let j = 0; j < blockSize; j++) {
+          const bx = blockX + i;
+          const by = blockY + j;
+          if (bx >= 0 && bx < width && by >= 0 && by < height) {
+            const idx = (by * width + bx) * 4;
+            imageData.data[idx] = r;
+            imageData.data[idx + 1] = g;
+            imageData.data[idx + 2] = b;
+            imageData.data[idx + 3] = 255;
+          }
+        }
+      }
+    }
   }
 
   applyPixelEffect(imageData, px, py, intensity) {
