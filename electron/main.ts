@@ -1,6 +1,5 @@
 import { app, BrowserWindow, ipcMain, screen, Notification } from 'electron'
 import * as path from 'path'
-import * as url from 'url'
 import Store from 'electron-store'
 
 const store = new Store()
@@ -12,13 +11,6 @@ const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged
 
 function getViteDevUrl() {
   return 'http://localhost:5175'
-}
-
-function getFilePath(relativePath: string) {
-  if (isDev) {
-    return path.join(process.cwd(), relativePath)
-  }
-  return path.join(__dirname, relativePath)
 }
 
 function createMainWindow() {
@@ -60,7 +52,7 @@ function createMainWindow() {
     mainWindow = null
   })
 
-  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+  mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
     console.error('❌ 页面加载失败:', errorCode, errorDescription)
     if (isDev) {
       setTimeout(() => {

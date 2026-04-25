@@ -2,7 +2,11 @@ import React, { useState, useRef } from 'react'
 import { useApp } from '@/context/AppContext'
 import styles from './Sidebar.module.css'
 
-const Sidebar: React.FC = () => {
+interface SidebarProps {
+  onCreateNote?: () => void
+}
+
+const Sidebar: React.FC<SidebarProps> = ({ onCreateNote }) => {
   const { state, dispatch } = useApp()
   const [editingGroupId, setEditingGroupId] = useState<string | null>(null)
   const [editingGroupName, setEditingGroupName] = useState('')
@@ -10,7 +14,11 @@ const Sidebar: React.FC = () => {
   const [draggedGroupIndex, setDraggedGroupIndex] = useState<number | null>(null)
 
   const handleCreateNote = () => {
-    dispatch({ type: 'CREATE_NOTE' })
+    if (onCreateNote) {
+      onCreateNote()
+    } else {
+      dispatch({ type: 'CREATE_NOTE' })
+    }
   }
 
   const handleCreateGroup = () => {

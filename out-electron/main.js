@@ -46,12 +46,6 @@ const isDev = process.env.NODE_ENV === 'development' || !electron_1.app.isPackag
 function getViteDevUrl() {
     return 'http://localhost:5175';
 }
-function getFilePath(relativePath) {
-    if (isDev) {
-        return path.join(process.cwd(), relativePath);
-    }
-    return path.join(__dirname, relativePath);
-}
 function createMainWindow() {
     const { width, height } = electron_1.screen.getPrimaryDisplay().workAreaSize;
     mainWindow = new electron_1.BrowserWindow({
@@ -88,7 +82,7 @@ function createMainWindow() {
     mainWindow.on('closed', () => {
         mainWindow = null;
     });
-    mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+    mainWindow.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
         console.error('❌ 页面加载失败:', errorCode, errorDescription);
         if (isDev) {
             setTimeout(() => {

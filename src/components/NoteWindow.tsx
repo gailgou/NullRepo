@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import { Note, HighlightRange, NoteStyle } from '@/types'
+import { Note, NoteStyle } from '@/types'
 import { useApp } from '@/context/AppContext'
 import { verifyPassword, encryptPassword } from '@/utils'
 import styles from './NoteWindow.module.css'
@@ -11,6 +11,10 @@ interface NoteWindowProps {
   note: Note
   index: number
   isActive: boolean
+  isDragging: boolean
+  onDragStart: (noteId: string) => void
+  onDragEnd: (noteId: string, x: number, y: number, containerWidth: number, containerHeight: number) => void
+  onDrop: (targetNoteId: string) => void
 }
 
 const COLOR_PRESETS = [
@@ -34,83 +38,108 @@ const COLOR_PRESETS = [
 
 const FONT_SIZE_OPTIONS = [12, 14, 16, 18, 20, 24, 28, 32]
 
-const NoteWindow: React.FC<NoteWindowProps> = ({ note, index, isActive }) => {
+const NoteWindow: React.FC<NoteWindowProps> = ({
+  note,
+  index,
+  isActive,
+  isDragging: isSortDragging,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+}) => {
   const { dispatch } = useApp()
-  const [isDragging, setIsDragging] = useState(false)
-  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
   const [position, setPosition] = useState(note.position)
+  const [isPositionDragging, setIsPositionDragging] = useState(false)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
   const [isColorPickerOpen, setIsColorPickerOpen] = useState(false)
   const [isReminderModalOpen, setIsReminderModalOpen] = useState(false)
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false)
   const [isUnlockModalOpen, setIsUnlockModalOpen] = useState(false)
   const [showOptions, setShowOptions] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const [isDropTarget, setIsDropTarget] = useState(false)
+  const editorRef = useRef<HTMLDivElement>(null)
   const windowRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement | null>(null)
 
   useEffect(() => {
     setPosition(note.position)
   }, [note.position])
 
-  const handleMouseDown = useCallback(
-    (e: React.MouseEvent) => {
-      if ((e.target as HTMLElement).closest(`.${styles.noteContent}`)) return
-      if ((e.target as HTMLElement).tagName === 'BUTTON') return
-
-      dispatch({ type: 'SET_ACTIVE_NOTE', payload: { id: note.id } })
-      setIsDragging(true)
-      setDragOffset({
-        x: e.clientX - position.x,
-        y: e.clientY - position.y,
-      })
-      setShowOptions(false)
-    },
-    [position, note.id, dispatch]
-  )
-
-  const handleMouseMove = useCallback(
-    (e: MouseEvent) => {
-      if (!isDragging) return
-      setPosition({
-        x: e.clientX - dragOffset.x,
-        y: e.clientY - dragOffset.y,
-      })
-    },
-    [isDragging, dragOffset]
-  )
-
-  const handleMouseUp = useCallback(() => {
-    if (isDragging) {
-      setIsDragging(false)
-      dispatch({
-        type: 'UPDATE_NOTE',
-        payload: {
-          id: note.id,
-          updates: { position },
-        },
-      })
-    }
-  }, [isDragging, position, note.id, dispatch])
-
   useEffect(() => {
-    if (isDragging) {
-      window.addEventListener('mousemove', handleMouseMove)
-      window.addEventListener('mouseup', handleMouseUp)
+    if (!isPositionDragging) return
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!containerRef.current) {
+        containerRef.current = windowRef.current?.closest(`.${styles.floatingContainer}`) as HTMLDivElement || null
+        if (!containerRef.current) return
+      }
+
+      const containerRect = containerRef.current.getBoundingClientRect()
+      const newX = e.clientX - containerRect.left - dragOffset.x
+      const newY = e.clientY - containerRect.top - dragOffset.y
+
+      const maxX = containerRect.width - note.size.width
+      const maxY = containerRect.height - note.size.height
+
+      setPosition({
+        x: Math.max(0, Math.min(maxX, newX)),
+        y: Math.max(0, Math.min(maxY, newY)),
+      })
     }
+
+    const handleMouseUp = () => {
+      if (containerRef.current) {
+        const containerRect = containerRef.current.getBoundingClientRect()
+        onDragEnd(
+          note.id,
+          position.x,
+          position.y,
+          containerRect.width,
+          containerRect.height
+        )
+      }
+      setIsPositionDragging(false)
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    window.addEventListener('mouseup', handleMouseUp)
+
     return () => {
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('mouseup', handleMouseUp)
     }
-  }, [isDragging, handleMouseMove, handleMouseUp])
+  }, [isPositionDragging, dragOffset, note.id, note.size, position, onDragEnd])
 
-  const handleContentChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    dispatch({
-      type: 'UPDATE_NOTE',
-      payload: {
-        id: note.id,
-        updates: { content: e.target.value },
-      },
+  const handleHeaderMouseDown = (e: React.MouseEvent) => {
+    if ((e.target as HTMLElement).tagName === 'BUTTON') return
+    if ((e.target as HTMLElement).closest('input')) return
+
+    dispatch({ type: 'SET_ACTIVE_NOTE', payload: { id: note.id } })
+    setShowOptions(false)
+
+    containerRef.current = windowRef.current?.closest(`.${styles.floatingContainer}`) as HTMLDivElement || null
+    if (!containerRef.current) return
+
+    const containerRect = containerRef.current.getBoundingClientRect()
+    setDragOffset({
+      x: e.clientX - containerRect.left - position.x,
+      y: e.clientY - containerRect.top - position.y,
     })
+    setIsPositionDragging(true)
   }
+
+  const handleContentBlur = useCallback(() => {
+    if (editorRef.current && !note.isLocked) {
+      const content = editorRef.current.innerHTML
+      dispatch({
+        type: 'UPDATE_NOTE',
+        payload: {
+          id: note.id,
+          updates: { content },
+        },
+      })
+    }
+  }, [note.id, note.isLocked, dispatch])
 
   const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     dispatch({
@@ -205,38 +234,60 @@ const NoteWindow: React.FC<NoteWindowProps> = ({ note, index, isActive }) => {
     setShowOptions(false)
   }
 
-  const handleHighlight = (type: 'highlight' | 'underline' | 'strikethrough') => {
-    if (!textareaRef.current) return
-    const textarea = textareaRef.current
-    const { selectionStart, selectionEnd } = textarea
+  const execCommand = (command: string, value?: string) => {
+    if (!editorRef.current || note.isLocked) return
+    editorRef.current.focus()
+    document.execCommand(command, false, value)
+    handleContentBlur()
+  }
 
-    if (selectionStart === selectionEnd) return
+  const handleHighlight = () => {
+    execCommand('hiliteColor', '#ffeb3b')
+  }
 
-    const newHighlight: HighlightRange = {
-      start: selectionStart,
-      end: selectionEnd,
-      type,
-      color: type === 'highlight' ? '#ffeb3b' : undefined,
-    }
+  const handleUnderline = () => {
+    execCommand('underline')
+  }
 
-    const existingHighlights = note.highlights.filter(
-      (h) => !(h.start === selectionStart && h.end === selectionEnd && h.type === type)
-    )
+  const handleStrikethrough = () => {
+    execCommand('strikeThrough')
+  }
 
-    dispatch({
-      type: 'UPDATE_NOTE',
-      payload: {
-        id: note.id,
-        updates: { highlights: [...existingHighlights, newHighlight] },
-      },
-    })
+  const handleSortDragStart = (e: React.DragEvent) => {
+    e.stopPropagation()
+    onDragStart(note.id)
+    e.dataTransfer.effectAllowed = 'move'
+  }
+
+  const handleSortDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDropTarget(true)
+  }
+
+  const handleSortDragLeave = (e: React.DragEvent) => {
+    e.stopPropagation()
+    setIsDropTarget(false)
+  }
+
+  const handleSortDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    setIsDropTarget(false)
+    onDrop(note.id)
   }
 
   return (
     <>
       <div
         ref={windowRef}
-        className={`${styles.noteWindow} ${isActive ? styles.active : ''} ${isDragging ? styles.dragging : ''}`}
+        className={`
+          ${styles.noteWindow} 
+          ${isActive ? styles.active : ''} 
+          ${isPositionDragging ? styles.dragging : ''}
+          ${isSortDragging ? styles.sortDragging : ''}
+          ${isDropTarget ? styles.dropTarget : ''}
+        `}
         style={{
           left: position.x,
           top: position.y,
@@ -244,10 +295,23 @@ const NoteWindow: React.FC<NoteWindowProps> = ({ note, index, isActive }) => {
           width: note.size.width,
           height: note.size.height,
         }}
-        onMouseDown={handleMouseDown}
         onClick={() => dispatch({ type: 'SET_ACTIVE_NOTE', payload: { id: note.id } })}
+        draggable
+        onDragStart={handleSortDragStart}
+        onDragOver={handleSortDragOver}
+        onDragLeave={handleSortDragLeave}
+        onDrop={handleSortDrop}
       >
-        <div className={styles.noteHeader}>
+        <div
+          className={styles.noteHeader}
+          onMouseDown={handleHeaderMouseDown}
+        >
+          <div className={styles.dragHandle}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm4-8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm0 8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zM7 10c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm0 8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm4-8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm0-8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm8 8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm0-8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm0 8c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2z" />
+            </svg>
+          </div>
+
           <input
             className={styles.noteTitle}
             value={note.title}
@@ -345,9 +409,9 @@ const NoteWindow: React.FC<NoteWindowProps> = ({ note, index, isActive }) => {
         <Toolbar
           style={note.style}
           onStyleChange={handleStyleChange}
-          onHighlight={() => handleHighlight('highlight')}
-          onUnderline={() => handleHighlight('underline')}
-          onStrikethrough={() => handleHighlight('strikethrough')}
+          onHighlight={handleHighlight}
+          onUnderline={handleUnderline}
+          onStrikethrough={handleStrikethrough}
           disabled={note.isLocked}
           fontSizeOptions={FONT_SIZE_OPTIONS}
         />
@@ -362,17 +426,18 @@ const NoteWindow: React.FC<NoteWindowProps> = ({ note, index, isActive }) => {
               <p className={styles.unlockHint}>点击解锁</p>
             </div>
           ) : (
-            <textarea
-              ref={textareaRef}
-              className={styles.noteTextarea}
-              value={note.content}
-              onChange={handleContentChange}
-              placeholder="在此输入便签内容..."
+            <div
+              ref={editorRef}
+              className={styles.noteEditor}
+              contentEditable={!note.isLocked}
+              onBlur={handleContentBlur}
+              dangerouslySetInnerHTML={{ __html: note.content || '' }}
               style={{
                 color: note.style.textColor,
                 fontFamily: note.style.fontFamily,
                 fontSize: note.style.fontSize,
               }}
+              data-placeholder="在此输入便签内容..."
             />
           )}
         </div>

@@ -1,3 +1,12 @@
+.floatingContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow: hidden;
+}
+
 .noteWindow {
   position: absolute;
   border-radius: 8px;
@@ -7,7 +16,7 @@
   overflow: hidden;
   min-width: 250px;
   min-height: 200px;
-  transition: box-shadow 0.2s ease, transform 0.1s ease;
+  transition: box-shadow 0.2s ease, transform 0.1s ease, opacity 0.2s ease;
   cursor: default;
 }
 
@@ -21,9 +30,19 @@
 }
 
 .noteWindow.dragging {
-  opacity: 0.9;
+  opacity: 0.85;
   cursor: grabbing;
   z-index: 100;
+  pointer-events: none;
+}
+
+.noteWindow.sortDragging {
+  opacity: 0.5;
+}
+
+.noteWindow.dropTarget {
+  outline: 2px dashed var(--primary-color);
+  outline-offset: 4px;
 }
 
 .noteHeader {
@@ -33,10 +52,28 @@
   justify-content: space-between;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   cursor: grab;
+  user-select: none;
 }
 
 .noteWindow.dragging .noteHeader {
   cursor: grabbing;
+}
+
+.dragHandle {
+  color: rgba(0, 0, 0, 0.3);
+  cursor: grab;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 4px;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.dragHandle:hover {
+  color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0.05);
 }
 
 .noteTitle {
@@ -172,26 +209,34 @@
   flex-direction: column;
 }
 
-.noteTextarea {
+.noteEditor {
   flex: 1;
   width: 100%;
   background: none;
   border: none;
   outline: none;
-  resize: none;
   line-height: 1.6;
   overflow-y: auto;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+  min-height: 0;
 }
 
-.noteTextarea::-webkit-scrollbar {
+.noteEditor:empty:before {
+  content: attr(data-placeholder);
+  color: rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.noteEditor::-webkit-scrollbar {
   width: 4px;
 }
 
-.noteTextarea::-webkit-scrollbar-track {
+.noteEditor::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.noteTextarea::-webkit-scrollbar-thumb {
+.noteEditor::-webkit-scrollbar-thumb {
   background-color: rgba(0, 0, 0, 0.2);
   border-radius: 2px;
 }
