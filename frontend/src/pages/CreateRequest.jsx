@@ -4,6 +4,7 @@ import {
   Card,
   Form,
   Input,
+  InputNumber,
   Select,
   Upload,
   Button,
@@ -93,52 +94,74 @@ const CreateRequest = () => {
     }
   };
 
+  const parseOptions = (options) => {
+    if (!options) return [];
+    
+    if (Array.isArray(options)) {
+      return options;
+    }
+    
+    if (typeof options === 'string') {
+      return options.split(',').map(opt => opt.trim()).filter(opt => opt);
+    }
+    
+    return [];
+  };
+
   const renderDynamicFields = () => {
-    if (!selectedTemplate?.fields || selectedTemplate.fields.length === 0) {
+    if (!selectedTemplate?.fields || !Array.isArray(selectedTemplate.fields) || selectedTemplate.fields.length === 0) {
       return null;
     }
 
     return selectedTemplate.fields.map((field, index) => {
+      if (!field) return null;
+      
       let inputComponent;
+      const fieldName = field.name || `field_${index}`;
+      const fieldLabel = field.label || fieldName;
 
       switch (field.type) {
         case 'textarea':
           inputComponent = (
             <TextArea 
               rows={4} 
-              placeholder={field.placeholder || `请输入${field.label}`}
+              placeholder={field.placeholder || `请输入${fieldLabel}`}
             />
           );
           break;
         case 'number':
           inputComponent = (
-            <Input.Number 
+            <InputNumber 
               style={{ width: '100%' }}
-              placeholder={field.placeholder || `请输入${field.label}`}
+              placeholder={field.placeholder || `请输入${fieldLabel}`}
             />
           );
           break;
         case 'select':
+          const options = parseOptions(field.options);
           inputComponent = (
-            <Select placeholder={field.placeholder || `请选择${field.label}`}>
-              {field.options?.map((opt, i) => (
-                <Option key={i} value={opt.value || opt}>{opt.label || opt}</Option>
-              ))}
+            <Select placeholder={field.placeholder || `请选择${fieldLabel}`}>
+              {options.map((opt, i) => {
+                if (typeof opt === 'object') {
+                  return <Option key={i} value={opt.value || opt.label}>{opt.label || opt.value}</Option>;
+                }
+                return <Option key={i} value={opt}>{opt}</Option>;
+              })}
             </Select>
           );
           break;
         default:
           inputComponent = (
-            <Input placeholder={field.placeholder || `请输入${field.label}`} />
+            <Input placeholder={field.placeholder || `请输入${fieldLabel}`} />
           );
       }
 
       return (
         <Form.Item
           key={index}
-          name={`field_${field.name}`}
-          label={field.label}
-          rules={field.required ? [{ required: true, message: `${field.label}不能为空` }] : []}
+          name={`field_${fieldName}`}
+          label={fieldLabel}
+          rules={field.required ? [{ required: true, message: `${fieldLabel}不能为空` }] : []}
         >
           {inputComponent}
         </Form.Item>
