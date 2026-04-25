@@ -2,6 +2,7 @@ class MosaicTool {
   constructor() {
     this.initElements();
     this.initState();
+    this.initWorkingCanvas();
     this.initEventListeners();
     this.initCanvas();
   }
@@ -51,8 +52,8 @@ class MosaicTool {
   }
 
   initState() {
-    this.currentMode = 'pixel'; // pixel, blur, black, eraser
-    this.drawMode = 'free'; // free, rect
+    this.currentMode = 'pixel';
+    this.drawMode = 'free';
     this.brushSizeVal = 20;
     this.mosaicIntensityVal = 10;
     this.qualityVal = 90;
@@ -65,9 +66,11 @@ class MosaicTool {
     this.lastY = 0;
 
     this.originalImage = null;
-    this.originalImageData = null;
+    this.originalWorkingImageData = null;
     this.imageWidth = 0;
     this.imageHeight = 0;
+    this.displayWidth = 0;
+    this.displayHeight = 0;
     this.scale = 1;
     this.imageLoaded = false;
     this.imagePath = null;
@@ -78,6 +81,11 @@ class MosaicTool {
     this.maxHistory = 30;
 
     this.tempRect = null;
+  }
+
+  initWorkingCanvas() {
+    this.workingCanvas = document.createElement('canvas');
+    this.workingCtx = this.workingCanvas.getContext('2d', { willReadFrequently: true });
   }
 
   initCanvas() {
@@ -169,6 +177,30 @@ class MosaicTool {
         }
       }
     });
+  }
+
+  toWorkingX(displayX) {
+    return displayX / this.scale;
+  }
+
+  toWorkingY(displayY) {
+    return displayY / this.scale;
+  }
+
+  toWorkingSize(displaySize) {
+    return displaySize / this.scale;
+  }
+
+  syncWorkingToDisplay() {
+    this.mainCtx.clearRect(0, 0, this.mainCanvas.width, this.mainCanvas.height);
+    this.mainCtx.imageSmoothingEnabled = true;
+    this.mainCtx.imageSmoothingQuality = 'high';
+    this.mainCtx.drawImage(
+      this.workingCanvas,
+      0, 0,
+      this.mainCanvas.width,
+      this.mainCanvas.height
+    );
   }
 
   setMode(mode) {
@@ -283,8 +315,19 @@ class MosaicTool {
             this.imageFileName = pathOrName || 'untitled.png';
           }
 
+          this.workingCanvas.width = this.imageWidth;
+          this.workingCanvas.height = this.imageHeight;
+
+          this.workingCtx.drawImage(img, 0, 0);
+
+          this.originalWorkingImageData = this.workingCtx.getImageData(
+            0, 0,
+            this.imageWidth,
+            this.imageHeight
+          );
+
           this.setupCanvas();
-          this.drawOriginalImage();
+          this.syncWorkingToDisplay();
           this.imageLoaded = true;
 
           this.historyStack = [];
@@ -330,10 +373,10 @@ class MosaicTool {
     const scaleY = (containerHeight - 40) / this.imageHeight;
     this.scale = Math.min(scaleX, scaleY, 1);
 
-    const displayWidth = Math.floor(this.imageWidth * this.scale);
-    const displayHeight = Math.floor(this.imageHeight * this.scale);
+    this.displayWidth = Math.floor(this.imageWidth * this.scale);
+    this.displayHeight = Math.floor(this.imageHeight * this.scale);
 
-    this.resizeCanvas(displayWidth, displayHeight);
+    this.resizeCanvas(this.displayWidth, this.displayHeight);
   }
 
   resizeCanvas(width, height) {
@@ -346,20 +389,9 @@ class MosaicTool {
     this.mainCanvas.style.height = height + 'px';
     this.overlayCanvas.style.width = width + 'px';
     this.overlayCanvas.style.height = height + 'px';
-  }
 
-  drawOriginalImage() {
-    this.mainCtx.drawImage(
-      this.originalImage,
-      0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
-    );
-    this.originalImageData = this.mainCtx.getImageData(
-      0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
-    );
+    this.canvasContainer.style.width = width + 'px';
+    this.canvasContainer.style.height = height + 'px';
   }
 
   showCanvas() {
@@ -503,43 +535,48 @@ class MosaicTool {
     );
   }
 
-  applyEffectAt(x, y) {
-    const radius = this.brushSizeVal / 2;
-    const imageData = this.mainCtx.getImageData(
+  applyEffectAt(displayX, displayY) {
+    const workingX = this.toWorkingX(displayX);
+    const workingY = this.toWorkingY(displayY);
+    const workingRadius = this.toWorkingSize(this.brushSizeVal / 2);
+    const workingIntensity = Math.max(2, Math.ceil(this.toWorkingSize(this.mosaicIntensityVal)));
+
+    const imageData = this.workingCtx.getImageData(
       0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
+      this.imageWidth,
+      this.imageHeight
     );
 
-    const minX = Math.max(0, Math.floor(x - radius));
-    const maxX = Math.min(this.mainCanvas.width - 1, Math.ceil(x + radius));
-    const minY = Math.max(0, Math.floor(y - radius));
-    const maxY = Math.min(this.mainCanvas.height - 1, Math.ceil(y + radius));
+    const minX = Math.max(0, Math.floor(workingX - workingRadius));
+    const maxX = Math.min(this.imageWidth - 1, Math.ceil(workingX + workingRadius));
+    const minY = Math.max(0, Math.floor(workingY - workingRadius));
+    const maxY = Math.min(this.imageHeight - 1, Math.ceil(workingY + workingRadius));
 
     for (let py = minY; py <= maxY; py++) {
       for (let px = minX; px <= maxX; px++) {
-        const dx = px - x;
-        const dy = py - y;
+        const dx = px - workingX;
+        const dy = py - workingY;
         const dist = Math.sqrt(dx * dx + dy * dy);
 
-        if (dist <= radius) {
-          this.applyPixelEffect(imageData, px, py);
+        if (dist <= workingRadius) {
+          this.applyPixelEffect(imageData, px, py, workingIntensity);
         }
       }
     }
 
-    this.mainCtx.putImageData(imageData, 0, 0);
+    this.workingCtx.putImageData(imageData, 0, 0);
+    this.syncWorkingToDisplay();
   }
 
-  applyPixelEffect(imageData, px, py) {
+  applyPixelEffect(imageData, px, py, intensity) {
     const idx = (py * imageData.width + px) * 4;
 
     if (this.currentMode === 'eraser') {
-      if (this.originalImageData) {
-        imageData.data[idx] = this.originalImageData.data[idx];
-        imageData.data[idx + 1] = this.originalImageData.data[idx + 1];
-        imageData.data[idx + 2] = this.originalImageData.data[idx + 2];
-        imageData.data[idx + 3] = this.originalImageData.data[idx + 3];
+      if (this.originalWorkingImageData) {
+        imageData.data[idx] = this.originalWorkingImageData.data[idx];
+        imageData.data[idx + 1] = this.originalWorkingImageData.data[idx + 1];
+        imageData.data[idx + 2] = this.originalWorkingImageData.data[idx + 2];
+        imageData.data[idx + 3] = this.originalWorkingImageData.data[idx + 3];
       }
     } else if (this.currentMode === 'black') {
       const r = parseInt(this.blockColorVal.slice(1, 3), 16);
@@ -550,14 +587,13 @@ class MosaicTool {
       imageData.data[idx + 2] = b;
       imageData.data[idx + 3] = 255;
     } else if (this.currentMode === 'pixel') {
-      this.applyPixelMosaic(imageData, px, py);
+      this.applyPixelMosaic(imageData, px, py, intensity);
     } else if (this.currentMode === 'blur') {
-      this.applyBlur(imageData, px, py);
+      this.applyBlur(imageData, px, py, intensity);
     }
   }
 
-  applyPixelMosaic(imageData, px, py) {
-    const blockSize = this.mosaicIntensityVal;
+  applyPixelMosaic(imageData, px, py, blockSize) {
     const blockX = Math.floor(px / blockSize) * blockSize;
     const blockY = Math.floor(py / blockSize) * blockSize;
 
@@ -590,8 +626,8 @@ class MosaicTool {
     }
   }
 
-  applyBlur(imageData, px, py) {
-    const blurSize = Math.max(1, Math.floor(this.mosaicIntensityVal / 3));
+  applyBlur(imageData, px, py, intensity) {
+    const blurSize = Math.max(1, Math.floor(intensity / 3));
     let r = 0, g = 0, b = 0, count = 0;
 
     for (let dy = -blurSize; dy <= blurSize; dy++) {
@@ -617,27 +653,33 @@ class MosaicTool {
     }
   }
 
-  applyRectEffect(x1, y1, x2, y2) {
-    const minX = Math.max(0, Math.min(x1, x2));
-    const maxX = Math.min(this.mainCanvas.width - 1, Math.max(x1, x2));
-    const minY = Math.max(0, Math.min(y1, y2));
-    const maxY = Math.min(this.mainCanvas.height - 1, Math.max(y1, y2));
+  applyRectEffect(displayX1, displayY1, displayX2, displayY2) {
+    const workingX1 = Math.min(this.toWorkingX(displayX1), this.toWorkingX(displayX2));
+    const workingX2 = Math.max(this.toWorkingX(displayX1), this.toWorkingX(displayX2));
+    const workingY1 = Math.min(this.toWorkingY(displayY1), this.toWorkingY(displayY2));
+    const workingY2 = Math.max(this.toWorkingY(displayY1), this.toWorkingY(displayY2));
+    const workingIntensity = Math.max(2, Math.ceil(this.toWorkingSize(this.mosaicIntensityVal)));
 
-    const imageData = this.mainCtx.getImageData(
+    const minX = Math.max(0, Math.floor(workingX1));
+    const maxX = Math.min(this.imageWidth - 1, Math.floor(workingX2));
+    const minY = Math.max(0, Math.floor(workingY1));
+    const maxY = Math.min(this.imageHeight - 1, Math.floor(workingY2));
+
+    const imageData = this.workingCtx.getImageData(
       0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
+      this.imageWidth,
+      this.imageHeight
     );
 
     if (this.currentMode === 'eraser') {
-      for (let py = Math.floor(minY); py <= Math.floor(maxY); py++) {
-        for (let px = Math.floor(minX); px <= Math.floor(maxX); px++) {
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
           const idx = (py * imageData.width + px) * 4;
-          if (this.originalImageData) {
-            imageData.data[idx] = this.originalImageData.data[idx];
-            imageData.data[idx + 1] = this.originalImageData.data[idx + 1];
-            imageData.data[idx + 2] = this.originalImageData.data[idx + 2];
-            imageData.data[idx + 3] = this.originalImageData.data[idx + 3];
+          if (this.originalWorkingImageData) {
+            imageData.data[idx] = this.originalWorkingImageData.data[idx];
+            imageData.data[idx + 1] = this.originalWorkingImageData.data[idx + 1];
+            imageData.data[idx + 2] = this.originalWorkingImageData.data[idx + 2];
+            imageData.data[idx + 3] = this.originalWorkingImageData.data[idx + 3];
           }
         }
       }
@@ -646,8 +688,8 @@ class MosaicTool {
       const g = parseInt(this.blockColorVal.slice(3, 5), 16);
       const b = parseInt(this.blockColorVal.slice(5, 7), 16);
 
-      for (let py = Math.floor(minY); py <= Math.floor(maxY); py++) {
-        for (let px = Math.floor(minX); px <= Math.floor(maxX); px++) {
+      for (let py = minY; py <= maxY; py++) {
+        for (let px = minX; px <= maxX; px++) {
           const idx = (py * imageData.width + px) * 4;
           imageData.data[idx] = r;
           imageData.data[idx + 1] = g;
@@ -656,16 +698,16 @@ class MosaicTool {
         }
       }
     } else if (this.currentMode === 'pixel') {
-      this.applyRectPixelMosaic(imageData, minX, maxX, minY, maxY);
+      this.applyRectPixelMosaic(imageData, minX, maxX, minY, maxY, workingIntensity);
     } else if (this.currentMode === 'blur') {
-      this.applyRectBlur(imageData, minX, maxX, minY, maxY);
+      this.applyRectBlur(imageData, minX, maxX, minY, maxY, workingIntensity);
     }
 
-    this.mainCtx.putImageData(imageData, 0, 0);
+    this.workingCtx.putImageData(imageData, 0, 0);
+    this.syncWorkingToDisplay();
   }
 
-  applyRectPixelMosaic(imageData, minX, maxX, minY, maxY) {
-    const blockSize = this.mosaicIntensityVal;
+  applyRectPixelMosaic(imageData, minX, maxX, minY, maxY, blockSize) {
     const startBlockX = Math.floor(minX / blockSize) * blockSize;
     const startBlockY = Math.floor(minY / blockSize) * blockSize;
 
@@ -712,12 +754,12 @@ class MosaicTool {
     }
   }
 
-  applyRectBlur(imageData, minX, maxX, minY, maxY) {
-    const blurSize = Math.max(1, Math.floor(this.mosaicIntensityVal / 2));
+  applyRectBlur(imageData, minX, maxX, minY, maxY, intensity) {
+    const blurSize = Math.max(1, Math.floor(intensity / 2));
     const tempData = new Uint8ClampedArray(imageData.data);
 
-    for (let py = Math.floor(minY); py <= Math.floor(maxY); py++) {
-      for (let px = Math.floor(minX); px <= Math.floor(maxX); px++) {
+    for (let py = minY; py <= maxY; py++) {
+      for (let px = minX; px <= maxX; px++) {
         let r = 0, g = 0, b = 0, count = 0;
 
         for (let dy = -blurSize; dy <= blurSize; dy++) {
@@ -750,54 +792,133 @@ class MosaicTool {
 
     this.saveToHistory();
 
-    const imageData = this.mainCtx.getImageData(
+    const imageData = this.workingCtx.getImageData(
       0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
+      this.imageWidth,
+      this.imageHeight
     );
 
-    const blurSize = Math.max(3, Math.floor(this.mosaicIntensityVal / 2));
-    const tempData = new Uint8ClampedArray(imageData.data);
+    const width = imageData.width;
+    const height = imageData.height;
+    const workingIntensity = Math.max(2, Math.ceil(this.toWorkingSize(this.mosaicIntensityVal)));
 
-    for (let py = 0; py < this.mainCanvas.height; py++) {
-      for (let px = 0; px < this.mainCanvas.width; px++) {
-        let r = 0, g = 0, b = 0, count = 0;
+    if (this.currentMode === 'black') {
+      const r = parseInt(this.blockColorVal.slice(1, 3), 16);
+      const g = parseInt(this.blockColorVal.slice(3, 5), 16);
+      const b = parseInt(this.blockColorVal.slice(5, 7), 16);
 
-        for (let dy = -blurSize; dy <= blurSize; dy++) {
-          for (let dx = -blurSize; dx <= blurSize; dx++) {
-            const nx = px + dx;
-            const ny = py + dy;
-            if (nx >= 0 && nx < imageData.width && ny >= 0 && ny < imageData.height) {
-              const nidx = (ny * imageData.width + nx) * 4;
-              r += tempData[nidx];
-              g += tempData[nidx + 1];
-              b += tempData[nidx + 2];
-              count++;
+      for (let py = 0; py < height; py++) {
+        for (let px = 0; px < width; px++) {
+          const idx = (py * width + px) * 4;
+          imageData.data[idx] = r;
+          imageData.data[idx + 1] = g;
+          imageData.data[idx + 2] = b;
+          imageData.data[idx + 3] = 255;
+        }
+      }
+    } else if (this.currentMode === 'pixel') {
+      const blockSize = workingIntensity;
+      const tempData = new Uint8ClampedArray(imageData.data);
+
+      for (let by = 0; by < height; by += blockSize) {
+        for (let bx = 0; bx < width; bx += blockSize) {
+          let r = 0, g = 0, b = 0, count = 0;
+
+          for (let i = 0; i < blockSize; i++) {
+            for (let j = 0; j < blockSize; j++) {
+              const px = bx + i;
+              const py = by + j;
+              if (px >= 0 && px < width && py >= 0 && py < height) {
+                const idx = (py * width + px) * 4;
+                r += tempData[idx];
+                g += tempData[idx + 1];
+                b += tempData[idx + 2];
+                count++;
+              }
+            }
+          }
+
+          if (count > 0) {
+            r = Math.floor(r / count);
+            g = Math.floor(g / count);
+            b = Math.floor(b / count);
+
+            for (let i = 0; i < blockSize; i++) {
+              for (let j = 0; j < blockSize; j++) {
+                const px = bx + i;
+                const py = by + j;
+                if (px >= 0 && px < width && py >= 0 && py < height) {
+                  const idx = (py * width + px) * 4;
+                  imageData.data[idx] = r;
+                  imageData.data[idx + 1] = g;
+                  imageData.data[idx + 2] = b;
+                  imageData.data[idx + 3] = 255;
+                }
+              }
             }
           }
         }
+      }
+    } else if (this.currentMode === 'blur') {
+      const blurSize = Math.max(3, Math.floor(workingIntensity / 2));
+      const tempData = new Uint8ClampedArray(imageData.data);
 
-        if (count > 0) {
-          const idx = (py * imageData.width + px) * 4;
-          imageData.data[idx] = Math.floor(r / count);
-          imageData.data[idx + 1] = Math.floor(g / count);
-          imageData.data[idx + 2] = Math.floor(b / count);
-          imageData.data[idx + 3] = 255;
+      for (let py = 0; py < height; py++) {
+        for (let px = 0; px < width; px++) {
+          let r = 0, g = 0, b = 0, count = 0;
+
+          for (let dy = -blurSize; dy <= blurSize; dy++) {
+            for (let dx = -blurSize; dx <= blurSize; dx++) {
+              const nx = px + dx;
+              const ny = py + dy;
+              if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                const nidx = (ny * width + nx) * 4;
+                r += tempData[nidx];
+                g += tempData[nidx + 1];
+                b += tempData[nidx + 2];
+                count++;
+              }
+            }
+          }
+
+          if (count > 0) {
+            const idx = (py * width + px) * 4;
+            imageData.data[idx] = Math.floor(r / count);
+            imageData.data[idx + 1] = Math.floor(g / count);
+            imageData.data[idx + 2] = Math.floor(b / count);
+            imageData.data[idx + 3] = 255;
+          }
+        }
+      }
+    } else if (this.currentMode === 'eraser') {
+      if (this.originalWorkingImageData) {
+        for (let py = 0; py < height; py++) {
+          for (let px = 0; px < width; px++) {
+            const idx = (py * width + px) * 4;
+            imageData.data[idx] = this.originalWorkingImageData.data[idx];
+            imageData.data[idx + 1] = this.originalWorkingImageData.data[idx + 1];
+            imageData.data[idx + 2] = this.originalWorkingImageData.data[idx + 2];
+            imageData.data[idx + 3] = this.originalWorkingImageData.data[idx + 3];
+          }
         }
       }
     }
 
-    this.mainCtx.putImageData(imageData, 0, 0);
+    this.workingCtx.putImageData(imageData, 0, 0);
+    this.syncWorkingToDisplay();
     this.saveToHistory();
     this.updateHistoryButtons();
-    this.showToast('全屏打码完成');
+    this.showToast(`全屏${this.getModeName(this.currentMode)}完成`);
   }
 
   resetToOriginal() {
     if (!this.imageLoaded) return;
 
     this.saveToHistory();
-    this.drawOriginalImage();
+
+    this.workingCtx.putImageData(this.originalWorkingImageData, 0, 0);
+    this.syncWorkingToDisplay();
+
     this.saveToHistory();
     this.updateHistoryButtons();
     this.showToast('已恢复原图');
@@ -808,10 +929,10 @@ class MosaicTool {
       this.historyStack = this.historyStack.slice(0, this.historyIndex + 1);
     }
 
-    const imageData = this.mainCtx.getImageData(
+    const imageData = this.workingCtx.getImageData(
       0, 0,
-      this.mainCanvas.width,
-      this.mainCanvas.height
+      this.imageWidth,
+      this.imageHeight
     );
 
     this.historyStack.push({
@@ -851,7 +972,8 @@ class MosaicTool {
         state.width,
         state.height
       );
-      this.mainCtx.putImageData(imageData, 0, 0);
+      this.workingCtx.putImageData(imageData, 0, 0);
+      this.syncWorkingToDisplay();
     }
   }
 
@@ -882,12 +1004,12 @@ class MosaicTool {
           quality = this.qualityVal / 100;
         }
 
-        const dataUrl = this.mainCanvas.toDataURL(mimeType, quality);
+        const dataUrl = this.workingCanvas.toDataURL(mimeType, quality);
         const base64Data = dataUrl.split(',')[1];
 
         const writeResult = await window.electronAPI.writeFile(filePath, base64Data);
         if (writeResult.success) {
-          this.showToast(`图片已保存到: ${filePath}`);
+          this.showToast(`图片已保存 (${this.imageWidth}x${this.imageHeight}): ${filePath}`);
           this.updateStatus('保存成功');
         } else {
           throw new Error(writeResult.error);
