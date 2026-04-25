@@ -1,8 +1,12 @@
-import { app, BrowserWindow, ipcMain, desktopCapturer, dialog, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, desktopCapturer, dialog, screen, globalShortcut } from 'electron'
 import { join } from 'path'
 import * as fs from 'fs'
 
 let mainWindow: BrowserWindow | null = null
+let pickerOverlayWindow: BrowserWindow | null = null
+let isPicking = false
+let pickerInterval: NodeJS.Timeout | null = null
+let lastScreenshot: { displayId: number; imageData: string; bounds: any }[] = []
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
@@ -31,6 +35,61 @@ function createMainWindow() {
   })
 }
 
+function createPickerOverlayWindow() {
+  const displays = screen.getAllDisplays()
+  
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+
+  displays.forEach(display => {
+    const { x, y, width, height } = display.bounds
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x + width)
+    maxY = Math.max(maxY, y + height)
+  })
+
+  const totalWidth = maxX - minX
+  const totalHeight = maxY - minY
+
+  pickerOverlayWindow = new BrowserWindow({
+    x: minX,
+    y: minY,
+    width: totalWidth,
+    height: totalHeight,
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    resizable: false,
+    movable: false,
+    focusable: true,
+    skipTaskbar: true,
+    hasShadow: false,
+    webPreferences: {
+      preload: join(__dirname, 'preload.js'),
+      nodeIntegration: false,
+      contextIsolation: true
+    }
+  })
+
+  pickerOverlayWindow.setIgnoreMouseEvents(false)
+  pickerOverlayWindow.setContentProtection(true)
+
+  if (process.env.VITE_DEV_SERVER_URL) {
+    pickerOverlayWindow.loadURL(`${process.env.VITE_DEV_SERVER_URL}#/picker-overlay`)
+  } else {
+    pickerOverlayWindow.loadFile(join(__dirname, '../dist/index.html'), {
+      hash: '/picker-overlay'
+    })
+  }
+
+  pickerOverlayWindow.on('closed', () => {
+    pickerOverlayWindow = null
+  })
+}
+
 app.whenReady().then(() => {
   createMainWindow()
 
@@ -47,44 +106,125 @@ app.on('window-all-closed', () => {
   }
 })
 
-ipcMain.handle('capture-screen', async () => {
-  const displays = screen.getAllDisplays()
-  const allSources: { id: string; name: string; displayId: number }[] = []
-  
-  for (let i = 0; i < displays.length; i++) {
-    allSources.push({
-      id: `screen:${i}`,
-      name: `Display ${i + 1}`,
-      displayId: i
-    })
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll()
+  if (pickerInterval) {
+    clearInterval(pickerInterval)
   }
+})
 
-  const sources = await desktopCapturer.getSources({
-    types: ['screen'],
-    thumbnailSize: {
-      width: 3840,
-      height: 2160
-    }
-  })
+async function captureAllScreens() {
+  const displays = screen.getAllDisplays()
+  
+  try {
+    const sources = await desktopCapturer.getSources({
+      types: ['screen'],
+      thumbnailSize: {
+        width: 3840,
+        height: 2160
+      }
+    })
 
-  if (sources.length > 0) {
-    const captures: { displayId: number; imageData: string }[] = []
+    const captures: { displayId: number; imageData: string; bounds: any; scaleFactor: number }[] = []
     
     for (let i = 0; i < Math.min(sources.length, displays.length); i++) {
       const source = sources[i]
+      const display = displays[i]
+      
       if (source.thumbnail) {
         const imageData = source.thumbnail.toDataURL()
         captures.push({
           displayId: i,
-          imageData
+          imageData,
+          bounds: { ...display.bounds },
+          scaleFactor: display.scaleFactor
         })
       }
     }
     
+    lastScreenshot = captures
     return captures
+  } catch (error) {
+    console.error('Capture error:', error)
+    return []
+  }
+}
+
+ipcMain.handle('start-picking', async () => {
+  if (isPicking) return false
+  
+  isPicking = true
+  
+  if (mainWindow) {
+    mainWindow.minimize()
+  }
+  
+  await captureAllScreens()
+  
+  if (!pickerOverlayWindow) {
+    createPickerOverlayWindow()
+  } else {
+    pickerOverlayWindow.show()
+    pickerOverlayWindow.focus()
   }
 
-  return []
+  pickerInterval = setInterval(async () => {
+    if (isPicking && pickerOverlayWindow && !pickerOverlayWindow.isDestroyed()) {
+      await captureAllScreens()
+      pickerOverlayWindow.webContents.send('screenshots-updated', lastScreenshot)
+    }
+  }, 100)
+
+  globalShortcut.register('Escape', () => {
+    stopPicking()
+  })
+
+  return true
+})
+
+ipcMain.handle('stop-picking', async () => {
+  stopPicking()
+  return true
+})
+
+function stopPicking() {
+  isPicking = false
+  
+  if (pickerInterval) {
+    clearInterval(pickerInterval)
+    pickerInterval = null
+  }
+
+  globalShortcut.unregister('Escape')
+
+  if (pickerOverlayWindow && !pickerOverlayWindow.isDestroyed()) {
+    pickerOverlayWindow.hide()
+  }
+
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.restore()
+    mainWindow.focus()
+  }
+}
+
+ipcMain.handle('get-screenshots', async () => {
+  return lastScreenshot
+})
+
+ipcMain.handle('confirm-color', async (_, colorData) => {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('color-confirmed', colorData)
+  }
+  stopPicking()
+  return true
+})
+
+ipcMain.handle('get-cursor-position', async () => {
+  return screen.getCursorScreenPoint()
+})
+
+ipcMain.handle('capture-screen', async () => {
+  return await captureAllScreens()
 })
 
 ipcMain.handle('select-image-file', async () => {
@@ -149,8 +289,4 @@ ipcMain.handle('write-file', async (_, filePath: string, content: string) => {
   } catch (error) {
     return { success: false, error: (error as Error).message }
   }
-})
-
-ipcMain.handle('get-cursor-position', async () => {
-  return screen.getCursorScreenPoint()
 })

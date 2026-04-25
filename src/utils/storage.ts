@@ -12,10 +12,21 @@ export function getSavedColors(): Color[] {
   return data ? JSON.parse(data) : []
 }
 
-export function saveColor(color: Color): void {
+export function colorExists(hex: string): boolean {
   const colors = getSavedColors()
+  return colors.some(c => c.hex.toUpperCase() === hex.toUpperCase())
+}
+
+export function saveColor(color: Color, skipDedup: boolean = false): { success: boolean; isDuplicate: boolean } {
+  const colors = getSavedColors()
+  
+  if (!skipDedup && colorExists(color.hex)) {
+    return { success: false, isDuplicate: true }
+  }
+  
   colors.unshift(color)
   localStorage.setItem(STORAGE_KEYS.SAVED_COLORS, JSON.stringify(colors))
+  return { success: true, isDuplicate: false }
 }
 
 export function deleteColor(colorId: string): void {
@@ -44,16 +55,41 @@ export function deleteColorScheme(schemeId: string): void {
   localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
 }
 
-export function addColorToScheme(schemeId: string, color: Color): void {
+export function addColorToScheme(schemeId: string, color: Color): { success: boolean; isDuplicate: boolean } {
   const schemes = getColorSchemes()
   const scheme = schemes.find(s => s.id === schemeId)
   if (scheme) {
-    if (!scheme.colors.find(c => c.hex === color.hex)) {
+    if (scheme.colors.find(c => c.hex.toUpperCase() === color.hex.toUpperCase())) {
+      return { success: false, isDuplicate: true }
+    }
+    scheme.colors.push(color)
+    scheme.updatedAt = Date.now()
+    localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
+    return { success: true, isDuplicate: false }
+  }
+  return { success: false, isDuplicate: false }
+}
+
+export function addColorsToScheme(schemeId: string, colors: Color[]): { added: number; duplicates: number } {
+  const schemes = getColorSchemes()
+  const scheme = schemes.find(s => s.id === schemeId)
+  if (!scheme) return { added: 0, duplicates: 0 }
+  
+  let added = 0
+  let duplicates = 0
+  
+  for (const color of colors) {
+    if (scheme.colors.find(c => c.hex.toUpperCase() === color.hex.toUpperCase())) {
+      duplicates++
+    } else {
       scheme.colors.push(color)
-      scheme.updatedAt = Date.now()
-      localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
+      added++
     }
   }
+  
+  scheme.updatedAt = Date.now()
+  localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
+  return { added, duplicates }
 }
 
 export function removeColorFromScheme(schemeId: string, colorId: string): void {
@@ -64,6 +100,33 @@ export function removeColorFromScheme(schemeId: string, colorId: string): void {
     scheme.updatedAt = Date.now()
     localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
   }
+}
+
+export function dedupeColors(colors: Color[]): Color[] {
+  const seen = new Set<string>()
+  return colors.filter(c => {
+    const hex = c.hex.toUpperCase()
+    if (seen.has(hex)) return false
+    seen.add(hex)
+    return true
+  })
+}
+
+export function dedupeSchemeColors(schemeId: string): number {
+  const schemes = getColorSchemes()
+  const scheme = schemes.find(s => s.id === schemeId)
+  if (!scheme) return 0
+  
+  const originalCount = scheme.colors.length
+  scheme.colors = dedupeColors(scheme.colors)
+  const removed = originalCount - scheme.colors.length
+  
+  if (removed > 0) {
+    scheme.updatedAt = Date.now()
+    localStorage.setItem(STORAGE_KEYS.COLOR_SCHEMES, JSON.stringify(schemes))
+  }
+  
+  return removed
 }
 
 export function exportSchemesToJson(): string {
@@ -89,7 +152,7 @@ export function extractColorsFromImage(imagePath: string): Promise<ImageColorRes
         return
       }
 
-      const maxSize = 200
+      const maxSize = 400
       const scale = Math.min(maxSize / img.width, maxSize / img.height, 1)
       const width = Math.floor(img.width * scale)
       const height = Math.floor(img.height * scale)
@@ -101,7 +164,7 @@ export function extractColorsFromImage(imagePath: string): Promise<ImageColorRes
       const imageData = ctx.getImageData(0, 0, width, height)
       const colorCounts: Map<string, { count: number; rgb: { r: number; g: number; b: number; a: number } }> = new Map()
 
-      const step = Math.max(1, Math.floor((width * height) / 5000))
+      const step = Math.max(1, Math.floor((width * height) / 10000))
       
       for (let i = 0; i < imageData.data.length; i += 4 * step) {
         const r = imageData.data[i]
@@ -111,7 +174,7 @@ export function extractColorsFromImage(imagePath: string): Promise<ImageColorRes
         
         if (a < 200) continue
 
-        const key = `${Math.round(r / 10) * 10},${Math.round(g / 10) * 10},${Math.round(b / 10) * 10}`
+        const key = `${Math.round(r / 15) * 15},${Math.round(g / 15) * 15},${Math.round(b / 15) * 15}`
         
         if (colorCounts.has(key)) {
           const existing = colorCounts.get(key)!
@@ -132,12 +195,12 @@ export function extractColorsFromImage(imagePath: string): Promise<ImageColorRes
           value.rgb
         ))
 
-      const dominantColors = sortedColors.slice(0, 5)
+      const dominantColors = dedupeColors(sortedColors.slice(0, 8)).slice(0, 5)
 
       resolve({
         imagePath,
         dominantColors,
-        allColors: sortedColors
+        allColors: dedupeColors(sortedColors)
       })
     }
 

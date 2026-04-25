@@ -1,6 +1,17 @@
 import { contextBridge, ipcRenderer } from 'electron'
 
 const electronAPI = {
+  startPicking: () => ipcRenderer.invoke('start-picking'),
+  stopPicking: () => ipcRenderer.invoke('stop-picking'),
+  confirmColor: (colorData: any) => ipcRenderer.invoke('confirm-color', colorData),
+  getScreenshots: () => ipcRenderer.invoke('get-screenshots'),
+  onScreenshotsUpdated: (callback: (screenshots: any[]) => void) => {
+    ipcRenderer.on('screenshots-updated', (_, screenshots) => callback(screenshots))
+  },
+  onColorConfirmed: (callback: (colorData: any) => void) => {
+    ipcRenderer.on('color-confirmed', (_, colorData) => callback(colorData))
+  },
+  
   captureScreen: () => ipcRenderer.invoke('capture-screen'),
   selectImageFile: () => ipcRenderer.invoke('select-image-file'),
   readFileAsBase64: (filePath: string) => ipcRenderer.invoke('read-file-as-base64', filePath),
