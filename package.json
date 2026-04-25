@@ -2,13 +2,15 @@
   "name": "stickynote-desktop",
   "version": "1.0.0",
   "description": "A powerful desktop sticky notes application",
-  "main": "dist-electron/main.js",
+  "main": "out-electron/main.js",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build && electron-builder",
+    "build": "tsc && vite build",
     "preview": "vite preview",
-    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
-    "electron:build": "vite build && electron-builder"
+    "electron:compile": "cd electron && tsc --project tsconfig.electron.json",
+    "electron:dev": "npm run electron:compile && concurrently \"vite\" \"wait-on http://localhost:5175 && electron --no-sandbox .\"",
+    "electron:build": "npm run build && npm run electron:compile && electron-builder",
+    "start": "npm run electron:dev"
   },
   "keywords": [
     "electron",
@@ -44,7 +46,7 @@
     },
     "files": [
       "dist/**/*",
-      "dist-electron/**/*"
+      "out-electron/**/*"
     ],
     "mac": {
       "category": "public.app-category.productivity"

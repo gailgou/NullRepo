@@ -67,34 +67,51 @@ export const verifyPassword = async (password: string, hash: string): Promise<bo
   return inputHash === hash
 }
 
-export const loadAppState = async (): Promise<AppState> => {
-  try {
-    if (typeof window !== 'undefined' && (window as any).electronAPI) {
-      const stored = await (window as any).electronAPI.store.get(STORAGE_KEY)
-      if (stored) {
-        return JSON.parse(stored)
-      }
-    } else {
-      const stored = localStorage.getItem(STORAGE_KEY)
-      if (stored) {
-        return JSON.parse(stored)
-      }
-    }
-  } catch (error) {
-    console.error('Failed to load app state:', error)
+const hasElectronAPI = (): boolean => {
+  return typeof window !== 'undefined' && !!(window as any).electronAPI
+}
+
+const loadFromLocalStorage = (): AppState => {
+  const stored = localStorage.getItem(STORAGE_KEY)
+  if (stored) {
+    return JSON.parse(stored)
   }
   return getDefaultAppState()
 }
 
-export const saveAppState = async (state: AppState): Promise<void> => {
+const saveToLocalStorage = (state: AppState): void => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+}
+
+export const loadAppState = async (): Promise<AppState> => {
+  if (!hasElectronAPI()) {
+    return loadFromLocalStorage()
+  }
+
   try {
-    const serialized = JSON.stringify(state)
-    if (typeof window !== 'undefined' && (window as any).electronAPI) {
-      await (window as any).electronAPI.store.set(STORAGE_KEY, serialized)
-    } else {
-      localStorage.setItem(STORAGE_KEY, serialized)
+    const stored = await (window as any).electronAPI.store.get(STORAGE_KEY)
+    if (stored) {
+      return typeof stored === 'string' ? JSON.parse(stored) : stored
     }
+    return getDefaultAppState()
   } catch (error) {
-    console.error('Failed to save app state:', error)
+    console.warn('electron-store 加载失败，回退到 localStorage:', error)
+    return loadFromLocalStorage()
+  }
+}
+
+export const saveAppState = async (state: AppState): Promise<void> => {
+  const serialized = JSON.stringify(state)
+  
+  if (!hasElectronAPI()) {
+    saveToLocalStorage(state)
+    return
+  }
+
+  try {
+    await (window as any).electronAPI.store.set(STORAGE_KEY, serialized)
+  } catch (error) {
+    console.warn('electron-store 保存失败，回退到 localStorage:', error)
+    saveToLocalStorage(state)
   }
 }
