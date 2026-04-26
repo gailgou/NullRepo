@@ -10,15 +10,50 @@ app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system', {
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/attendance_system';
+
+let isDbConnected = false;
+
+mongoose.connect(MONGODB_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true,
+  serverSelectionTimeoutMS: 5000,
+  socketTimeoutMS: 45000,
+})
+.then(() => {
+  isDbConnected = true;
+  console.log('✅ Connected to MongoDB');
+})
+.catch((error) => {
+  console.error('❌ MongoDB connection error:', error.message);
+  console.log('⚠️  后端服务将在无数据库模式下运行，部分功能可能不可用');
 });
 
 const db = mongoose.connection;
-db.on('error', console.error.bind(console, 'MongoDB connection error:'));
-db.once('open', () => {
-  console.log('Connected to MongoDB');
+
+db.on('error', (error) => {
+  console.error('MongoDB error:', error.message);
+  isDbConnected = false;
+});
+
+db.on('connected', () => {
+  console.log('✅ MongoDB reconnected');
+  isDbConnected = true;
+});
+
+db.on('disconnected', () => {
+  console.log('⚠️  MongoDB disconnected');
+  isDbConnected = false;
+});
+
+app.use((req, res, next) => {
+  if (!isDbConnected) {
+    return res.status(503).json({
+      message: '数据库连接失败，请确保 MongoDB 服务已启动',
+      error: 'Database connection unavailable'
+    });
+  }
+  next();
 });
 
 const userRoutes = require('./routes/userRoutes');
