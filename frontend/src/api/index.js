@@ -26,13 +26,29 @@ api.interceptors.response.use(
   },
   (error) => {
     const message = error.response?.data?.message || '请求失败'
+    const url = error.config?.url || ''
+    const method = error.config?.method || ''
+    const ignoreError = error.config?._ignoreError || false
+    
+    const isLoginRequest = url.includes('/users/login') && method === 'post'
+    const isRegisterRequest = url.includes('/users/register') && method === 'post'
+    
+    if (ignoreError) {
+      return Promise.reject(error)
+    }
     
     if (error.response?.status === 401) {
-      localStorage.removeItem('token')
-      router.push('/login')
-      ElMessage.error('登录已过期，请重新登录')
+      if (isLoginRequest) {
+        ElMessage.error(message)
+      } else {
+        localStorage.removeItem('token')
+        router.push('/login')
+        ElMessage.error('登录已过期，请重新登录')
+      }
     } else if (error.response?.status === 403) {
       ElMessage.error('权限不足')
+    } else if (error.response?.status === 503) {
+      ElMessage.error('服务暂不可用，请稍后重试')
     } else {
       ElMessage.error(message)
     }
@@ -44,7 +60,9 @@ api.interceptors.response.use(
 export const userApi = {
   login: (data) => api.post('/users/login', data),
   register: (data) => api.post('/users/register', data),
-  getProfile: () => api.get('/users/profile'),
+  getProfile: (ignoreError = false) => api.get('/users/profile', {
+    ...(ignoreError ? { _ignoreError: true } : {})
+  }),
   updateProfile: (data) => api.put('/users/profile', data),
   changePassword: (data) => api.put('/users/password', data),
   getAll: (params) => api.get('/users', { params }),

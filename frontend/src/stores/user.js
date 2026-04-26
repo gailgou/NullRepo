@@ -34,8 +34,8 @@ export const useUserStore = defineStore('user', () => {
     localStorage.removeItem('token')
   }
 
-  async function getProfile() {
-    const res = await userApi.getProfile()
+  async function getProfile(ignoreError = false) {
+    const res = await userApi.getProfile(ignoreError)
     user.value = res.user
     return res
   }

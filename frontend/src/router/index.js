@@ -129,8 +129,17 @@ router.beforeEach(async (to, from, next) => {
   }
 
   if (to.path === '/login' && token) {
-    next('/dashboard')
-    return
+    try {
+      if (!userStore.user) {
+        await userStore.getProfile(true)
+      }
+      next('/dashboard')
+      return
+    } catch (error) {
+      localStorage.removeItem('token')
+      next('/login')
+      return
+    }
   }
 
   if (token && !userStore.user) {
