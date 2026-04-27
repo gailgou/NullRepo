@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}创建学习目标 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px;">
+    <h2>创建学习目标</h2>
+    <form method="POST" action="{{ url_for('goals.create_goal') }}">
+        <div class="form-group">
+            <label for="title">目标名称 *</label>
+            <input type="text" id="title" name="title" required placeholder="例如：学习Python编程">
+        </div>
+        <div class="form-group">
+            <label for="description">目标描述</label>
+            <textarea id="description" name="description" placeholder="详细描述你的学习目标..."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="end_date">截止日期</label>
+            <input type="date" id="end_date" name="end_date">
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary">创建目标</button>
+            <a href="{{ url_for('goals.list_goals') }}" class="btn btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

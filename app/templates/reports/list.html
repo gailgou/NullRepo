@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}学习报告列表 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>学习报告列表</h2>
+        <a href="{{ url_for('reports.generate_report') }}" class="btn btn-primary">生成新报告</a>
+    </div>
+    
+    {% if reports %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>报告类型</th>
+                <th>时间范围</th>
+                <th>学习时长</th>
+                <th>完成任务</th>
+                <th>生成时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for report in reports %}
+            <tr>
+                <td>
+                    {% if report.report_type == 'weekly' %}
+                        <span class="badge badge-primary">周报</span>
+                    {% elif report.report_type == 'monthly' %}
+                        <span class="badge badge-success">月报</span>
+                    {% else %}
+                        <span class="badge badge-secondary">自定义</span>
+                    {% endif %}
+                </td>
+                <td>
+                    {{ report.start_date.strftime('%Y-%m-%d') }} 至 {{ report.end_date.strftime('%Y-%m-%d') }}
+                </td>
+                <td>{{ report.total_study_hours }} 小时</td>
+                <td>{{ report.completed_tasks }} / {{ report.total_tasks }}</td>
+                <td>{{ report.created_at.strftime('%Y-%m-%d %H:%M') if report.created_at else '-' }}</td>
+                <td>
+                    <a href="{{ url_for('reports.view_report', report_id=report.id) }}" class="btn btn-sm btn-secondary">查看</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <p>还没有任何学习报告</p>
+        <a href="{{ url_for('reports.generate_report') }}" class="btn btn-primary">生成第一份报告</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
