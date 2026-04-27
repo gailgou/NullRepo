@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}编辑学习任务 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px;">
+    <h2>编辑学习任务</h2>
+    <form method="POST" action="{{ url_for('tasks.edit_task', task_id=task.id) }}">
+        <div class="form-group">
+            <label for="title">任务名称 *</label>
+            <input type="text" id="title" name="title" value="{{ task.title }}" required>
+        </div>
+        <div class="form-group">
+            <label for="description">任务描述</label>
+            <textarea id="description" name="description">{{ task.description or '' }}</textarea>
+        </div>
+        <div class="form-group">
+            <label for="status">状态</label>
+            <select id="status" name="status">
+                <option value="pending" {% if task.status == 'pending' %}selected{% endif %}>待开始</option>
+                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>进行中</option>
+                <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>已完成</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="progress">进度 (0-100)</label>
+            <input type="number" id="progress" name="progress" min="0" max="100" value="{{ task.progress }}">
+        </div>
+        <div class="form-group">
+            <label for="priority">优先级</label>
+            <select id="priority" name="priority">
+                <option value="low" {% if task.priority == 'low' %}selected{% endif %}>低</option>
+                <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>中</option>
+                <option value="high" {% if task.priority == 'high' %}selected{% endif %}>高</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="estimated_hours">预计学习时长（小时）</label>
+            <input type="number" id="estimated_hours" name="estimated_hours" min="0" step="0.5" value="{{ task.estimated_hours }}">
+        </div>
+        <div class="form-group">
+            <label for="deadline">截止日期</label>
+            <input type="date" id="deadline" name="deadline" value="{{ task.deadline.strftime('%Y-%m-%d') if task.deadline else '' }}">
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary">保存修改</button>
+            <a href="{{ url_for('tasks.view_task', task_id=task.id) }}" class="btn btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
