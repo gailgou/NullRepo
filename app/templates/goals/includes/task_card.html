@@ -1,0 +1,240 @@
+{% set task = task_details.task %}
+{% set depth = task_details.depth %}
+{% set subtasks = task_details.subtasks %}
+{% set study_records = task_details.study_records %}
+{% set reminders = task_details.reminders %}
+{% set total_hours = task_details.total_hours %}
+{% set total_minutes = task_details.total_minutes %}
+
+<div class="task-item" style="margin-left: {{ depth * 30 }}px; margin-bottom: 1.5rem;">
+    <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.75rem;">
+        <div style="flex: 1; min-width: 200px;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                {% if depth > 0 %}
+                <span style="color: #667eea; font-size: 0.75rem;">└─</span>
+                {% endif %}
+                <h4 style="margin: 0; {% if task.status == 'completed' %}text-decoration: line-through; color: #6c757d;{% endif %}">{{ task.title }}</h4>
+                {% if task.status == 'completed' %}
+                <span class="badge badge-success">已完成</span>
+                {% elif task.status == 'in_progress' %}
+                <span class="badge badge-primary">进行中</span>
+                {% else %}
+                <span class="badge badge-secondary">待开始</span>
+                {% endif %}
+                {% if task.priority == 'high' %}
+                <span class="badge badge-danger">高优先级</span>
+                {% elif task.priority == 'medium' %}
+                <span class="badge badge-warning">中优先级</span>
+                {% else %}
+                <span class="badge badge-secondary">低优先级</span>
+                {% endif %}
+            </div>
+            {% if task.description %}
+            <p style="margin-top: 0.5rem; color: #6c757d; font-size: 0.875rem;">{{ task.description }}</p>
+            {% endif %}
+            <div class="task-meta" style="margin-top: 0.5rem;">
+                {% if task.estimated_hours %}
+                <span>预计: {{ task.estimated_hours }}h</span>
+                {% endif %}
+                <span>实际: {{ total_hours }}h</span>
+                {% if task.deadline %}
+                <span>截止: {{ task.deadline.strftime('%Y-%m-%d') }}</span>
+                {% endif %}
+                {% if subtasks %}
+                <span>子任务: {{ subtasks|length }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+            <button id="toggle-btn-{{ task.id }}" class="btn btn-sm btn-secondary" onclick="toggleTaskDetails({{ task.id }})">展开</button>
+            {% if task.status != 'completed' %}
+            <button id="start-btn-{{ task.id }}" class="btn btn-sm btn-success" onclick="startStudy({{ goal.id }}, {{ task.id }})">开始学习</button>
+            <button id="stop-btn-{{ task.id }}" class="btn btn-sm btn-danger" onclick="stopStudy({{ goal.id }}, {{ task.id }})" style="display: none;">结束学习</button>
+            <span id="timer-display-{{ task.id }}" style="display: none; font-family: 'Courier New', monospace; font-size: 1.1rem; font-weight: bold; color: #667eea; padding: 0.4rem 0.8rem; background-color: #f0f2ff; border-radius: 4px;">00:00:00</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 0.75rem;">
+        <div class="progress-bar" style="flex: 1; margin: 0; height: 12px;">
+            <div id="progress-bar-{{ task.id }}" class="progress" style="width: {{ task.progress }}%; height: 12px;"></div>
+        </div>
+        <span id="progress-text-{{ task.id }}" style="font-weight: bold; min-width: 40px; text-align: right;">{{ task.progress }}%</span>
+    </div>
+    
+    <div id="task-details-{{ task.id }}" style="display: none; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #eee;">
+        
+        {% if task.status != 'completed' %}
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="margin-bottom: 0.75rem; font-size: 0.95rem; color: #333;">更新进度</h5>
+            <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                <input 
+                    type="range" 
+                    id="progress-slider-{{ task.id }}"
+                    class="progress-slider"
+                    data-task-id="{{ task.id }}"
+                    min="0" 
+                    max="100" 
+                    value="{{ task.progress }}"
+                    style="flex: 1; min-width: 150px; height: 6px; -webkit-appearance: none; background: #e9ecef; border-radius: 3px; outline: none; cursor: pointer;"
+                >
+                <button type="button" class="btn btn-sm btn-secondary" onclick="setQuickProgress({{ goal.id }}, {{ task.id }}, 0)">0%</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="setQuickProgress({{ goal.id }}, {{ task.id }}, 25)">25%</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="setQuickProgress({{ goal.id }}, {{ task.id }}, 50)">50%</button>
+                <button type="button" class="btn btn-sm btn-secondary" onclick="setQuickProgress({{ goal.id }}, {{ task.id }}, 75)">75%</button>
+                <button type="button" class="btn btn-sm btn-success" onclick="setQuickProgress({{ goal.id }}, {{ task.id }}, 100)">100%</button>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <h5 style="margin: 0; font-size: 0.95rem; color: #333;">添加提醒</h5>
+            </div>
+            <form method="POST" action="{{ url_for('goals.add_task_reminder', goal_id=goal.id, task_id=task.id) }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end;">
+                <div style="flex: 1; min-width: 150px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">提醒时间</label>
+                    <input type="datetime-local" name="reminder_time" required style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                </div>
+                <div style="flex: 2; min-width: 200px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">提醒消息</label>
+                    <input type="text" name="message" placeholder="输入提醒内容（可选）" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary" style="white-space: nowrap;">添加提醒</button>
+            </form>
+        </div>
+        
+        {% if reminders %}
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="margin-bottom: 0.75rem; font-size: 0.95rem; color: #333;">提醒列表</h5>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.875rem;">
+                    <thead>
+                        <tr>
+                            <th>提醒时间</th>
+                            <th>消息</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for reminder in reminders %}
+                        <tr>
+                            <td>{{ reminder.reminder_time.strftime('%Y-%m-%d %H:%M') if reminder.reminder_time else '-' }}</td>
+                            <td>{{ reminder.message or '无' }}</td>
+                            <td>
+                                <form id="deleteReminderForm_{{ reminder.id }}" method="POST" action="{{ url_for('goals.delete_task_reminder', goal_id=goal.id, reminder_id=reminder.id) }}" 
+                                      onsubmit="return confirmDelete(this, '确定要删除此提醒吗？', '')" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        
+        {% if study_records %}
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="margin-bottom: 0.75rem; font-size: 0.95rem; color: #333;">学习记录</h5>
+            <div class="table-responsive">
+                <table class="table" style="font-size: 0.875rem;">
+                    <thead>
+                        <tr>
+                            <th>开始时间</th>
+                            <th>结束时间</th>
+                            <th>时长</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for record in study_records[:5] %}
+                        <tr>
+                            <td>{{ record.start_time.strftime('%Y-%m-%d %H:%M') if record.start_time else '-' }}</td>
+                            <td>{{ record.end_time.strftime('%Y-%m-%d %H:%M') if record.end_time else '-' }}</td>
+                            <td>
+                                {% if record.duration_minutes %}
+                                    {{ record.duration_minutes // 60 }}h {{ record.duration_minutes % 60 }}m
+                                {% elif record.end_time %}
+                                    进行中
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        {% if study_records|length > 5 %}
+                        <tr>
+                            <td colspan="3" style="text-align: center; color: #6c757d; font-style: italic;">
+                                ... 还有 {{ study_records|length - 5 }} 条记录
+                            </td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        
+        <div style="margin-bottom: 1.5rem;">
+            <h5 style="margin-bottom: 0.75rem; font-size: 0.95rem; color: #333;">快速编辑</h5>
+            <form method="POST" action="{{ url_for('goals.quick_edit_task', goal_id=goal.id, task_id=task.id) }}" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end;">
+                <div style="flex: 2; min-width: 150px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">任务名称</label>
+                    <input type="text" name="title" value="{{ task.title }}" required style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                </div>
+                <div style="min-width: 100px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">优先级</label>
+                    <select name="priority" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                        <option value="high" {% if task.priority == 'high' %}selected{% endif %}>高</option>
+                        <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>中</option>
+                        <option value="low" {% if task.priority == 'low' %}selected{% endif %}>低</option>
+                    </select>
+                </div>
+                <div style="min-width: 120px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">状态</label>
+                    <select name="status" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                        <option value="pending" {% if task.status == 'pending' %}selected{% endif %}>待开始</option>
+                        <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>进行中</option>
+                        <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>已完成</option>
+                    </select>
+                </div>
+                <div style="min-width: 120px;">
+                    <label style="font-size: 0.8rem; color: #6c757d; display: block; margin-bottom: 0.25rem;">截止日期</label>
+                    <input type="date" name="deadline" value="{{ task.deadline.strftime('%Y-%m-%d') if task.deadline else '' }}" style="width: 100%; padding: 0.5rem; border: 1px solid #ddd; border-radius: 4px; font-size: 0.875rem;">
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">保存</button>
+            </form>
+        </div>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                <h5 style="margin: 0; font-size: 0.95rem; color: #333;">子任务管理</h5>
+                <a href="{{ url_for('tasks.create_task', goal_id=goal.id, parent_task_id=task.id) }}" class="btn btn-sm btn-primary">添加子任务</a>
+            </div>
+            {% if subtasks %}
+            <p style="margin-bottom: 0.5rem; font-size: 0.875rem; color: #6c757d;">当前有 {{ subtasks|length }} 个子任务，展开下方查看详情</p>
+            {% else %}
+            <p style="font-size: 0.875rem; color: #6c757d;">暂无子任务，点击上方按钮添加</p>
+            {% endif %}
+        </div>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <form id="deleteTaskForm_{{ task.id }}" method="POST" action="{{ url_for('goals.delete_task_from_goal', goal_id=goal.id, task_id=task.id) }}" 
+                  onsubmit="return confirmDelete(this, '确定要删除此任务吗？', '删除后所有关联的子任务、学习记录和提醒都将被永久删除，此操作不可撤销。')">
+                <button type="submit" class="btn btn-sm btn-danger">删除此任务</button>
+            </form>
+        </div>
+        
+        {% if subtasks %}
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 2px solid #667eea;">
+            <h5 style="margin-bottom: 1rem; font-size: 0.95rem; color: #667eea;">子任务</h5>
+            {% for subtask_details in subtasks %}
+                {% set task_details = subtask_details %}
+                {% include 'goals/includes/task_card.html' %}
+            {% endfor %}
+        </div>
+        {% endif %}
+        
+    </div>
+</div>

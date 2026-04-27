@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: start;">
+    <div style="display: flex; justify-content: space-between; align-items: start; flex-wrap: wrap; gap: 1rem;">
         <div>
             <h2>{{ goal.title }}</h2>
             <div class="task-meta" style="margin-top: 0.5rem;">
@@ -26,8 +26,8 @@
             </div>
         </div>
         <div class="btn-group">
-            <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加任务</a>
-            <a href="{{ url_for('goals.edit_goal', goal_id=goal.id) }}" class="btn btn-secondary">编辑</a>
+            <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加主任务</a>
+            <a href="{{ url_for('goals.edit_goal', goal_id=goal.id) }}" class="btn btn-secondary">编辑目标</a>
         </div>
     </div>
     
@@ -77,96 +77,16 @@
 </div>
 
 <div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
         <h2>任务列表</h2>
-        <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加任务</a>
+        <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加主任务</a>
     </div>
     
-    {% if tasks %}
-    {% for task in tasks %}
-    <div class="task-item">
-        <div style="display: flex; justify-content: space-between; align-items: start;">
-            <div style="flex: 1;">
-                <h4>
-                    <a href="{{ url_for('tasks.view_task', task_id=task.id) }}">
-                        {% if task.status == 'completed' %}<s>{% endif %}
-                        {{ task.title }}
-                        {% if task.status == 'completed' %}</s>{% endif %}
-                    </a>
-                </h4>
-                {% if task.description %}
-                <p style="color: #6c757d; font-size: 0.9rem; margin: 0.5rem 0;">{{ task.description[:100] }}{% if task.description|length > 100 %}...{% endif %}</p>
-                {% endif %}
-                <div class="task-meta">
-                    <span>状态: 
-                        {% if task.status == 'pending' %}
-                            <span class="badge badge-secondary">待开始</span>
-                        {% elif task.status == 'in_progress' %}
-                            <span class="badge badge-primary">进行中</span>
-                        {% elif task.status == 'completed' %}
-                            <span class="badge badge-success">已完成</span>
-                        {% else %}
-                            <span class="badge badge-secondary">{{ task.status }}</span>
-                        {% endif %}
-                    </span>
-                    <span>优先级: 
-                        {% if task.priority == 'high' %}
-                            <span class="badge badge-danger">高</span>
-                        {% elif task.priority == 'medium' %}
-                            <span class="badge badge-warning">中</span>
-                        {% else %}
-                            <span class="badge badge-secondary">低</span>
-                        {% endif %}
-                    </span>
-                    <span>进度: {{ task.progress }}%</span>
-                    {% if task.deadline %}
-                    <span>截止: {{ task.deadline.strftime('%Y-%m-%d') }}</span>
-                    {% endif %}
-                    {% if task.subtasks|length > 0 %}
-                    <span>子任务: {{ task.subtasks|length }} 个</span>
-                    {% endif %}
-                </div>
-                <div style="margin-top: 0.5rem;">
-                    <div class="progress-bar">
-                        <div class="progress" style="width: {{ task.progress }}%;"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="btn-group" style="margin-left: 1rem;">
-                {% if task.status != 'completed' %}
-                <button class="btn btn-sm btn-primary start-study-btn" data-task-id="{{ task.id }}">开始学习</button>
-                {% endif %}
-                <a href="{{ url_for('tasks.view_task', task_id=task.id) }}" class="btn btn-sm btn-secondary">详情</a>
-                <a href="{{ url_for('tasks.create_task', goal_id=goal.id, parent_task_id=task.id) }}" class="btn btn-sm btn-success">添加子任务</a>
-            </div>
-        </div>
-        
-        {% if task.subtasks %}
-        <div style="margin-left: 2rem; margin-top: 1rem; padding-left: 1rem; border-left: 3px solid #667eea;">
-            <strong style="display: block; margin-bottom: 0.5rem;">子任务:</strong>
-            {% for subtask in task.subtasks %}
-            <div class="task-item" style="margin-bottom: 0.5rem; padding: 0.75rem;">
-                <div style="display: flex; justify-content: space-between; align-items: center;">
-                    <div>
-                        <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}">
-                            {% if subtask.status == 'completed' %}<s>{% endif %}
-                            {{ subtask.title }}
-                            {% if subtask.status == 'completed' %}</s>{% endif %}
-                        </a>
-                        <span style="margin-left: 0.5rem;" class="badge {% if subtask.status == 'completed' %}badge-success{% elif subtask.status == 'in_progress' %}badge-primary{% else %}badge-secondary{% endif %}">
-                            {{ subtask.progress }}%
-                        </span>
-                    </div>
-                    <div class="btn-group">
-                        <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}" class="btn btn-sm btn-secondary">详情</a>
-                    </div>
-                </div>
-            </div>
-            {% endfor %}
-        </div>
-        {% endif %}
-    </div>
-    {% endfor %}
+    {% if task_details_list %}
+        {% for task_details in task_details_list %}
+            {% set task = task_details.task %}
+            {% include 'goals/includes/task_card.html' %}
+        {% endfor %}
     {% else %}
     <div class="empty-state">
         <p>还没有任何任务</p>
@@ -178,10 +98,153 @@
 
 {% block scripts %}
 <script>
-document.querySelectorAll('.start-study-btn').forEach(btn => {
-    btn.addEventListener('click', function() {
-        const taskId = this.dataset.taskId;
-        location.href = `{{ url_for('tasks.view_task', task_id=0) }}`.replace('0', taskId);
+let activeTimerTaskId = null;
+let activeTimerInterval = null;
+let activeTimerStartTime = null;
+
+function toggleTaskDetails(taskId) {
+    const detailsDiv = document.getElementById('task-details-' + taskId);
+    const toggleBtn = document.getElementById('toggle-btn-' + taskId);
+    
+    if (detailsDiv.style.display === 'block') {
+        detailsDiv.style.display = 'none';
+        toggleBtn.textContent = '展开';
+    } else {
+        detailsDiv.style.display = 'block';
+        toggleBtn.textContent = '收起';
+    }
+}
+
+function startStudy(goalId, taskId) {
+    fetch(`/goals/${goalId}/task/${taskId}/start-study`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
+    }).then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            activeTimerTaskId = taskId;
+            activeTimerStartTime = new Date();
+            
+            document.getElementById('start-btn-' + taskId).style.display = 'none';
+            document.getElementById('stop-btn-' + taskId).style.display = 'inline-block';
+            document.getElementById('timer-display-' + taskId).style.display = 'block';
+            
+            activeTimerInterval = setInterval(function() {
+                updateTimerDisplay(taskId);
+            }, 1000);
+        } else {
+            showAlert(data.message, 'error');
+        }
+    }).catch(error => {
+        console.error('Error:', error);
+        showAlert('开始学习失败，请重试', 'error');
+    });
+}
+
+function stopStudy(goalId, taskId) {
+    fetch(`/goals/${goalId}/task/${taskId}/stop-study`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        }
+    }).then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            clearInterval(activeTimerInterval);
+            activeTimerTaskId = null;
+            
+            document.getElementById('start-btn-' + taskId).style.display = 'inline-block';
+            document.getElementById('stop-btn-' + taskId).style.display = 'none';
+            document.getElementById('timer-display-' + taskId).style.display = 'none';
+            document.getElementById('timer-display-' + taskId).textContent = '00:00:00';
+            
+            showAlert(`本次学习时长: ${data.duration_minutes} 分钟\n累计学习: ${data.total_hours} 小时`, 'success');
+            setTimeout(function() {
+                location.reload();
+            }, 1500);
+        } else {
+            showAlert(data.message, 'error');
+        }
+    }).catch(error => {
+        console.error('Error:', error);
+        showAlert('结束学习失败，请重试', 'error');
+    });
+}
+
+function updateTimerDisplay(taskId) {
+    if (!activeTimerStartTime) return;
+    
+    const now = new Date();
+    const diff = Math.floor((now - activeTimerStartTime) / 1000);
+    
+    const hours = Math.floor(diff / 3600);
+    const minutes = Math.floor((diff % 3600) / 60);
+    const seconds = diff % 60;
+    
+    const display = document.getElementById('timer-display-' + taskId);
+    if (display) {
+        display.textContent = 
+            `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+}
+
+function updateProgress(goalId, taskId) {
+    const slider = document.getElementById('progress-slider-' + taskId);
+    const value = slider.value;
+    
+    fetch(`/goals/${goalId}/task/${taskId}/update-progress`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: `progress=${value}`
+    }).then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('progress-text-' + taskId).textContent = data.progress + '%';
+            document.getElementById('progress-bar-' + taskId).style.width = data.progress + '%';
+            showAlert('进度已更新为 ' + data.progress + '%', 'success');
+            if (data.status == 'completed') {
+                setTimeout(function() {
+                    location.reload();
+                }, 1000);
+            }
+        } else {
+            showAlert(data.message, 'error');
+        }
+    }).catch(error => {
+        console.error('Error:', error);
+        showAlert('更新进度失败，请重试', 'error');
+    });
+}
+
+function setQuickProgress(goalId, taskId, progress) {
+    document.getElementById('progress-slider-' + taskId).value = progress;
+    document.getElementById('progress-text-' + taskId).textContent = progress + '%';
+    updateProgress(goalId, taskId);
+}
+
+function showAlert(message, type) {
+    const flashDiv = document.createElement('div');
+    flashDiv.className = `flash-message ${type == 'error' ? 'danger' : 'success'}`;
+    flashDiv.style.cssText = 'position: fixed; top: 20px; right: 20px; z-index: 9999; max-width: 400px; animation: slideUp 0.3s ease;';
+    flashDiv.textContent = message;
+    
+    document.body.appendChild(flashDiv);
+    
+    setTimeout(function() {
+        flashDiv.remove();
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    document.querySelectorAll('.progress-slider').forEach(function(slider) {
+        slider.addEventListener('input', function() {
+            const taskId = this.dataset.taskId;
+            document.getElementById('progress-text-' + taskId).textContent = this.value + '%';
+        });
     });
 });
 </script>

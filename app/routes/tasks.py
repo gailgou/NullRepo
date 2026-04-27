@@ -51,7 +51,7 @@ def create_task(goal_id):
         db.session.commit()
         
         flash('学习任务创建成功！')
-        return redirect(url_for('tasks.view_task', task_id=task.id))
+        return redirect(url_for('goals.view_goal', goal_id=goal_id))
     
     return render_template('tasks/create.html', goal=goal, parent_task=parent_task)
 
@@ -218,10 +218,17 @@ def add_reminder(task_id):
     reminder_time_str = request.form.get('reminder_time')
     message = request.form.get('message', '')
     
-    try:
-        reminder_time = datetime.strptime(reminder_time_str, '%Y-%m-%d %H:%M')
-    except ValueError:
-        flash('提醒时间格式错误，请使用YYYY-MM-DD HH:MM格式')
+    reminder_time = None
+    formats = ['%Y-%m-%dT%H:%M', '%Y-%m-%d %H:%M']
+    for fmt in formats:
+        try:
+            reminder_time = datetime.strptime(reminder_time_str, fmt)
+            break
+        except ValueError:
+            continue
+    
+    if reminder_time is None:
+        flash('提醒时间格式错误，请选择有效的时间')
         return redirect(url_for('tasks.view_task', task_id=task_id))
     
     reminder = TaskReminder(
