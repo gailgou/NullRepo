@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block title %}创建学习任务 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px;">
+    <h2>创建学习任务</h2>
+    <div style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+        <strong>所属目标:</strong> {{ goal.title }}
+        {% if parent_task %}
+        <br><strong>父任务:</strong> {{ parent_task.title }}
+        {% endif %}
+    </div>
+    <form method="POST" action="{{ url_for('tasks.create_task', goal_id=goal.id) }}">
+        {% if parent_task %}
+        <input type="hidden" name="parent_task_id" value="{{ parent_task.id }}">
+        {% endif %}
+        <div class="form-group">
+            <label for="title">任务名称 *</label>
+            <input type="text" id="title" name="title" required placeholder="例如：学习Python基础语法">
+        </div>
+        <div class="form-group">
+            <label for="description">任务描述</label>
+            <textarea id="description" name="description" placeholder="详细描述这个任务..."></textarea>
+        </div>
+        <div class="form-group">
+            <label for="priority">优先级</label>
+            <select id="priority" name="priority">
+                <option value="low">低</option>
+                <option value="medium" selected>中</option>
+                <option value="high">高</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="estimated_hours">预计学习时长（小时）</label>
+            <input type="number" id="estimated_hours" name="estimated_hours" min="0" step="0.5" value="0">
+        </div>
+        <div class="form-group">
+            <label for="deadline">截止日期</label>
+            <input type="date" id="deadline" name="deadline">
+        </div>
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary">创建任务</button>
+            <a href="{{ url_for('goals.view_goal', goal_id=goal.id) }}" class="btn btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

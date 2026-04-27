@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% block title %}{{ goal.title }} - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: start;">
+        <div>
+            <h2>{{ goal.title }}</h2>
+            <div class="task-meta" style="margin-top: 0.5rem;">
+                <span>创建日期: {{ goal.created_at.strftime('%Y-%m-%d') if goal.created_at else '-' }}</span>
+                {% if goal.end_date %}
+                <span>截止日期: {{ goal.end_date.strftime('%Y-%m-%d') }}</span>
+                {% endif %}
+                <span>状态: 
+                    {% if goal.status == 'active' %}
+                        <span class="badge badge-primary">进行中</span>
+                    {% elif goal.status == 'completed' %}
+                        <span class="badge badge-success">已完成</span>
+                    {% elif goal.status == 'paused' %}
+                        <span class="badge badge-warning">已暂停</span>
+                    {% else %}
+                        <span class="badge badge-secondary">{{ goal.status }}</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="btn-group">
+            <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加任务</a>
+            <a href="{{ url_for('goals.edit_goal', goal_id=goal.id) }}" class="btn btn-secondary">编辑</a>
+        </div>
+    </div>
+    
+    {% if goal.description %}
+    <div style="margin-top: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+        <strong>目标描述:</strong><br>
+        {{ goal.description }}
+    </div>
+    {% endif %}
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ stats.total }}</h3>
+        <p>总任务数</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ stats.completed }}</h3>
+        <p>已完成</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ stats.in_progress }}</h3>
+        <p>进行中</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ stats.completion_rate }}%</h3>
+        <p>完成率</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>进度概览</h2>
+    <div class="progress-bar" style="height: 30px; margin-top: 1rem;">
+        <div class="progress" style="width: {{ stats.completion_rate }}%;"></div>
+    </div>
+    <p style="margin-top: 0.5rem; text-align: center; font-weight: 500;">
+        {% if stats.completion_rate == 100 %}
+            恭喜！所有任务已完成！
+        {% elif stats.completion_rate >= 80 %}
+            进度良好，继续保持！
+        {% elif stats.completion_rate >= 50 %}
+            已过半，继续加油！
+        {% else %}
+            还需要更多努力！
+        {% endif %}
+    </p>
+</div>
+
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>任务列表</h2>
+        <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加任务</a>
+    </div>
+    
+    {% if tasks %}
+    {% for task in tasks %}
+    <div class="task-item">
+        <div style="display: flex; justify-content: space-between; align-items: start;">
+            <div style="flex: 1;">
+                <h4>
+                    <a href="{{ url_for('tasks.view_task', task_id=task.id) }}">
+                        {% if task.status == 'completed' %}<s>{% endif %}
+                        {{ task.title }}
+                        {% if task.status == 'completed' %}</s>{% endif %}
+                    </a>
+                </h4>
+                {% if task.description %}
+                <p style="color: #6c757d; font-size: 0.9rem; margin: 0.5rem 0;">{{ task.description[:100] }}{% if task.description|length > 100 %}...{% endif %}</p>
+                {% endif %}
+                <div class="task-meta">
+                    <span>状态: 
+                        {% if task.status == 'pending' %}
+                            <span class="badge badge-secondary">待开始</span>
+                        {% elif task.status == 'in_progress' %}
+                            <span class="badge badge-primary">进行中</span>
+                        {% elif task.status == 'completed' %}
+                            <span class="badge badge-success">已完成</span>
+                        {% else %}
+                            <span class="badge badge-secondary">{{ task.status }}</span>
+                        {% endif %}
+                    </span>
+                    <span>优先级: 
+                        {% if task.priority == 'high' %}
+                            <span class="badge badge-danger">高</span>
+                        {% elif task.priority == 'medium' %}
+                            <span class="badge badge-warning">中</span>
+                        {% else %}
+                            <span class="badge badge-secondary">低</span>
+                        {% endif %}
+                    </span>
+                    <span>进度: {{ task.progress }}%</span>
+                    {% if task.deadline %}
+                    <span>截止: {{ task.deadline.strftime('%Y-%m-%d') }}</span>
+                    {% endif %}
+                    {% if task.subtasks|length > 0 %}
+                    <span>子任务: {{ task.subtasks|length }} 个</span>
+                    {% endif %}
+                </div>
+                <div style="margin-top: 0.5rem;">
+                    <div class="progress-bar">
+                        <div class="progress" style="width: {{ task.progress }}%;"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="btn-group" style="margin-left: 1rem;">
+                {% if task.status != 'completed' %}
+                <button class="btn btn-sm btn-primary start-study-btn" data-task-id="{{ task.id }}">开始学习</button>
+                {% endif %}
+                <a href="{{ url_for('tasks.view_task', task_id=task.id) }}" class="btn btn-sm btn-secondary">详情</a>
+                <a href="{{ url_for('tasks.create_task', goal_id=goal.id, parent_task_id=task.id) }}" class="btn btn-sm btn-success">添加子任务</a>
+            </div>
+        </div>
+        
+        {% if task.subtasks %}
+        <div style="margin-left: 2rem; margin-top: 1rem; padding-left: 1rem; border-left: 3px solid #667eea;">
+            <strong style="display: block; margin-bottom: 0.5rem;">子任务:</strong>
+            {% for subtask in task.subtasks %}
+            <div class="task-item" style="margin-bottom: 0.5rem; padding: 0.75rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <div>
+                        <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}">
+                            {% if subtask.status == 'completed' %}<s>{% endif %}
+                            {{ subtask.title }}
+                            {% if subtask.status == 'completed' %}</s>{% endif %}
+                        </a>
+                        <span style="margin-left: 0.5rem;" class="badge {% if subtask.status == 'completed' %}badge-success{% elif subtask.status == 'in_progress' %}badge-primary{% else %}badge-secondary{% endif %}">
+                            {{ subtask.progress }}%
+                        </span>
+                    </div>
+                    <div class="btn-group">
+                        <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}" class="btn btn-sm btn-secondary">详情</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <div class="empty-state">
+        <p>还没有任何任务</p>
+        <a href="{{ url_for('tasks.create_task', goal_id=goal.id) }}" class="btn btn-primary">添加第一个任务</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.querySelectorAll('.start-study-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const taskId = this.dataset.taskId;
+        location.href = `{{ url_for('tasks.view_task', task_id=0) }}`.replace('0', taskId);
+    });
+});
+</script>
+{% endblock %}

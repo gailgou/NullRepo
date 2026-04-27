@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}学习报告 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <h2>学习报告详情</h2>
+        <div>
+            {% if report.report_type == 'weekly' %}
+                <span class="badge badge-primary">周报</span>
+            {% elif report.report_type == 'monthly' %}
+                <span class="badge badge-success">月报</span>
+            {% else %}
+                <span class="badge badge-secondary">自定义报告</span>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+        <strong>时间范围:</strong> {{ report.start_date.strftime('%Y-%m-%d') }} 至 {{ report.end_date.strftime('%Y-%m-%d') }}
+        <br>
+        <strong>生成时间:</strong> {{ report.created_at.strftime('%Y-%m-%d %H:%M') if report.created_at else '-' }}
+    </div>
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ report.total_study_hours }}</h3>
+        <p>总学习时长（小时）</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ report.completed_tasks }}</h3>
+        <p>已完成任务数</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ report.total_tasks }}</h3>
+        <p>总任务数</p>
+    </div>
+    <div class="stat-card">
+        <h3>
+            {% if report.total_tasks > 0 %}
+                {{ ((report.completed_tasks / report.total_tasks) * 100)|round(1) }}
+            {% else %}
+                0
+            {% endif %}%
+        </h3>
+        <p>任务完成率</p>
+    </div>
+</div>
+
+{% if report.goals_progress and report.goals_progress != '[]' %}
+<div class="card">
+    <h2>各目标进度</h2>
+    <div style="margin-top: 1rem;">
+        {% set goals = report.goals_progress|replace("[", "")|replace("]", "")|replace("{", "")|replace("}", "")|replace("'", "")|split(", ") %}
+        {% for goal_str in goals %}
+            {% if goal_str %}
+                {% set parts = goal_str|split(": ") %}
+                {% if parts|length >= 2 %}
+                    {% set key = parts[0] %}
+                    {% set value = parts[1:]|join(": ") %}
+                    <div style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+                        <strong>{{ key }}:</strong> {{ value }}
+                    </div>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+{% if report.recommendations %}
+<div class="card">
+    <h2>学习建议</h2>
+    <div style="margin-top: 1rem; padding: 1.5rem; background-color: #e7f3ff; border-left: 4px solid #667eea; border-radius: 4px;">
+        {% for line in report.recommendations.split('\n\n') %}
+            <p style="margin-bottom: 1rem;">
+                <strong>💡</strong> {{ line }}
+            </p>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+        <a href="{{ url_for('reports.list_reports') }}" class="btn btn-secondary">返回报告列表</a>
+        <a href="{{ url_for('reports.generate_report') }}" class="btn btn-primary">生成新报告</a>
+    </div>
+</div>
+{% endblock %}
