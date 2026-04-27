@@ -1,4 +1,5 @@
-const API_BASE_URL = 'http://localhost:5000/api';
+const API_BASE_URL = 'http://localhost:5001/api';
+const API_TIMEOUT = 10000;
 
 class ApiService {
     constructor() {
@@ -30,13 +31,18 @@ class ApiService {
             headers['Authorization'] = `Bearer ${token}`;
         }
 
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), API_TIMEOUT);
+
         try {
             const response = await fetch(url, {
                 method: options.method || 'GET',
                 headers,
                 body: options.body ? JSON.stringify(options.body) : undefined,
-                credentials: 'include'
+                signal: controller.signal
             });
+
+            clearTimeout(timeoutId);
 
             const data = await response.json();
 
@@ -50,7 +56,17 @@ class ApiService {
 
             return data;
         } catch (error) {
+            clearTimeout(timeoutId);
             console.error('API Error:', error);
+            
+            if (error.name === 'AbortError') {
+                throw new Error('请求超时，请检查网络连接');
+            }
+            
+            if (error.message.includes('Failed to fetch')) {
+                throw new Error('无法连接到服务器，请稍后重试');
+            }
+            
             throw error;
         }
     }
