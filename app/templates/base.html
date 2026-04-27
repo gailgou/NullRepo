@@ -359,6 +359,12 @@
             z-index: 1000;
             justify-content: center;
             align-items: center;
+            animation: fadeIn 0.2s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
         
         .modal.show {
@@ -369,10 +375,16 @@
             background: white;
             border-radius: 8px;
             padding: 2rem;
-            max-width: 500px;
+            max-width: 450px;
             width: 90%;
             max-height: 80vh;
             overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+        
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
         }
         
         .modal-header {
@@ -384,6 +396,7 @@
         
         .modal-header h3 {
             margin: 0;
+            color: #dc3545;
         }
         
         .close-btn {
@@ -392,6 +405,36 @@
             font-size: 1.5rem;
             cursor: pointer;
             color: #6c757d;
+            transition: color 0.2s;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+        
+        .modal-body p {
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .modal-body .warning-text {
+            color: #dc3545;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+            padding: 0.5rem;
+            background-color: #fff5f5;
+            border-radius: 4px;
+            border-left: 3px solid #dc3545;
+        }
+        
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
         }
         
         .pagination {
@@ -487,6 +530,57 @@
         
         {% block content %}{% endblock %}
     </main>
+    
+    <div id="confirmModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚠️ 确认操作</h3>
+                <button class="close-btn" onclick="closeConfirmModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmMessage"></p>
+                <p class="warning-text" id="confirmWarning"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeConfirmModal()">取消</button>
+                <button class="btn btn-danger" id="confirmBtn">确认</button>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let pendingForm = null;
+        
+        function showConfirmModal(message, warning, form) {
+            document.getElementById('confirmMessage').textContent = message;
+            document.getElementById('confirmWarning').textContent = warning || '';
+            document.getElementById('confirmModal').classList.add('show');
+            pendingForm = form;
+        }
+        
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.remove('show');
+            pendingForm = null;
+        }
+        
+        document.getElementById('confirmBtn').addEventListener('click', function() {
+            if (pendingForm) {
+                pendingForm.submit();
+            }
+            closeConfirmModal();
+        });
+        
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeConfirmModal();
+            }
+        });
+        
+        function confirmDelete(form, message, warning) {
+            showConfirmModal(message, warning, form);
+            return false;
+        }
+    </script>
     
     {% block scripts %}{% endblock %}
 </body>

@@ -1,7 +1,8 @@
-from flask import Flask
+from flask import Flask, json
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from config import Config
+import ast
 
 db = SQLAlchemy()
 login_manager = LoginManager()
@@ -14,6 +15,21 @@ def create_app(config_class=Config):
     login_manager.init_app(app)
     login_manager.login_view = 'auth.login'
     login_manager.login_message = '请先登录后再访问此页面'
+    
+    @app.template_filter('from_json')
+    def from_json_filter(s):
+        if not s:
+            return []
+        try:
+            return ast.literal_eval(s)
+        except (ValueError, SyntaxError):
+            return []
+    
+    @app.context_processor
+    def inject_globals():
+        return dict(
+            json=json
+        )
     
     from app.routes.main import main as main_blueprint
     app.register_blueprint(main_blueprint)

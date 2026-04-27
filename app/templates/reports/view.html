@@ -49,22 +49,20 @@
     </div>
 </div>
 
-{% if report.goals_progress and report.goals_progress != '[]' %}
+{% set goals_progress = report.goals_progress|from_json %}
+{% if goals_progress %}
 <div class="card">
     <h2>各目标进度</h2>
     <div style="margin-top: 1rem;">
-        {% set goals = report.goals_progress|replace("[", "")|replace("]", "")|replace("{", "")|replace("}", "")|replace("'", "")|split(", ") %}
-        {% for goal_str in goals %}
-            {% if goal_str %}
-                {% set parts = goal_str|split(": ") %}
-                {% if parts|length >= 2 %}
-                    {% set key = parts[0] %}
-                    {% set value = parts[1:]|join(": ") %}
-                    <div style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
-                        <strong>{{ key }}:</strong> {{ value }}
-                    </div>
-                {% endif %}
-            {% endif %}
+        {% for goal in goals_progress %}
+        <div style="margin-bottom: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+            <strong>{{ goal.goal_title }}</strong>
+            <br>
+            <small>任务数: {{ goal.completed_tasks }}/{{ goal.total_tasks }} | 进度: {{ goal.progress }}%</small>
+            <div class="progress-bar" style="margin-top: 0.5rem;">
+                <div class="progress" style="width: {{ goal.progress }}%;"></div>
+            </div>
+        </div>
         {% endfor %}
     </div>
 </div>
@@ -74,10 +72,13 @@
 <div class="card">
     <h2>学习建议</h2>
     <div style="margin-top: 1rem; padding: 1.5rem; background-color: #e7f3ff; border-left: 4px solid #667eea; border-radius: 4px;">
-        {% for line in report.recommendations.split('\n\n') %}
+        {% set lines = report.recommendations.split('\n\n') %}
+        {% for line in lines %}
+            {% if line %}
             <p style="margin-bottom: 1rem;">
                 <strong>💡</strong> {{ line }}
             </p>
+            {% endif %}
         {% endfor %}
     </div>
 </div>

@@ -36,7 +36,8 @@
 <div class="card" style="max-width: 600px; margin-top: 2rem;">
     <h3 style="color: #dc3545;">危险操作</h3>
     <p style="margin-bottom: 1rem; color: #6c757d;">删除此目标将同时删除所有关联的任务和学习记录，此操作不可撤销。</p>
-    <form method="POST" action="{{ url_for('goals.delete_goal', goal_id=goal.id) }}" onsubmit="return confirm('确定要删除此学习目标吗？此操作不可撤销！')">
+    <form id="deleteGoalForm" method="POST" action="{{ url_for('goals.delete_goal', goal_id=goal.id) }}" 
+          onsubmit="return confirmDelete(this, '确定要删除此学习目标吗？', '删除后所有关联的任务、子任务、学习记录和提醒都将被永久删除，此操作不可撤销。')">
         <button type="submit" class="btn btn-danger">删除此目标</button>
     </form>
 </div>

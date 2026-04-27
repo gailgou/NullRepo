@@ -186,8 +186,8 @@
                     {% endif %}
                 </td>
                 <td>
-                    <form method="POST" action="{{ url_for('tasks.delete_reminder', reminder_id=reminder.id) }}" 
-                          onsubmit="return confirm('确定要删除此提醒吗？')" style="display: inline;">
+                    <form id="deleteReminderForm_{{ reminder.id }}" method="POST" action="{{ url_for('tasks.delete_reminder', reminder_id=reminder.id) }}" 
+                          onsubmit="return confirmDelete(this, '确定要删除此提醒吗？', '')" style="display: inline;">
                         <button type="submit" class="btn btn-sm btn-danger">删除</button>
                     </form>
                 </td>
@@ -216,7 +216,8 @@
 <div class="card" style="max-width: 600px;">
     <h3 style="color: #dc3545; font-size: 1rem;">危险操作</h3>
     <p style="margin-bottom: 1rem; color: #6c757d;">删除此任务将同时删除所有关联的子任务、学习记录和提醒，此操作不可撤销。</p>
-    <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" onsubmit="return confirm('确定要删除此任务吗？此操作不可撤销！')">
+    <form id="deleteTaskForm" method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" 
+          onsubmit="return confirmDelete(this, '确定要删除此任务吗？', '删除后所有关联的子任务、学习记录和提醒都将被永久删除，此操作不可撤销。')">
         <button type="submit" class="btn btn-danger">删除此任务</button>
     </form>
 </div>
