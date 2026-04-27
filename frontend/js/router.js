@@ -4,7 +4,7 @@ class Router {
         this.currentParams = {};
         this.pageContent = document.getElementById('page-content');
         this.headerRight = document.getElementById('header-right');
-        this.init();
+        this._dropdownClickHandler = null;
     }
 
     init() {
@@ -48,7 +48,16 @@ class Router {
         this.renderPage(page, params);
     }
 
+    _removeDropdownHandler() {
+        if (this._dropdownClickHandler) {
+            document.removeEventListener('click', this._dropdownClickHandler);
+            this._dropdownClickHandler = null;
+        }
+    }
+
     renderHeaderRight() {
+        this._removeDropdownHandler();
+
         if (auth.isAuthenticated) {
             const user = auth.getCurrentUser();
             const isAdmin = auth.isAdmin();
@@ -87,17 +96,22 @@ class Router {
 
             const dropdown = document.getElementById('user-dropdown');
             const btn = document.getElementById('user-btn');
+            
             btn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 dropdown.classList.toggle('active');
             });
 
-            document.addEventListener('click', () => {
-                dropdown.classList.remove('active');
-            });
+            this._dropdownClickHandler = (e) => {
+                if (!dropdown.contains(e.target)) {
+                    dropdown.classList.remove('active');
+                }
+            };
+            document.addEventListener('click', this._dropdownClickHandler);
 
             dropdown.querySelectorAll('.dropdown-item').forEach(item => {
                 item.addEventListener('click', (e) => {
+                    e.stopPropagation();
                     const action = item.dataset.action;
                     dropdown.classList.remove('active');
                     

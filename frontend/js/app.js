@@ -128,6 +128,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await auth.init();
 
     router = new Router();
+    router.init();
 
     console.log('社区邻里互助平台 - 初始化完成');
 });
