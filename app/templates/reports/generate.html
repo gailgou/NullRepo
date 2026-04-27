@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}生成学习报告 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px;">
+    <h2>生成学习报告</h2>
+    <form method="POST" action="{{ url_for('reports.generate_report') }}">
+        <div class="form-group">
+            <label for="report_type">报告类型</label>
+            <select id="report_type" name="report_type" onchange="toggleCustomDates()">
+                <option value="weekly">周报（最近7天）</option>
+                <option value="monthly">月报（最近30天）</option>
+                <option value="custom">自定义时间段</option>
+            </select>
+        </div>
+        
+        <div id="customDates" style="display: none;">
+            <div class="form-group">
+                <label for="start_date">开始日期</label>
+                <input type="date" id="start_date" name="start_date">
+            </div>
+            <div class="form-group">
+                <label for="end_date">结束日期</label>
+                <input type="date" id="end_date" name="end_date">
+            </div>
+        </div>
+        
+        <div class="btn-group">
+            <button type="submit" class="btn btn-primary">生成报告</button>
+            <a href="{{ url_for('reports.list_reports') }}" class="btn btn-secondary">取消</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function toggleCustomDates() {
+    const reportType = document.getElementById('report_type').value;
+    const customDates = document.getElementById('customDates');
+    
+    if (reportType === 'custom') {
+        customDates.style.display = 'block';
+        document.getElementById('start_date').required = true;
+        document.getElementById('end_date').required = true;
+    } else {
+        customDates.style.display = 'none';
+        document.getElementById('start_date').required = false;
+        document.getElementById('end_date').required = false;
+    }
+}
+</script>
+{% endblock %}

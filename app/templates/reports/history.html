@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}历史学习记录 - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>总体统计</h2>
+    <div class="stats-grid" style="margin-bottom: 0;">
+        <div class="stat-card">
+            <h3>{{ stats.total_goals }}</h3>
+            <p>总目标数</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ stats.completed_goals }}</h3>
+            <p>已完成目标</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ stats.completion_rate }}%</h3>
+            <p>目标完成率</p>
+        </div>
+        <div class="stat-card">
+            <h3>{{ stats.total_study_hours }}</h3>
+            <p>总学习时长（小时）</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>历史学习目标</h2>
+    
+    {% if goals.items %}
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>目标名称</th>
+                    <th>创建日期</th>
+                    <th>截止日期</th>
+                    <th>状态</th>
+                    <th>任务数</th>
+                    <th>操作</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for goal in goals.items %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('goals.view_goal', goal_id=goal.id) }}">
+                            <strong>{{ goal.title }}</strong>
+                        </a>
+                        {% if goal.description %}
+                        <br>
+                        <small style="color: #6c757d;">{{ goal.description[:50] }}{% if goal.description|length > 50 %}...{% endif %}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ goal.created_at.strftime('%Y-%m-%d') if goal.created_at else '-' }}</td>
+                    <td>{{ goal.end_date.strftime('%Y-%m-%d') if goal.end_date else '-' }}</td>
+                    <td>
+                        {% if goal.status == 'active' %}
+                            <span class="badge badge-primary">进行中</span>
+                        {% elif goal.status == 'completed' %}
+                            <span class="badge badge-success">已完成</span>
+                        {% elif goal.status == 'paused' %}
+                            <span class="badge badge-warning">已暂停</span>
+                        {% else %}
+                            <span class="badge badge-secondary">{{ goal.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ goal.tasks.count() }}</td>
+                    <td>
+                        <a href="{{ url_for('goals.view_goal', goal_id=goal.id) }}" class="btn btn-sm btn-secondary">查看详情</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    
+    {% if goals.pages > 1 %}
+    <div class="pagination">
+        {% if goals.has_prev %}
+            <a href="{{ url_for('reports.view_history', page=goals.prev_num) }}">&laquo; 上一页</a>
+        {% endif %}
+        
+        {% for page_num in goals.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=3) %}
+            {% if page_num %}
+                {% if goals.page == page_num %}
+                    <a href="#" class="active">{{ page_num }}</a>
+                {% else %}
+                    <a href="{{ url_for('reports.view_history', page=page_num) }}">{{ page_num }}</a>
+                {% endif %}
+            {% else %}
+                <span>...</span>
+            {% endif %}
+        {% endfor %}
+        
+        {% if goals.has_next %}
+            <a href="{{ url_for('reports.view_history', page=goals.next_num) }}">下一页 &raquo;</a>
+        {% endif %}
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <div class="empty-state">
+        <p>还没有任何学习目标</p>
+        <a href="{{ url_for('goals.create_goal') }}" class="btn btn-primary">创建第一个学习目标</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

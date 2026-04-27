@@ -1,0 +1,361 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} - 个人学习计划管理系统{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: start;">
+        <div>
+            <h2>{% if task.status == 'completed' %}<s>{% endif %}{{ task.title }}{% if task.status == 'completed' %}</s>{% endif %}</h2>
+            <div class="task-meta" style="margin-top: 0.5rem;">
+                <span>所属目标: <a href="{{ url_for('goals.view_goal', goal_id=task.goal_id) }}">{{ task.goal.title }}</a></span>
+                <span>创建日期: {{ task.created_at.strftime('%Y-%m-%d') if task.created_at else '-' }}</span>
+                <span>状态: 
+                    {% if task.status == 'pending' %}
+                        <span class="badge badge-secondary">待开始</span>
+                    {% elif task.status == 'in_progress' %}
+                        <span class="badge badge-primary">进行中</span>
+                    {% elif task.status == 'completed' %}
+                        <span class="badge badge-success">已完成</span>
+                    {% else %}
+                        <span class="badge badge-secondary">{{ task.status }}</span>
+                    {% endif %}
+                </span>
+                <span>优先级: 
+                    {% if task.priority == 'high' %}
+                        <span class="badge badge-danger">高</span>
+                    {% elif task.priority == 'medium' %}
+                        <span class="badge badge-warning">中</span>
+                    {% else %}
+                        <span class="badge badge-secondary">低</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="btn-group">
+            <a href="{{ url_for('tasks.edit_task', task_id=task.id) }}" class="btn btn-primary">编辑任务</a>
+        </div>
+    </div>
+    
+    {% if task.description %}
+    <div style="margin-top: 1rem; padding: 1rem; background-color: #f8f9fa; border-radius: 4px;">
+        <strong>任务描述:</strong><br>
+        {{ task.description }}
+    </div>
+    {% endif %}
+</div>
+
+<div class="stats-grid">
+    <div class="stat-card">
+        <h3>{{ task.progress }}%</h3>
+        <p>完成进度</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ task.estimated_hours }}</h3>
+        <p>预计时长（小时）</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ total_hours }}</h3>
+        <p>实际学习（小时）</p>
+    </div>
+    <div class="stat-card">
+        <h3>{{ subtasks|length }}</h3>
+        <p>子任务数</p>
+    </div>
+</div>
+
+<div class="card">
+    <h2>学习计时</h2>
+    <div class="timer-container" id="timerContainer">
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <p id="timerStatus">点击开始学习按钮开始计时</p>
+    </div>
+    <div style="text-align: center;">
+        <button class="btn btn-primary" id="startStudyBtn" style="width: 200px;">开始学习</button>
+        <button class="btn btn-danger" id="stopStudyBtn" style="width: 200px; display: none;">结束学习</button>
+    </div>
+</div>
+
+<div class="card">
+    <h2>更新进度</h2>
+    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+        <div class="progress-bar" style="flex: 1; min-width: 200px;">
+            <div class="progress" id="progressBar" style="width: {{ task.progress }}%;"></div>
+        </div>
+        <input type="range" id="progressSlider" min="0" max="100" value="{{ task.progress }}" 
+               style="width: 200px;">
+        <span id="progressValue" style="font-weight: 600; min-width: 50px;">{{ task.progress }}%</span>
+        <button class="btn btn-primary btn-sm" id="saveProgressBtn">保存</button>
+    </div>
+    <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+        <button class="btn btn-sm btn-secondary quick-progress" data-progress="0">0%</button>
+        <button class="btn btn-sm btn-secondary quick-progress" data-progress="25">25%</button>
+        <button class="btn btn-sm btn-secondary quick-progress" data-progress="50">50%</button>
+        <button class="btn btn-sm btn-secondary quick-progress" data-progress="75">75%</button>
+        <button class="btn btn-sm btn-success quick-progress" data-progress="100">100%（完成）</button>
+    </div>
+</div>
+
+{% if subtasks %}
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+        <h2>子任务</h2>
+        <a href="{{ url_for('tasks.create_task', goal_id=task.goal_id, parent_task_id=task.id) }}" class="btn btn-primary btn-sm">添加子任务</a>
+    </div>
+    {% for subtask in subtasks %}
+    <div class="task-item">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div>
+                <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}">
+                    {% if subtask.status == 'completed' %}<s>{% endif %}
+                    {{ subtask.title }}
+                    {% if subtask.status == 'completed' %}</s>{% endif %}
+                </a>
+                <div class="task-meta" style="margin-top: 0.25rem;">
+                    <span>进度: {{ subtask.progress }}%</span>
+                    <span class="badge {% if subtask.status == 'completed' %}badge-success{% elif subtask.status == 'in_progress' %}badge-primary{% else %}badge-secondary{% endif %}">
+                        {{ subtask.status }}
+                    </span>
+                </div>
+            </div>
+            <div class="btn-group">
+                <a href="{{ url_for('tasks.view_task', task_id=subtask.id) }}" class="btn btn-sm btn-secondary">详情</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+{% if study_records %}
+<div class="card">
+    <h2>学习记录</h2>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>开始时间</th>
+                <th>结束时间</th>
+                <th>时长</th>
+                <th>备注</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for record in study_records %}
+            <tr>
+                <td>{{ record.start_time.strftime('%Y-%m-%d %H:%M') if record.start_time else '-' }}</td>
+                <td>{{ record.end_time.strftime('%Y-%m-%d %H:%M') if record.end_time else '进行中' }}</td>
+                <td>
+                    {% if record.duration_minutes %}
+                        {% set hours = record.duration_minutes // 60 %}
+                        {% set minutes = record.duration_minutes % 60 %}
+                        {% if hours > 0 %}{{ hours }}小时{% endif %}{{ minutes }}分钟
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td>{{ record.notes or '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>任务提醒</h2>
+    {% if reminders %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>提醒时间</th>
+                <th>消息</th>
+                <th>状态</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reminder in reminders %}
+            <tr>
+                <td>{{ reminder.reminder_time.strftime('%Y-%m-%d %H:%M') if reminder.reminder_time else '-' }}</td>
+                <td>{{ reminder.message or '-' }}</td>
+                <td>
+                    {% if reminder.is_sent %}
+                        <span class="badge badge-secondary">已发送</span>
+                    {% else %}
+                        <span class="badge badge-primary">待发送</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="POST" action="{{ url_for('tasks.delete_reminder', reminder_id=reminder.id) }}" 
+                          onsubmit="return confirm('确定要删除此提醒吗？')" style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-danger">删除</button>
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p style="color: #6c757d;">还没有设置任何提醒</p>
+    {% endif %}
+    
+    <h3 style="margin-top: 2rem; font-size: 1rem;">添加新提醒</h3>
+    <form method="POST" action="{{ url_for('tasks.add_reminder', task_id=task.id) }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: end;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+            <label for="reminder_time">提醒时间</label>
+            <input type="datetime-local" id="reminder_time" name="reminder_time" required>
+        </div>
+        <div class="form-group" style="margin-bottom: 0; flex: 1; min-width: 200px;">
+            <label for="reminder_message">提醒消息</label>
+            <input type="text" id="reminder_message" name="message" placeholder="例如：该开始学习了！">
+        </div>
+        <button type="submit" class="btn btn-primary">添加提醒</button>
+    </form>
+</div>
+
+<div class="card" style="max-width: 600px;">
+    <h3 style="color: #dc3545; font-size: 1rem;">危险操作</h3>
+    <p style="margin-bottom: 1rem; color: #6c757d;">删除此任务将同时删除所有关联的子任务、学习记录和提醒，此操作不可撤销。</p>
+    <form method="POST" action="{{ url_for('tasks.delete_task', task_id=task.id) }}" onsubmit="return confirm('确定要删除此任务吗？此操作不可撤销！')">
+        <button type="submit" class="btn btn-danger">删除此任务</button>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let timerInterval = null;
+let startTime = null;
+
+const startBtn = document.getElementById('startStudyBtn');
+const stopBtn = document.getElementById('stopStudyBtn');
+const timerDisplay = document.getElementById('timerDisplay');
+const timerStatus = document.getElementById('timerStatus');
+
+startBtn.addEventListener('click', async function() {
+    try {
+        const response = await fetch(`/tasks/{{ task.id }}/start-study`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            startTime = new Date();
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'inline-block';
+            timerStatus.textContent = '正在学习中...';
+            startTimer();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('开始学习失败，请重试');
+    }
+});
+
+stopBtn.addEventListener('click', async function() {
+    try {
+        const response = await fetch(`/tasks/{{ task.id }}/stop-study`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            }
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            stopTimer();
+            startBtn.style.display = 'inline-block';
+            stopBtn.style.display = 'none';
+            timerStatus.textContent = `本次学习: ${data.duration_minutes} 分钟`;
+            alert(`本次学习时长: ${data.duration_minutes} 分钟\n累计学习: ${data.total_hours} 小时`);
+            location.reload();
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('结束学习失败，请重试');
+    }
+});
+
+function startTimer() {
+    timerInterval = setInterval(updateTimer, 1000);
+}
+
+function stopTimer() {
+    if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+    }
+}
+
+function updateTimer() {
+    if (!startTime) return;
+    
+    const now = new Date();
+    const diff = Math.floor((now - startTime) / 1000);
+    
+    const hours = Math.floor(diff / 3600);
+    const minutes = Math.floor((diff % 3600) / 60);
+    const seconds = diff % 60;
+    
+    timerDisplay.textContent = 
+        `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+const progressSlider = document.getElementById('progressSlider');
+const progressBar = document.getElementById('progressBar');
+const progressValue = document.getElementById('progressValue');
+const saveProgressBtn = document.getElementById('saveProgressBtn');
+
+progressSlider.addEventListener('input', function() {
+    const value = this.value;
+    progressBar.style.width = value + '%';
+    progressValue.textContent = value + '%';
+});
+
+saveProgressBtn.addEventListener('click', async function() {
+    const value = progressSlider.value;
+    
+    try {
+        const response = await fetch(`/tasks/{{ task.id }}/progress`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: `progress=${value}`
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            alert(`进度已更新为 ${data.progress}%`);
+            if (data.status == 'completed') {
+                location.reload();
+            }
+        } else {
+            alert(data.message);
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        alert('更新进度失败，请重试');
+    }
+});
+
+document.querySelectorAll('.quick-progress').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const progress = this.dataset.progress;
+        progressSlider.value = progress;
+        progressBar.style.width = progress + '%';
+        progressValue.textContent = progress + '%';
+    });
+});
+</script>
+{% endblock %}
