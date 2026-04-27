@@ -8,36 +8,38 @@
 
     <div class="container">
       <div class="row">
-        <div class="col" style="max-width: 550px; margin: 0 auto;">
-          <div class="card">
-            <h2 class="text-center mb-20">用户登录</h2>
+        <div class="col" style="max-width: 650px; margin: 0 auto;">
+          <div class="card" style="padding: 40px;">
+            <h2 class="text-center mb-30" style="font-size: 24px;">用户登录</h2>
             <form @submit.prevent="handleLogin">
-              <div class="form-group">
-                <label for="email">邮箱</label>
+              <div class="form-group" style="margin-bottom: 25px;">
+                <label for="email" style="font-size: 15px; margin-bottom: 10px;">邮箱</label>
                 <input
                   id="email"
                   v-model="form.email"
                   type="email"
                   placeholder="请输入邮箱"
+                  style="padding: 15px; font-size: 15px; border-radius: 8px;"
                   required
                 />
               </div>
 
-              <div class="form-group">
-                <label for="password">密码</label>
+              <div class="form-group" style="margin-bottom: 25px;">
+                <label for="password" style="font-size: 15px; margin-bottom: 10px;">密码</label>
                 <input
                   id="password"
                   v-model="form.password"
                   type="password"
                   placeholder="请输入密码"
+                  style="padding: 15px; font-size: 15px; border-radius: 8px;"
                   required
                 />
               </div>
 
-              <div v-if="error" class="error mb-10">{{ error }}</div>
+              <div v-if="error" class="error mb-15" style="padding: 12px; background-color: #fdf2f2; border-radius: 6px; color: #dc2626;">{{ error }}</div>
 
-              <div class="form-group text-center">
-                <button type="submit" class="btn" :disabled="loading">
+              <div class="form-group text-center" style="margin-top: 30px;">
+                <button type="submit" class="btn" :disabled="loading" style="padding: 15px 40px; font-size: 16px; border-radius: 8px; min-width: 150px;">
                   {{ loading ? '登录中...' : '登录' }}
                 </button>
               </div>
