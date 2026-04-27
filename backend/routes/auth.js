@@ -15,7 +15,12 @@ router.post('/register', [
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
+    const firstError = errors.array()[0];
+    return res.status(400).json({ 
+      success: false, 
+      message: firstError.msg,
+      errors: errors.array() 
+    });
   }
   next();
 }, authController.register);
@@ -27,7 +32,12 @@ router.post('/login', [
 ], (req, res, next) => {
   const errors = validationResult(req);
   if (!errors.isEmpty()) {
-    return res.status(400).json({ success: false, errors: errors.array() });
+    const firstError = errors.array()[0];
+    return res.status(400).json({ 
+      success: false, 
+      message: firstError.msg,
+      errors: errors.array() 
+    });
   }
   next();
 }, authController.login);

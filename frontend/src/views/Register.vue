@@ -8,7 +8,7 @@
 
     <div class="container">
       <div class="row">
-        <div class="col" style="max-width: 400px; margin: 0 auto;">
+        <div class="col" style="max-width: 550px; margin: 0 auto;">
           <div class="card">
             <h2 class="text-center mb-20">用户注册</h2>
             <form @submit.prevent="handleRegister">
