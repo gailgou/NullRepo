@@ -11,6 +11,7 @@ function CustomerForm({ customer, currentUser, isAdmin, users, onClose, onSucces
     status: 'potential',
     salesId: currentUser.id,
     description: '',
+    dealAmount: '',
   });
 
   const [loading, setLoading] = useState(false);
@@ -20,6 +21,7 @@ function CustomerForm({ customer, currentUser, isAdmin, users, onClose, onSucces
       setFormData({
         ...formData,
         ...customer,
+        dealAmount: customer.dealAmount ? customer.dealAmount.toString() : '',
       });
     }
   }, [customer]);
@@ -39,12 +41,30 @@ function CustomerForm({ customer, currentUser, isAdmin, users, onClose, onSucces
       return;
     }
 
+    if (formData.status === 'closed' && formData.dealAmount) {
+      const amount = parseFloat(formData.dealAmount);
+      if (isNaN(amount) || amount < 0) {
+        alert('请输入有效的成交金额');
+        return;
+      }
+    }
+
     setLoading(true);
     try {
+      const submitData = {
+        ...formData,
+        dealAmount: formData.status === 'closed' && formData.dealAmount 
+          ? parseFloat(formData.dealAmount) 
+          : null,
+        dealDate: formData.status === 'closed' && formData.dealAmount
+          ? new Date().toISOString()
+          : (formData.status === 'closed' ? new Date().toISOString() : null),
+      };
+
       if (customer) {
-        await window.electronAPI.updateCustomer(customer.id, formData);
+        await window.electronAPI.updateCustomer(customer.id, submitData);
       } else {
-        await window.electronAPI.createCustomer(formData);
+        await window.electronAPI.createCustomer(submitData);
       }
       onSuccess();
     } catch (error) {
@@ -145,6 +165,24 @@ function CustomerForm({ customer, currentUser, isAdmin, users, onClose, onSucces
                 </select>
               </div>
             </div>
+
+            {formData.status === 'closed' && (
+              <div className="form-group">
+                <label>成交金额 (元)</label>
+                <input
+                  type="number"
+                  name="dealAmount"
+                  value={formData.dealAmount}
+                  onChange={handleChange}
+                  placeholder="请输入成交金额"
+                  min="0"
+                  step="0.01"
+                />
+                <p style={{ color: '#666', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+                  状态为"成交"时，可以填写成交金额
+                </p>
+              </div>
+            )}
 
             {isAdmin && (
               <div className="form-group">

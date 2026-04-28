@@ -1,12 +1,18 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import CustomerList from './CustomerList';
 import Statistics from './Statistics';
 
 function Dashboard({ currentUser, onLogout }) {
-  const [activePage, setActivePage] = useState('customers');
+  const isAdmin = currentUser.role === 'admin';
+  
+  const [activePage, setActivePage] = useState(isAdmin ? 'statistics' : 'customers');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
 
-  const isAdmin = currentUser.role === 'admin';
+  useEffect(() => {
+    if (isAdmin) {
+      setActivePage('statistics');
+    }
+  }, [isAdmin]);
 
   const getRoleText = () => {
     return isAdmin ? '管理员' : '销售员';
@@ -28,15 +34,17 @@ function Dashboard({ currentUser, onLogout }) {
           <p>{currentUser.name} ({getRoleText()})</p>
         </div>
         <div className="sidebar-nav">
-          <div
-            className={`nav-item ${activePage === 'customers' ? 'active' : ''}`}
-            onClick={() => {
-              setActivePage('customers');
-              setSelectedCustomer(null);
-            }}
-          >
-            客户管理
-          </div>
+          {!isAdmin && (
+            <div
+              className={`nav-item ${activePage === 'customers' ? 'active' : ''}`}
+              onClick={() => {
+                setActivePage('customers');
+                setSelectedCustomer(null);
+              }}
+            >
+              客户管理
+            </div>
+          )}
           {isAdmin && (
             <div
               className={`nav-item ${activePage === 'statistics' ? 'active' : ''}`}
@@ -60,7 +68,7 @@ function Dashboard({ currentUser, onLogout }) {
         </div>
       </div>
       <div className="main-content">
-        {activePage === 'customers' && (
+        {!isAdmin && activePage === 'customers' && (
           <CustomerList
             currentUser={currentUser}
             selectedCustomer={selectedCustomer}
@@ -68,7 +76,7 @@ function Dashboard({ currentUser, onLogout }) {
             onBackToList={handleBackToList}
           />
         )}
-        {activePage === 'statistics' && isAdmin && (
+        {isAdmin && activePage === 'statistics' && (
           <Statistics />
         )}
       </div>
