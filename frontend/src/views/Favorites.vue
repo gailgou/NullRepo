@@ -31,7 +31,7 @@
             {{ getCategoryName(post.emotion_category) }}
           </span>
           <span class="action-btn active" @click.stop="handleFavorite(post)">
-            <el-icon><Heart /></el-icon>
+            <el-icon><StarFilled /></el-icon>
             已收藏
           </span>
         </div>
@@ -65,7 +65,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { ArrowLeft, Heart } from '@element-plus/icons-vue'
+import { ArrowLeft, StarFilled } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import { getPosts, toggleFavorite } from '@/api/posts'
 

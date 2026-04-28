@@ -1,5 +1,4 @@
 import axios from 'axios'
-import { ElMessage } from 'element-plus'
 import router from '@/router'
 
 const api = axios.create({
@@ -34,13 +33,9 @@ api.interceptors.response.use(
       localStorage.removeItem('anonymousId')
       localStorage.removeItem('isAdmin')
       router.push('/home')
-    } else if (error.response?.status === 403) {
-      ElMessage.warning(message)
-    } else {
-      ElMessage.error(message)
     }
     
-    return Promise.reject(error)
+    return Promise.reject(new Error(message))
   }
 )
 

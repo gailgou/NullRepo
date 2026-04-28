@@ -93,7 +93,7 @@
             :class="{ active: post.is_favorited }"
             @click="handleFavorite(post)"
           >
-            <el-icon><Heart v-if="post.is_favorited" /><HeartFilled v-else /></el-icon>
+            <el-icon><StarFilled v-if="post.is_favorited" /><Star v-else /></el-icon>
             {{ post.favorites_count }}
           </span>
           <span class="action-btn">
@@ -188,8 +188,8 @@ import {
   UserFilled,
   Edit,
   Search,
-  Heart,
-  HeartFilled,
+  Star,
+  StarFilled,
   ChatDotRound,
   Warning
 } from '@element-plus/icons-vue'

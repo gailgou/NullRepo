@@ -10,10 +10,14 @@ export const useUserStore = defineStore('user', () => {
   const isLoggedIn = computed(() => !!anonymousId.value)
 
   async function initUser() {
-    if (!anonymousId.value) {
-      await login()
+    try {
+      if (!anonymousId.value) {
+        await login()
+      }
+      await getCategories()
+    } catch (error) {
+      console.warn('用户初始化失败:', error)
     }
-    await getCategories()
   }
 
   async function login() {
@@ -26,6 +30,8 @@ export const useUserStore = defineStore('user', () => {
       return res
     } catch (error) {
       console.error('登录失败:', error)
+      anonymousId.value = 'guest_' + Date.now()
+      localStorage.setItem('anonymousId', anonymousId.value)
       throw error
     }
   }
