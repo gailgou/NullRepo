@@ -96,7 +96,7 @@ function FollowupForm({ customer, currentUser, onClose, onSuccess }) {
 
             <div className="reminder-section">
               <div className="form-group" style={{ marginBottom: '0' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
+                <label className="checkbox-label">
                   <input
                     type="checkbox"
                     name="setReminder"

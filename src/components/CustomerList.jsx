@@ -19,6 +19,9 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
   const [followupCustomer, setFollowupCustomer] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [users, setUsers] = useState([]);
+  const [showCloseDealModal, setShowCloseDealModal] = useState(false);
+  const [closeDealCustomer, setCloseDealCustomer] = useState(null);
+  const [dealAmount, setDealAmount] = useState('');
 
   const isAdmin = currentUser.role === 'admin';
 
@@ -114,15 +117,24 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
     }
   };
 
-  const handleCloseDeal = (customer) => {
-    const amountStr = prompt('请输入成交金额：', customer.dealAmount || '');
-    if (amountStr === null) return;
-    const amount = parseFloat(amountStr);
+  const handleOpenCloseDealModal = (customer) => {
+    setCloseDealCustomer(customer);
+    setDealAmount(customer.dealAmount ? customer.dealAmount.toString() : '');
+    setShowCloseDealModal(true);
+  };
+
+  const handleConfirmCloseDeal = async () => {
+    if (!closeDealCustomer) return;
+    
+    const amount = parseFloat(dealAmount);
     if (isNaN(amount) || amount < 0) {
       alert('请输入有效的金额');
       return;
     }
-    handleUpdateStatus(customer, 'closed', amount);
+
+    await handleUpdateStatus(closeDealCustomer, 'closed', amount);
+    setShowCloseDealModal(false);
+    setCloseDealCustomer(null);
   };
 
   const filteredCustomers = statusFilter
@@ -151,7 +163,7 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
         onDelete={() => handleDeleteCustomer(selectedCustomer.id)}
         onAddFollowup={() => handleAddFollowup(selectedCustomer)}
         onUpdateStatus={handleUpdateStatus}
-        onCloseDeal={() => handleCloseDeal(selectedCustomer)}
+        onCloseDeal={() => handleOpenCloseDealModal(selectedCustomer)}
         loadCustomers={loadCustomers}
         onCustomerSelect={onCustomerSelect}
       />
@@ -220,14 +232,14 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
                 <th>状态</th>
                 {isAdmin && <th>所属销售员</th>}
                 <th>成交金额</th>
-                <th>下次跟进</th>
+                {!isAdmin && <th>下次跟进</th>}
                 <th>操作</th>
               </tr>
             </thead>
             <tbody>
               {filteredCustomers.map((customer) => {
                 const statusInfo = STATUS_MAP[customer.status];
-                const reminderStatus = getReminderStatus(customer);
+                const reminderStatus = !isAdmin ? getReminderStatus(customer) : null;
                 return (
                   <tr key={customer.id}>
                     <td onClick={() => onCustomerSelect(customer)} style={{ cursor: 'pointer', color: '#3498db' }}>
@@ -243,15 +255,17 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
                     </td>
                     {isAdmin && <td>{getSalesName(customer.salesId)}</td>}
                     <td>{customer.dealAmount ? `¥${customer.dealAmount.toLocaleString()}` : '-'}</td>
-                    <td>
-                      {customer.nextFollowupTime ? (
-                        <div className={`followup-reminder ${reminderStatus ? `reminder-${reminderStatus}` : ''}`}>
-                          {new Date(customer.nextFollowupTime).toLocaleString('zh-CN')}
-                        </div>
-                      ) : (
-                        '-'
-                      )}
-                    </td>
+                    {!isAdmin && (
+                      <td>
+                        {customer.nextFollowupTime ? (
+                          <div className={`followup-reminder ${reminderStatus ? `reminder-${reminderStatus}` : ''}`}>
+                            {new Date(customer.nextFollowupTime).toLocaleString('zh-CN')}
+                          </div>
+                        ) : (
+                          '-'
+                        )}
+                      </td>
+                    )}
                     <td>
                       <div className="action-buttons">
                         <button
@@ -266,16 +280,18 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
                         >
                           编辑
                         </button>
-                        <button
-                          className="btn btn-success btn-sm"
-                          onClick={() => handleAddFollowup(customer)}
-                        >
-                          跟进
-                        </button>
+                        {!isAdmin && (
+                          <button
+                            className="btn btn-success btn-sm"
+                            onClick={() => handleAddFollowup(customer)}
+                          >
+                            跟进
+                          </button>
+                        )}
                         {customer.status !== 'closed' && (
                           <button
                             className="btn btn-success btn-sm"
-                            onClick={() => handleCloseDeal(customer)}
+                            onClick={() => handleOpenCloseDealModal(customer)}
                           >
                             成交
                           </button>
@@ -320,6 +336,66 @@ function CustomerList({ currentUser, selectedCustomer, onCustomerSelect, onBackT
           }}
           onSuccess={handleFollowupSuccess}
         />
+      )}
+
+      {showCloseDealModal && closeDealCustomer && (
+        <div className="modal-overlay" onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            setShowCloseDealModal(false);
+            setCloseDealCustomer(null);
+          }
+        }}>
+          <div className="modal">
+            <div className="modal-header">
+              <h2>标记成交 - {closeDealCustomer.name}</h2>
+              <button 
+                className="modal-close" 
+                onClick={() => {
+                  setShowCloseDealModal(false);
+                  setCloseDealCustomer(null);
+                }}
+              >
+                &times;
+              </button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>成交金额 (元) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={dealAmount}
+                  onChange={(e) => setDealAmount(e.target.value)}
+                  placeholder="请输入成交金额"
+                  required
+                />
+              </div>
+              <p style={{ color: '#666', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+                标记为成交后，该客户状态将更新为"成交"，并记录成交金额和日期。
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setShowCloseDealModal(false);
+                  setCloseDealCustomer(null);
+                }}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleConfirmCloseDeal}
+              >
+                确认成交
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

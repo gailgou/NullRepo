@@ -25,10 +25,16 @@ function CustomerDetail({
   const [showEditForm, setShowEditForm] = useState(false);
   const [showFollowupForm, setShowFollowupForm] = useState(false);
   const [activeTab, setActiveTab] = useState('info');
+  const [showCloseDealModal, setShowCloseDealModal] = useState(false);
+  const [dealAmount, setDealAmount] = useState('');
+
+  const isAdmin = currentUser.role === 'admin';
 
   useEffect(() => {
-    loadFollowupRecords();
-  }, [customer]);
+    if (!isAdmin) {
+      loadFollowupRecords();
+    }
+  }, [customer, isAdmin]);
 
   const loadFollowupRecords = async () => {
     try {
@@ -42,7 +48,6 @@ function CustomerDetail({
   const handleEditSuccess = () => {
     setShowEditForm(false);
     loadCustomers();
-    // 重新加载客户信息
     window.electronAPI.getCustomers().then(customers => {
       const updatedCustomer = customers.find(c => c.id === customer.id);
       if (updatedCustomer) {
@@ -54,7 +59,6 @@ function CustomerDetail({
   const handleFollowupSuccess = () => {
     setShowFollowupForm(false);
     loadFollowupRecords();
-    // 更新客户的下次跟进时间
     window.electronAPI.getCustomers().then(customers => {
       const updatedCustomer = customers.find(c => c.id === customer.id);
       if (updatedCustomer) {
@@ -67,10 +71,27 @@ function CustomerDetail({
 
   const handleStatusChange = (newStatus) => {
     if (newStatus === 'closed') {
-      onCloseDeal();
+      setDealAmount(customer.dealAmount ? customer.dealAmount.toString() : '');
+      setShowCloseDealModal(true);
     } else {
       onUpdateStatus(customer, newStatus);
     }
+  };
+
+  const handleOpenCloseDealModal = () => {
+    setDealAmount(customer.dealAmount ? customer.dealAmount.toString() : '');
+    setShowCloseDealModal(true);
+  };
+
+  const handleConfirmCloseDeal = () => {
+    const amount = parseFloat(dealAmount);
+    if (isNaN(amount) || amount < 0) {
+      alert('请输入有效的金额');
+      return;
+    }
+    
+    onUpdateStatus(customer, 'closed', amount);
+    setShowCloseDealModal(false);
   };
 
   return (
@@ -89,11 +110,13 @@ function CustomerDetail({
           <button className="btn btn-secondary" onClick={() => setShowEditForm(true)}>
             编辑
           </button>
-          <button className="btn btn-success" onClick={() => setShowFollowupForm(true)}>
-            添加跟进记录
-          </button>
+          {!isAdmin && (
+            <button className="btn btn-success" onClick={() => setShowFollowupForm(true)}>
+              添加跟进记录
+            </button>
+          )}
           {customer.status !== 'closed' && (
-            <button className="btn btn-success" onClick={onCloseDeal}>
+            <button className="btn btn-success" onClick={handleOpenCloseDealModal}>
               标记成交
             </button>
           )}
@@ -103,22 +126,24 @@ function CustomerDetail({
         </div>
       </div>
 
-      <div className="tabs">
-        <div
-          className={`tab-item ${activeTab === 'info' ? 'active' : ''}`}
-          onClick={() => setActiveTab('info')}
-        >
-          基本信息
+      {!isAdmin ? (
+        <div className="tabs">
+          <div
+            className={`tab-item ${activeTab === 'info' ? 'active' : ''}`}
+            onClick={() => setActiveTab('info')}
+          >
+            基本信息
+          </div>
+          <div
+            className={`tab-item ${activeTab === 'followup' ? 'active' : ''}`}
+            onClick={() => setActiveTab('followup')}
+          >
+            跟进记录 ({followupRecords.length})
+          </div>
         </div>
-        <div
-          className={`tab-item ${activeTab === 'followup' ? 'active' : ''}`}
-          onClick={() => setActiveTab('followup')}
-        >
-          跟进记录 ({followupRecords.length})
-        </div>
-      </div>
+      ) : null}
 
-      {activeTab === 'info' && (
+      {(activeTab === 'info' || isAdmin) && (
         <div className="customer-detail">
           <div className="customer-info">
             <h3>基本信息</h3>
@@ -177,15 +202,17 @@ function CustomerDetail({
                 {customer.dealDate ? new Date(customer.dealDate).toLocaleDateString('zh-CN') : '-'}
               </span>
             </div>
-            <div className="info-row">
-              <span className="info-label">下次跟进</span>
-              <span className="info-value">
-                {customer.nextFollowupTime 
-                  ? new Date(customer.nextFollowupTime).toLocaleString('zh-CN')
-                  : '-'
-                }
-              </span>
-            </div>
+            {!isAdmin && (
+              <div className="info-row">
+                <span className="info-label">下次跟进</span>
+                <span className="info-value">
+                  {customer.nextFollowupTime 
+                    ? new Date(customer.nextFollowupTime).toLocaleString('zh-CN')
+                    : '-'
+                  }
+                </span>
+              </div>
+            )}
           </div>
 
           {customer.description && (
@@ -197,7 +224,7 @@ function CustomerDetail({
         </div>
       )}
 
-      {activeTab === 'followup' && (
+      {activeTab === 'followup' && !isAdmin && (
         <div className="card">
           <div className="page-header" style={{ margin: '0 0 1rem 0', padding: '0' }}>
             <h3 style={{ margin: '0' }}>跟进记录</h3>
@@ -239,7 +266,7 @@ function CustomerDetail({
         <CustomerForm
           customer={customer}
           currentUser={currentUser}
-          isAdmin={currentUser.role === 'admin'}
+          isAdmin={isAdmin}
           users={[]}
           onClose={() => setShowEditForm(false)}
           onSuccess={handleEditSuccess}
@@ -253,6 +280,52 @@ function CustomerDetail({
           onClose={() => setShowFollowupForm(false)}
           onSuccess={handleFollowupSuccess}
         />
+      )}
+
+      {showCloseDealModal && (
+        <div className="modal-overlay" onClick={(e) => {
+          if (e.target === e.currentTarget) setShowCloseDealModal(false);
+        }}>
+          <div className="modal">
+            <div className="modal-header">
+              <h2>标记成交 - {customer.name}</h2>
+              <button className="modal-close" onClick={() => setShowCloseDealModal(false)}>&times;</button>
+            </div>
+            <div className="modal-body">
+              <div className="form-group">
+                <label>成交金额 (元) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={dealAmount}
+                  onChange={(e) => setDealAmount(e.target.value)}
+                  placeholder="请输入成交金额"
+                  required
+                />
+              </div>
+              <p style={{ color: '#666', fontSize: '0.875rem', marginTop: '0.5rem' }}>
+                标记为成交后，该客户状态将更新为"成交"，并记录成交金额和日期。
+              </p>
+            </div>
+            <div className="modal-footer">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowCloseDealModal(false)}
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleConfirmCloseDeal}
+              >
+                确认成交
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
