@@ -64,6 +64,10 @@
           <el-icon><User /></el-icon>
           <span>管理员登录</span>
         </el-menu-item>
+        <el-menu-item index="logout">
+          <el-icon><SwitchButton /></el-icon>
+          <span>退出登录</span>
+        </el-menu-item>
       </el-menu>
     </div>
     
@@ -159,6 +163,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
+import { ElMessageBox, ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getPosts } from '@/api/posts'
 import { getMyReports } from '@/api/reports'
@@ -252,15 +257,30 @@ const formatTime = (timeStr) => {
   return date.toLocaleDateString('zh-CN') + ' ' + date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
 }
 
-const handleMenuSelect = (index) => {
-  currentSection.value = index
-  if (index === 'admin') {
+const handleMenuSelect = async (index) => {
+  if (index === 'logout') {
+    try {
+      await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      })
+      userStore.logout()
+      ElMessage.success('已退出登录')
+      router.push('/home')
+    } catch (error) {
+      if (error !== 'cancel') {
+        console.error('退出登录失败:', error)
+      }
+    }
+  } else if (index === 'admin') {
     router.push('/admin')
   } else if (index === 'admin-login') {
     router.push('/admin/login')
   } else if (index === 'favorites') {
     router.push('/favorites')
   } else {
+    currentSection.value = index
     fetchCurrentSection()
   }
 }
@@ -316,7 +336,8 @@ import {
   Star,
   Warning,
   Setting,
-  User
+  User,
+  SwitchButton
 } from '@element-plus/icons-vue'
 
 export default {
@@ -328,7 +349,8 @@ export default {
     Star,
     Warning,
     Setting,
-    User
+    User,
+    SwitchButton
   }
 }
 </script>

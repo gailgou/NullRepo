@@ -17,13 +17,17 @@ def get_posts():
     user_only = request.args.get('user_only', 'false').lower() == 'true'
     favorites_only = request.args.get('favorites_only', 'false').lower() == 'true'
     
-    query = Post.query.filter_by(is_removed=False, status='approved')
+    query = Post.query.filter_by(is_removed=False)
+    
+    if not user_only and not favorites_only:
+        query = query.filter_by(status='approved')
     
     if user_only:
         query = query.filter_by(user_id=g.user.id)
     
     if favorites_only:
         query = query.join(Favorite).filter(Favorite.user_id == g.user.id)
+        query = query.filter(Post.status == 'approved')
     
     if category and category != 'all':
         valid_categories = [c['id'] for c in Config.EMOTION_CATEGORIES]
