@@ -180,7 +180,7 @@ router.put('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
     return res.status(400).json({ success: false, message: '无效的帖子ID' });
   }
 
-  db.get('SELECT * FROM posts WHERE id = ?', [postId], (err, post) => {
+  db.get('SELECT * FROM posts WHERE id = ?', [postId], (err, post: any) => {
     if (err) {
       return res.status(500).json({ success: false, message: '更新帖子失败' });
     }
@@ -233,7 +233,7 @@ router.delete('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
     return res.status(400).json({ success: false, message: '无效的帖子ID' });
   }
 
-  db.get('SELECT * FROM posts WHERE id = ?', [postId], (err, post) => {
+  db.get('SELECT * FROM posts WHERE id = ?', [postId], (err, post: any) => {
     if (err) {
       return res.status(500).json({ success: false, message: '删除帖子失败' });
     }

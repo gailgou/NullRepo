@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import db from '../database';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
-import { CreateGroupRequest } from '../types';
+import { CreateGroupRequest, Group, GroupWithDetails, GroupMemberWithUser } from '../types';
 
 const router = Router();
 
@@ -20,7 +20,7 @@ router.get('/', authMiddleware, (req: AuthRequest, res: Response) => {
      GROUP BY g.id
      ORDER BY g.created_at DESC`,
     [userId],
-    (err, groups) => {
+    (err, groups: GroupWithDetails[]) => {
       if (err) {
         return res.status(500).json({ success: false, message: '获取用户小组失败' });
       }
@@ -49,7 +49,7 @@ router.get('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
      INNER JOIN users u ON g.creator_id = u.id
      WHERE g.id = ?`,
     [groupId],
-    (err, group) => {
+    (err, group: GroupWithDetails | undefined) => {
       if (err) {
         return res.status(500).json({ success: false, message: '获取小组信息失败' });
       }
@@ -64,7 +64,7 @@ router.get('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
          INNER JOIN users u ON gm.user_id = u.id 
          WHERE gm.group_id = ?`,
         [groupId],
-        (err, members) => {
+        (err, members: GroupMemberWithUser[]) => {
           if (err) {
             return res.status(500).json({ success: false, message: '获取小组成员失败' });
           }
@@ -81,8 +81,8 @@ router.get('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
                 return res.status(500).json({ success: false, message: '获取小组帖子失败' });
               }
 
-              const isMember = members.some(m => m.id === userId);
-              const memberRole = members.find(m => m.id === userId)?.role;
+              const isMember = members.some((m: any) => m.id === userId);
+              const memberRole = members.find((m: any) => m.id === userId)?.role;
 
               res.json({
                 success: true,
@@ -152,7 +152,7 @@ router.post('/:id/join', authMiddleware, (req: AuthRequest, res: Response) => {
     return res.status(400).json({ success: false, message: '无效的小组ID' });
   }
 
-  db.get('SELECT * FROM groups WHERE id = ?', [groupId], (err, group) => {
+  db.get('SELECT * FROM groups WHERE id = ?', [groupId], (err, group: Group | undefined) => {
     if (err) {
       return res.status(500).json({ success: false, message: '加入小组失败' });
     }
@@ -203,7 +203,7 @@ router.post('/:id/leave', authMiddleware, (req: AuthRequest, res: Response) => {
   db.get(
     'SELECT * FROM group_members WHERE group_id = ? AND user_id = ?',
     [groupId, userId],
-    (err, member) => {
+    (err, member: { role: string } | undefined) => {
       if (err) {
         return res.status(500).json({ success: false, message: '退出小组失败' });
       }

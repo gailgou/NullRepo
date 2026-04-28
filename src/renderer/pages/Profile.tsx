@@ -201,7 +201,7 @@ const CreateGroup: React.FC = () => {
   const { user } = useAuth();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [hobbyId, setHobbyId] = useState<number | ''>('');
+  const [hobbyId, setHobbyId] = useState<string>('');
   const [maxMembers, setMaxMembers] = useState('100');
   const [hobbies, setHobbies] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
@@ -226,7 +226,7 @@ const CreateGroup: React.FC = () => {
       const response = await groupAPI.create({
         name: name.trim(),
         description: description.trim() || undefined,
-        hobbyId: parseInt(hobbyId as string),
+        hobbyId: parseInt(hobbyId),
         maxMembers: parseInt(maxMembers)
       });
 
@@ -327,7 +327,7 @@ const CreateEvent: React.FC = () => {
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [hobbyId, setHobbyId] = useState<number | ''>('');
+  const [hobbyId, setHobbyId] = useState<string>('');
   const [location, setLocation] = useState('');
   const [eventDate, setEventDate] = useState('');
   const [eventTime, setEventTime] = useState('');
@@ -355,7 +355,7 @@ const CreateEvent: React.FC = () => {
       const response = await eventAPI.create({
         title: title.trim(),
         description: description.trim(),
-        hobbyId: hobbyId ? parseInt(hobbyId as string) : undefined,
+        hobbyId: hobbyId ? parseInt(hobbyId) : undefined,
         location: location.trim(),
         eventDate: `${eventDate} ${eventTime}`,
         maxParticipants: parseInt(maxParticipants)
@@ -569,10 +569,6 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '14px',
     minHeight: '80px',
     resize: 'vertical'
-  },
-  formActions: {
-    display: 'flex',
-    gap: '12px'
   },
   cancelBtn: {
     padding: '10px 20px',

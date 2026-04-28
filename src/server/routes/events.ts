@@ -111,13 +111,13 @@ router.get('/:id', authMiddleware, (req: AuthRequest, res: Response) => {
          INNER JOIN users u ON er.user_id = u.id 
          WHERE er.event_id = ?`,
         [eventId],
-        (err, registrations) => {
+        (err, registrations: any[]) => {
           if (err) {
             return res.status(500).json({ success: false, message: '获取报名信息失败' });
           }
 
-          const isRegistered = registrations.some(r => r.id === userId);
-          const registration = registrations.find(r => r.id === userId);
+          const isRegistered = registrations.some((r: any) => r.id === userId);
+          const registration = registrations.find((r: any) => r.id === userId);
 
           res.json({
             success: true,
@@ -177,7 +177,7 @@ router.post('/:id/register', authMiddleware, (req: AuthRequest, res: Response) =
     return res.status(400).json({ success: false, message: '无效的活动ID' });
   }
 
-  db.get('SELECT * FROM events WHERE id = ?', [eventId], (err, event) => {
+  db.get('SELECT * FROM events WHERE id = ?', [eventId], (err, event: any) => {
     if (err) {
       return res.status(500).json({ success: false, message: '报名失败' });
     }

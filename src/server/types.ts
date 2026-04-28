@@ -35,12 +35,23 @@ export interface Group {
   created_at: string;
 }
 
+export interface GroupWithDetails extends Group {
+  member_count?: number;
+  creator_name?: string;
+  creator_avatar?: string;
+}
+
 export interface GroupMember {
   id: number;
   group_id: number;
   user_id: number;
   role: string;
   joined_at: string;
+}
+
+export interface GroupMemberWithUser extends GroupMember {
+  username: string;
+  avatar: string | null;
 }
 
 export interface Post {

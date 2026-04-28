@@ -166,7 +166,7 @@ const CreatePost: React.FC = () => {
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
-  const [hobbyId, setHobbyId] = useState<number | ''>('');
+  const [hobbyId, setHobbyId] = useState<string>('');
   const [hobbies, setHobbies] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -191,7 +191,7 @@ const CreatePost: React.FC = () => {
       const response = await postAPI.create({
         title: title.trim(),
         content: content.trim(),
-        hobbyId: hobbyId ? parseInt(hobbyId as string) : undefined
+        hobbyId: hobbyId ? parseInt(hobbyId) : undefined
       });
 
       if (response.data.success) {

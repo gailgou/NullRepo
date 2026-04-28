@@ -2,7 +2,7 @@ import sqlite3 from 'sqlite3';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 
-const dbPath = path.resolve(__dirname, '../../../data/hobby.db');
+const dbPath = path.join(process.cwd(), 'data', 'hobby.db');
 
 const db = new sqlite3.Database(dbPath);
 
@@ -193,6 +193,23 @@ export const initDatabase = () => {
 };
 
 export const seedTestData = async () => {
+  const checkTableEmpty = (tableName: string): Promise<boolean> => {
+    return new Promise((resolve, reject) => {
+      db.get(`SELECT COUNT(*) as count FROM ${tableName}`, (err: any, row: { count: number }) => {
+        if (err) reject(err);
+        else resolve(row.count === 0);
+      });
+    });
+  };
+
+  const hobbiesEmpty = await checkTableEmpty('hobbies');
+  const usersEmpty = await checkTableEmpty('users');
+  
+  if (!hobbiesEmpty && !usersEmpty) {
+    console.log('测试数据已存在，跳过初始化');
+    return;
+  }
+
   const hobbies = [
     { name: '摄影', description: '用镜头记录生活中的美好瞬间', icon: '📷', color: '#FF6B6B' },
     { name: '绘画', description: '用画笔创造艺术世界', icon: '🎨', color: '#4ECDC4' },
