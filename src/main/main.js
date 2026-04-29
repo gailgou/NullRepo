@@ -2,6 +2,11 @@ const { app, BrowserWindow, ipcMain, dialog } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
+app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('disable-gpu')
+app.commandLine.appendSwitch('disable-gpu-sandbox')
+app.commandLine.appendSwitch('no-sandbox')
+
 let mainWindow
 let dataStore = {
   strategies: [],
@@ -20,12 +25,13 @@ function createWindow() {
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
-      nodeIntegration: false
+      nodeIntegration: false,
+      sandbox: false
     }
   })
 
   if (process.env.NODE_ENV === 'development') {
-    mainWindow.loadURL('http://localhost:5173')
+    mainWindow.loadURL('http://localhost:5180')
     mainWindow.webContents.openDevTools()
   } else {
     mainWindow.loadFile(path.join(__dirname, '../../dist/index.html'))
@@ -33,8 +39,13 @@ function createWindow() {
 }
 
 function initDataStore() {
-  const userDataPath = app.getPath('userData')
-  dataFilePath = path.join(userDataPath, 'portfolio-data.json')
+  try {
+    const projectPath = path.join(__dirname, '..', '..', '..')
+    dataFilePath = path.join(projectPath, 'portfolio-data.json')
+  } catch (error) {
+    const userDataPath = app.getPath('userData')
+    dataFilePath = path.join(userDataPath, 'portfolio-data.json')
+  }
   
   if (fs.existsSync(dataFilePath)) {
     try {
@@ -112,7 +123,6 @@ function initDefaultData() {
       rebalanceThreshold: 20
     }
   }
-  saveDataStore()
 }
 
 function saveDataStore() {

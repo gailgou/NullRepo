@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "electron .",
-    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5173 && electron .\"",
+    "electron:dev": "concurrently \"vite\" \"wait-on http://localhost:5180 && electron .\"",
     "electron:build": "vite build && electron-builder"
   },
   "author": "",
