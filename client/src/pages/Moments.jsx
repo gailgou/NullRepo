@@ -15,7 +15,9 @@ import {
   InputNumber,
   Divider,
   Image,
-  Tabs
+  Tabs,
+  Upload,
+  Progress
 } from 'antd';
 import {
   PlusOutlined,
@@ -24,9 +26,11 @@ import {
   MessageOutlined,
   DeleteOutlined,
   UserOutlined,
-  ShareAltOutlined
+  ShareAltOutlined,
+  UploadOutlined,
+  LoadingOutlined
 } from '@ant-design/icons';
-import { postApi, petApi } from '../services/api';
+import { postApi, petApi, uploadApi } from '../services/api';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import 'dayjs/locale/zh-cn';
@@ -48,6 +52,8 @@ const Moments = () => {
   const [tempImages, setTempImages] = useState([]);
   const [tempTags, setTempTags] = useState([]);
   const [tagInput, setTagInput] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
 
   useEffect(() => {
     fetchData();
@@ -73,6 +79,7 @@ const Moments = () => {
     form.resetFields();
     setTempImages([]);
     setTempTags([]);
+    setUploadProgress(0);
     setModalVisible(true);
   };
 
@@ -151,10 +158,60 @@ const Moments = () => {
     }
   };
 
-  const handleAddImage = () => {
-    const imageUrl = prompt('请输入图片URL:');
-    if (imageUrl?.trim()) {
-      setTempImages([...tempImages, imageUrl.trim()]);
+  const handleImageUpload = async (options) => {
+    const { file, onSuccess, onError } = options;
+    
+    setUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      const response = await uploadApi.uploadImage(file, (percent) => {
+        setUploadProgress(percent);
+      });
+      
+      if (response.data.success) {
+        const imageUrl = response.data.data.url;
+        if (tempImages.length < 9) {
+          setTempImages([...tempImages, imageUrl]);
+        } else {
+          message.warning('最多只能上传9张图片');
+        }
+        message.success('图片上传成功');
+        onSuccess('ok');
+      } else {
+        throw new Error(response.data.message);
+      }
+    } catch (error) {
+      message.error(error.response?.data?.message || '图片上传失败');
+      onError(error);
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const uploadProps = {
+    name: 'images',
+    customRequest: handleImageUpload,
+    showUploadList: false,
+    accept: 'image/*',
+    multiple: true,
+    beforeUpload: (file, fileList) => {
+      const isImage = file.type.startsWith('image/');
+      if (!isImage) {
+        message.error('只能上传图片文件！');
+        return false;
+      }
+      const isLt5M = file.size / 1024 / 1024 < 5;
+      if (!isLt5M) {
+        message.error('图片大小不能超过 5MB！');
+        return false;
+      }
+      if (tempImages.length + fileList.length > 9) {
+        message.warning('最多只能上传9张图片');
+        return false;
+      }
+      return true;
     }
   };
 
@@ -392,12 +449,51 @@ const Moments = () => {
                   </div>
                 </div>
               ))}
-              <Button onClick={handleAddImage} style={{ width: 100, height: 100, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                + 添加图片
-              </Button>
+              {tempImages.length < 9 && (
+                <Upload {...uploadProps}>
+                  <div
+                    style={{
+                      width: 100,
+                      height: 100,
+                      border: '2px dashed #d9d9d9',
+                      borderRadius: 8,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      cursor: 'pointer',
+                      transition: 'border-color 0.3s'
+                    }}
+                  >
+                    {uploading ? (
+                      <div style={{ textAlign: 'center' }}>
+                        <LoadingOutlined style={{ fontSize: 24, color: '#1890ff' }} />
+                        <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
+                          {uploadProgress}%
+                        </div>
+                      </div>
+                    ) : (
+                      <div style={{ textAlign: 'center' }}>
+                        <UploadOutlined style={{ fontSize: 24, color: '#999' }} />
+                        <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>
+                          上传图片
+                        </div>
+                        <div style={{ fontSize: 10, color: '#bfbfbf' }}>
+                          {tempImages.length}/9
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </Upload>
+              )}
             </div>
+            {uploading && uploadProgress > 0 && (
+              <div style={{ width: 200, marginTop: 8 }}>
+                <Progress percent={uploadProgress} size="small" />
+              </div>
+            )}
             <div style={{ fontSize: 12, color: '#999', marginTop: 8 }}>
-              点击按钮添加图片URL（最多9张）
+              支持 JPG、PNG、GIF 格式，单张图片不超过 5MB，最多上传 9 张
             </div>
           </Form.Item>
 

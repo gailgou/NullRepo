@@ -373,8 +373,8 @@ const MedicalRecords = () => {
           </Form.Item>
 
           <Divider>💊 用药记录</Divider>
-          <Form form={medicationsForm} layout="inline" onFinish={handleAddMedication}>
-            <Row gutter={8}>
+          <Form form={medicationsForm} layout="inline" component="div">
+            <Row gutter={[8, 8]}>
               <Col>
                 <Form.Item name="name" rules={[{ required: true }]}>
                   <Input style={{ width: 120 }} placeholder="药品名称" />
@@ -397,7 +397,19 @@ const MedicalRecords = () => {
               </Col>
               <Col>
                 <Form.Item>
-                  <Button type="primary" htmlType="submit" size="small">
+                  <Button 
+                    type="primary" 
+                    size="small"
+                    onClick={() => {
+                      medicationsForm.validateFields()
+                        .then(values => {
+                          handleAddMedication(values);
+                        })
+                        .catch(errorInfo => {
+                          console.log('表单验证失败:', errorInfo);
+                        });
+                    }}
+                  >
                     添加
                   </Button>
                 </Form.Item>
@@ -418,8 +430,8 @@ const MedicalRecords = () => {
           </div>
 
           <Divider>🔬 检查结果</Divider>
-          <Form form={labResultsForm} layout="inline" onFinish={handleAddLabResult}>
-            <Row gutter={8}>
+          <Form form={labResultsForm} layout="inline" component="div">
+            <Row gutter={[8, 8]}>
               <Col>
                 <Form.Item name="name" rules={[{ required: true }]}>
                   <Input style={{ width: 100 }} placeholder="检查项目" />
@@ -437,7 +449,19 @@ const MedicalRecords = () => {
               </Col>
               <Col>
                 <Form.Item>
-                  <Button type="primary" htmlType="submit" size="small">
+                  <Button 
+                    type="primary" 
+                    size="small"
+                    onClick={() => {
+                      labResultsForm.validateFields()
+                        .then(values => {
+                          handleAddLabResult(values);
+                        })
+                        .catch(errorInfo => {
+                          console.log('表单验证失败:', errorInfo);
+                        });
+                    }}
+                  >
                     添加
                   </Button>
                 </Form.Item>

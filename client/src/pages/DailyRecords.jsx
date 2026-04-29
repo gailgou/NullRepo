@@ -330,8 +330,8 @@ const DailyRecords = () => {
           </Row>
 
           <Divider>🍽️ 饮食记录</Divider>
-          <Form form={mealsForm} layout="inline" onFinish={handleAddMeal}>
-            <Row gutter={8}>
+          <Form form={mealsForm} layout="inline" component="div">
+            <Row gutter={[8, 8]}>
               <Col>
                 <Form.Item name="type" rules={[{ required: true }]}>
                   <Select style={{ width: 100 }} placeholder="类型">
@@ -359,7 +359,18 @@ const DailyRecords = () => {
               </Col>
               <Col>
                 <Form.Item>
-                  <Button type="primary" htmlType="submit">
+                  <Button 
+                    type="primary" 
+                    onClick={() => {
+                      mealsForm.validateFields()
+                        .then(values => {
+                          handleAddMeal(values);
+                        })
+                        .catch(errorInfo => {
+                          console.log('表单验证失败:', errorInfo);
+                        });
+                    }}
+                  >
                     添加
                   </Button>
                 </Form.Item>
@@ -380,8 +391,8 @@ const DailyRecords = () => {
           </div>
 
           <Divider>🚽 排便记录</Divider>
-          <Form form={bowelForm} layout="inline" onFinish={handleAddBowel}>
-            <Row gutter={8}>
+          <Form form={bowelForm} layout="inline" component="div">
+            <Row gutter={[8, 8]}>
               <Col>
                 <Form.Item name="type" rules={[{ required: true }]}>
                   <Select style={{ width: 80 }} placeholder="类型">
@@ -416,7 +427,18 @@ const DailyRecords = () => {
               </Col>
               <Col>
                 <Form.Item>
-                  <Button type="primary" htmlType="submit">
+                  <Button 
+                    type="primary" 
+                    onClick={() => {
+                      bowelForm.validateFields()
+                        .then(values => {
+                          handleAddBowel(values);
+                        })
+                        .catch(errorInfo => {
+                          console.log('表单验证失败:', errorInfo);
+                        });
+                    }}
+                  >
                     添加
                   </Button>
                 </Form.Item>
@@ -437,8 +459,8 @@ const DailyRecords = () => {
           </div>
 
           <Divider>🏃 运动记录</Divider>
-          <Form form={exerciseForm} layout="inline" onFinish={handleAddExercise}>
-            <Row gutter={8}>
+          <Form form={exerciseForm} layout="inline" component="div">
+            <Row gutter={[8, 8]}>
               <Col>
                 <Form.Item name="type">
                   <Select style={{ width: 100 }} placeholder="类型">
@@ -467,7 +489,18 @@ const DailyRecords = () => {
               </Col>
               <Col>
                 <Form.Item>
-                  <Button type="primary" htmlType="submit">
+                  <Button 
+                    type="primary" 
+                    onClick={() => {
+                      exerciseForm.validateFields()
+                        .then(values => {
+                          handleAddExercise(values);
+                        })
+                        .catch(errorInfo => {
+                          console.log('表单验证失败:', errorInfo);
+                        });
+                    }}
+                  >
                     添加
                   </Button>
                 </Form.Item>

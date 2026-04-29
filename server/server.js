@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const connectDB = require('./config/db');
 
 const authRoutes = require('./routes/auth');
@@ -9,6 +10,7 @@ const dailyRecordRoutes = require('./routes/dailyRecords');
 const reminderRoutes = require('./routes/reminders');
 const medicalRecordRoutes = require('./routes/medicalRecords');
 const postRoutes = require('./routes/posts');
+const uploadRoutes = require('./routes/upload');
 
 const app = express();
 
@@ -18,12 +20,15 @@ app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 app.use('/api/auth', authRoutes);
 app.use('/api/pets', petRoutes);
 app.use('/api/daily-records', dailyRecordRoutes);
 app.use('/api/reminders', reminderRoutes);
 app.use('/api/medical-records', medicalRecordRoutes);
 app.use('/api/posts', postRoutes);
+app.use('/api/upload', uploadRoutes);
 
 app.get('/api/health', (req, res) => {
   res.json({ 

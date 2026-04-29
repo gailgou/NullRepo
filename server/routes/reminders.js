@@ -6,7 +6,12 @@ const auth = require('../middleware/auth');
 
 router.get('/', auth, [
   query('petId').optional().isMongoId().withMessage('无效的宠物ID'),
-  query('upcoming').optional().isBoolean().withMessage('无效的参数')
+  query('upcoming').optional().custom((value) => {
+    if (value !== 'true' && value !== 'false' && value !== true && value !== false) {
+      throw new Error('无效的参数');
+    }
+    return true;
+  }).withMessage('无效的参数')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);

@@ -14,16 +14,20 @@ import {
   Popconfirm,
   Empty,
   Spin,
-  Avatar
+  Avatar,
+  Upload,
+  Progress
 } from 'antd';
 import {
   PlusOutlined,
   EditOutlined,
   DeleteOutlined,
   TeamOutlined,
-  UserOutlined
+  UserOutlined,
+  UploadOutlined,
+  LoadingOutlined
 } from '@ant-design/icons';
-import { petApi } from '../services/api';
+import { petApi, uploadApi } from '../services/api';
 import dayjs from 'dayjs';
 
 const { Option } = Select;
@@ -34,6 +38,9 @@ const Pets = () => {
   const [pets, setPets] = useState([]);
   const [modalVisible, setModalVisible] = useState(false);
   const [editingPet, setEditingPet] = useState(null);
+  const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [tempAvatar, setTempAvatar] = useState(null);
   const [form] = Form.useForm();
 
   useEffect(() => {
@@ -55,6 +62,8 @@ const Pets = () => {
   const handleAdd = () => {
     setEditingPet(null);
     form.resetFields();
+    setTempAvatar(null);
+    setUploadProgress(0);
     setModalVisible(true);
   };
 
@@ -64,6 +73,8 @@ const Pets = () => {
       ...pet,
       birthDate: pet.birthDate ? dayjs(pet.birthDate) : null
     });
+    setTempAvatar(pet.avatar || null);
+    setUploadProgress(0);
     setModalVisible(true);
   };
 
@@ -77,19 +88,72 @@ const Pets = () => {
     }
   };
 
+  const handleImageUpload = async (options) => {
+    const { file, onSuccess, onError } = options;
+    
+    setUploading(true);
+    setUploadProgress(0);
+    
+    try {
+      const response = await uploadApi.uploadImage(file, (percent) => {
+        setUploadProgress(percent);
+      });
+      
+      if (response.data.success) {
+        const imageUrl = response.data.data.url;
+        setTempAvatar(imageUrl);
+        form.setFieldValue('avatar', imageUrl);
+        message.success('图片上传成功');
+        onSuccess('ok');
+      } else {
+        throw new Error(response.data.message);
+      }
+    } catch (error) {
+      message.error(error.response?.data?.message || '图片上传失败');
+      onError(error);
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const handleSubmit = async (values) => {
+    const submitValues = {
+      ...values,
+      avatar: tempAvatar
+    };
+    
     try {
       if (editingPet) {
-        await petApi.updatePet(editingPet._id, values);
+        await petApi.updatePet(editingPet._id, submitValues);
         message.success('宠物信息更新成功');
       } else {
-        await petApi.createPet(values);
+        await petApi.createPet(submitValues);
         message.success('宠物添加成功');
       }
       setModalVisible(false);
       fetchPets();
     } catch (error) {
       message.error(editingPet ? '更新失败' : '添加失败');
+    }
+  };
+
+  const uploadProps = {
+    name: 'image',
+    customRequest: handleImageUpload,
+    showUploadList: false,
+    accept: 'image/*',
+    beforeUpload: (file) => {
+      const isImage = file.type.startsWith('image/');
+      if (!isImage) {
+        message.error('只能上传图片文件！');
+        return false;
+      }
+      const isLt5M = file.size / 1024 / 1024 < 5;
+      if (!isLt5M) {
+        message.error('图片大小不能超过 5MB！');
+        return false;
+      }
+      return true;
     }
   };
 
@@ -119,6 +183,8 @@ const Pets = () => {
               <Card
                 hoverable
                 className="pet-card"
+                style={{ height: 320, display: 'flex', flexDirection: 'column' }}
+                bodyStyle={{ flex: 1, overflow: 'hidden' }}
                 actions={[
                   <EditOutlined key="edit" onClick={() => handleEdit(pet)} />,
                   <Popconfirm
@@ -134,7 +200,7 @@ const Pets = () => {
                 <Card.Meta
                   avatar={
                     pet.avatar ? (
-                      <img src={pet.avatar} alt={pet.name} className="pet-avatar" />
+                      <img src={pet.avatar} alt={pet.name} className="pet-avatar" style={{ width: 80, height: 80, objectFit: 'cover' }} />
                     ) : (
                       <Avatar
                         size={80}
@@ -152,7 +218,7 @@ const Pets = () => {
                     </div>
                   }
                   description={
-                    <div style={{ marginTop: 8 }}>
+                    <div style={{ marginTop: 8, maxHeight: 120, overflow: 'auto' }}>
                       <div>
                         <strong>种类：</strong>
                         {pet.species}
@@ -176,7 +242,7 @@ const Pets = () => {
                       </div>
                       {pet.description && (
                         <div style={{ marginTop: 8, color: '#666' }}>
-                          {pet.description}
+                          {pet.description.length > 50 ? pet.description.substring(0, 50) + '...' : pet.description}
                         </div>
                       )}
                     </div>
@@ -263,8 +329,68 @@ const Pets = () => {
             <Switch checkedChildren="是" unCheckedChildren="否" />
           </Form.Item>
 
-          <Form.Item name="avatar" label="头像URL">
-            <Input placeholder="请输入头像图片URL（可选）" />
+          <Form.Item name="avatar" label="宠物头像">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <Upload {...uploadProps}>
+                <div
+                  style={{
+                    width: 100,
+                    height: 100,
+                    border: '2px dashed #d9d9d9',
+                    borderRadius: 8,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'border-color 0.3s'
+                  }}
+                >
+                  {uploading ? (
+                    <div style={{ textAlign: 'center' }}>
+                      <LoadingOutlined style={{ fontSize: 24, color: '#1890ff' }} />
+                      <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>上传中</div>
+                    </div>
+                  ) : tempAvatar ? (
+                    <img
+                      src={tempAvatar}
+                      alt="avatar"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        borderRadius: 6
+                      }}
+                    />
+                  ) : (
+                    <div style={{ textAlign: 'center' }}>
+                      <UploadOutlined style={{ fontSize: 24, color: '#999' }} />
+                      <div style={{ fontSize: 12, color: '#999', marginTop: 4 }}>点击上传</div>
+                    </div>
+                  )}
+                </div>
+              </Upload>
+              {uploading && uploadProgress > 0 && (
+                <div style={{ width: 200 }}>
+                  <Progress percent={uploadProgress} size="small" />
+                </div>
+              )}
+              {!uploading && tempAvatar && (
+                <Button
+                  type="link"
+                  danger
+                  onClick={() => {
+                    setTempAvatar(null);
+                    form.setFieldValue('avatar', null);
+                  }}
+                >
+                  删除
+                </Button>
+              )}
+            </div>
+            <div style={{ fontSize: 12, color: '#999', marginTop: 8 }}>
+              支持 JPG、PNG、GIF 格式，文件大小不超过 5MB
+            </div>
           </Form.Item>
 
           <Form.Item name="description" label="描述">

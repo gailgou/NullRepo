@@ -3,7 +3,7 @@ import useAuthStore from '../store/authStore';
 
 const api = axios.create({
   baseURL: '/api',
-  timeout: 10000,
+  timeout: 30000,
   headers: {
     'Content-Type': 'application/json'
   }
@@ -36,6 +36,44 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export const uploadApi = {
+  uploadImage: (file, onProgress) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    
+    return api.post('/upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      },
+      onUploadProgress: (progressEvent) => {
+        if (onProgress) {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          onProgress(percentCompleted);
+        }
+      }
+    });
+  },
+  
+  uploadMultipleImages: (files, onProgress) => {
+    const formData = new FormData();
+    files.forEach((file) => {
+      formData.append('images', file);
+    });
+    
+    return api.post('/upload/multiple', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      },
+      onUploadProgress: (progressEvent) => {
+        if (onProgress) {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          onProgress(percentCompleted);
+        }
+      }
+    });
+  }
+};
 
 export const authApi = {
   register: (data) => api.post('/auth/register', data),
