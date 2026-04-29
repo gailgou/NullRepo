@@ -1,5 +1,5 @@
 const express = require('express');
-const { auth, authorize } = require('../middleware/auth');
+const { auth, authorize, optionalAuth } = require('../middleware/auth');
 const Donation = require('../models/Donation');
 const Organization = require('../models/Organization');
 const Announcement = require('../models/Announcement');
@@ -14,6 +14,8 @@ router.post('/', auth, async (req, res) => {
       description,
       type,
       organization,
+      materialName,
+      quantity,
       items,
       amount,
       method,
@@ -23,30 +25,42 @@ router.post('/', auth, async (req, res) => {
       notes
     } = req.body;
 
-    const org = await Organization.findById(organization);
-    if (!org || org.status !== 'approved') {
-      return res.status(400).json({ message: '无效的公益组织' });
+    if (!description) {
+      return res.status(400).json({ message: '请填写捐赠描述' });
     }
 
-    if (type === 'material' && (!items || items.length === 0)) {
-      return res.status(400).json({ message: '物资捐赠请填写物资列表' });
+    if (type === 'material') {
+      if (!materialName && (!items || items.length === 0)) {
+        return res.status(400).json({ message: '物资捐赠请填写物资名称' });
+      }
     }
 
     if (type === 'money' && !amount) {
       return res.status(400).json({ message: '资金捐赠请填写金额' });
     }
 
+    let donationItems = items;
+    if (type === 'material' && materialName && !donationItems) {
+      donationItems = [{
+        name: materialName,
+        quantity: quantity || 1,
+        unit: '件'
+      }];
+    }
+
     const donation = new Donation({
-      title,
+      title: title || description?.substring(0, 50) || '爱心捐赠',
       description,
       type,
-      organization,
+      organization: organization || null,
       donor: req.user._id,
       donorName: donorName || req.user.realName || req.user.username,
       contactPhone: contactPhone || req.user.phone,
-      items: type === 'material' ? items : undefined,
+      items: donationItems,
+      materialName,
+      quantity,
       amount: type === 'money' ? amount : undefined,
-      method,
+      method: method || 'online',
       images,
       notes,
       status: 'pending'
@@ -64,7 +78,7 @@ router.post('/', auth, async (req, res) => {
   }
 });
 
-router.get('/', auth, async (req, res) => {
+router.get('/', optionalAuth, async (req, res) => {
   try {
     const { 
       page = 1, 

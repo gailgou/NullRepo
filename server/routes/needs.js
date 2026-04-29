@@ -272,11 +272,21 @@ router.put('/:id/match', auth, async (req, res) => {
     const { id } = req.params;
     const { organizationId, activityId, solution, adminNotes } = req.body;
 
-    if (req.user.role !== 'admin') {
-      const organization = await Organization.findById(organizationId);
-      if (!organization || organization.admin.toString() !== req.user._id.toString()) {
-        return res.status(403).json({ message: '无权进行对接操作' });
+    let targetOrgId = organizationId;
+    
+    if (req.user.role === 'organization') {
+      const userOrg = await Organization.findOne({ admin: req.user._id });
+      if (!userOrg) {
+        return res.status(400).json({ message: '您还未注册公益组织' });
       }
+      if (userOrg.status !== 'approved') {
+        return res.status(400).json({ message: '您的组织还未通过审核' });
+      }
+      targetOrgId = userOrg._id;
+    } else if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: '只有管理员和公益组织可以对接需求' });
+    } else if (!targetOrgId) {
+      return res.status(400).json({ message: '请选择对接的公益组织' });
     }
 
     const need = await Need.findById(id);
@@ -288,13 +298,13 @@ router.put('/:id/match', auth, async (req, res) => {
       return res.status(400).json({ message: '此需求已完成对接或已取消' });
     }
 
-    const org = await Organization.findById(organizationId);
+    const org = await Organization.findById(targetOrgId);
     if (!org || org.status !== 'approved') {
       return res.status(400).json({ message: '无效的公益组织' });
     }
 
     need.status = 'matched';
-    need.matchedOrganization = organizationId;
+    need.matchedOrganization = targetOrgId;
     need.matchedBy = req.user._id;
     need.matchedAt = new Date();
     need.solution = solution;
@@ -302,7 +312,7 @@ router.put('/:id/match', auth, async (req, res) => {
 
     if (activityId) {
       const activity = await Activity.findById(activityId);
-      if (activity && activity.organization.toString() === organizationId) {
+      if (activity && activity.organization.toString() === targetOrgId) {
         need.matchedActivity = activityId;
         need.status = 'processing';
       }

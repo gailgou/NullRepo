@@ -17,8 +17,7 @@ const donationSchema = new mongoose.Schema({
   },
   organization: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Organization',
-    required: true
+    ref: 'Organization'
   },
   donor: {
     type: mongoose.Schema.Types.ObjectId,

@@ -33,7 +33,7 @@
             <el-button 
               type="primary" 
               size="large" 
-              :disabled="activity.status !== 'recruiting'"
+              :disabled="activity.status !== 'recruiting' && activity.status !== 'published'"
               @click="handleRegister"
             >
               立即报名
@@ -148,14 +148,14 @@ const fetchActivity = async () => {
   try {
     const id = route.params.id
     const res = await request.get(`/activities/${id}`)
-    activity.value = res
+    activity.value = res.activity || res
     
-    if (res.organization) {
-      if (typeof res.organization === 'object') {
-        organization.value = res.organization
+    if (activity.value.organization) {
+      if (typeof activity.value.organization === 'object') {
+        organization.value = activity.value.organization
       } else {
         try {
-          const orgRes = await request.get(`/organizations/${res.organization}`)
+          const orgRes = await request.get(`/organizations/${activity.value.organization}`)
           organization.value = orgRes
         } catch (e) {
           organization.value = { name: '公益组织' }
@@ -164,13 +164,7 @@ const fetchActivity = async () => {
     }
 
     if (userStore.isLoggedIn) {
-      try {
-        const myRes = await request.get('/activities/my')
-        const myList = myRes.registrations || []
-        myRegistration.value = myList.find(r => r.activity && (r.activity._id === id || r.activity === id))
-      } catch (e) {
-        console.error('获取我的报名状态失败', e)
-      }
+      myRegistration.value = res.userRegistration
     }
   } catch (error) {
     activity.value = {
