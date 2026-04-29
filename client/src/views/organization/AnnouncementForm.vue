@@ -3,78 +3,58 @@
     <div class="page-container">
       <div class="page-header">
         <h1 class="page-title">{{ isEdit ? '编辑公示' : '发布公示' }}</h1>
+        <el-button @click="goBack">
+          <el-icon><ArrowLeft /></el-icon>
+          返回
+        </el-button>
       </div>
 
       <el-card class="form-card">
-        <el-form 
-          ref="formRef" 
-          :model="form" 
-          :rules="rules" 
-          label-width="100px"
-          label-position="left"
-          style="max-width: 800px;"
-        >
+        <el-form :model="form" :rules="rules" ref="formRef" label-width="120px">
           <el-form-item label="公示标题" prop="title">
-            <el-input v-model="form.title" placeholder="请输入公示标题" />
+            <el-input v-model="form.title" placeholder="请输入公示标题" maxlength="100" />
           </el-form-item>
 
           <el-form-item label="公示类型" prop="type">
-            <el-select v-model="form.type" placeholder="请选择公示类型" style="width: 100%;">
-              <el-option label="捐赠公示" value="donation" />
+            <el-select v-model="form.type" placeholder="请选择公示类型" style="width: 200px;">
               <el-option label="活动公示" value="activity" />
-              <el-option label="财务公示" value="financial" />
-              <el-option label="一般公示" value="general" />
-            </el-select>
-          </el-form-item>
-
-          <el-form-item label="关联捐赠">
-            <el-select v-model="form.relatedDonation" placeholder="选择关联的捐赠（可选）" style="width: 100%;" clearable>
-              <el-option label="2024年第一季度物资捐赠" value="donation1" />
-              <el-option label="爱心企业助学资金" value="donation2" />
-            </el-select>
-          </el-form-item>
-
-          <el-form-item label="关联活动">
-            <el-select v-model="form.relatedActivity" placeholder="选择关联的活动（可选）" style="width: 100%;" clearable>
-              <el-option label="敬老院关爱活动" value="activity1" />
-              <el-option label="社区环境清洁日" value="activity2" />
+              <el-option label="捐赠公示" value="donation" />
+              <el-option label="其他公示" value="other" />
             </el-select>
           </el-form-item>
 
           <el-form-item label="公示内容" prop="content">
-            <el-input 
-              v-model="form.content" 
-              type="textarea" 
-              :rows="10" 
-              placeholder="请详细填写公示内容"
+            <el-input
+              v-model="form.content"
+              type="textarea"
+              :rows="12"
+              placeholder="请输入公示内容，支持简单的HTML格式"
+              maxlength="10000"
+              show-word-limit
             />
           </el-form-item>
 
-          <el-form-item label="附件">
-            <el-upload
-              action="#"
-              multiple
-              :limit="3"
-              :auto-upload="false"
-              list-type="text"
-            >
-              <el-button type="primary" link>
-                <el-icon><Upload /></el-icon>
-                点击上传附件
-              </el-button>
-              <template #tip>
-                <div class="el-upload__tip">
-                  支持 jpg、png、pdf 格式，最多上传 3 个文件
-                </div>
-              </template>
-            </el-upload>
+          <el-form-item label="关联活动">
+            <el-select v-model="form.relatedActivity" placeholder="可选：选择关联的活动" clearable style="width: 300px;">
+              <el-option 
+                v-for="activity in activities" 
+                :key="activity._id" 
+                :label="activity.title" 
+                :value="activity._id" 
+              />
+            </el-select>
           </el-form-item>
 
           <el-form-item>
-            <el-button type="primary" @click="handleSubmit" :loading="submitting">
-              发布公示
+            <el-button type="primary" :loading="submitting" @click="handleSubmit">
+              {{ isEdit ? '保存修改' : '发布公示' }}
             </el-button>
-            <el-button @click="handleCancel">取消</el-button>
+            <el-button type="primary" plain @click="handleSaveDraft" v-if="!isEdit">
+              保存草稿
+            </el-button>
+            <el-button @click="goBack">
+              取消
+            </el-button>
           </el-form-item>
         </el-form>
       </el-card>
@@ -84,79 +64,129 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import request from '@/utils/request'
-import { Upload } from '@element-plus/icons-vue'
+import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 
-const route = useRoute()
 const router = useRouter()
-
+const route = useRoute()
 const formRef = ref(null)
 const submitting = ref(false)
 
 const isEdit = computed(() => !!route.params.id)
+const activities = ref([])
 
 const form = reactive({
   title: '',
   type: '',
-  relatedDonation: '',
-  relatedActivity: '',
-  content: ''
+  content: '',
+  relatedActivity: ''
 })
 
 const rules = {
   title: [
     { required: true, message: '请输入公示标题', trigger: 'blur' },
-    { min: 2, max: 100, message: '标题长度在 2 到 100 个字符', trigger: 'blur' }
+    { min: 5, max: 100, message: '标题长度在5-100个字符', trigger: 'blur' }
   ],
   type: [
     { required: true, message: '请选择公示类型', trigger: 'change' }
   ],
   content: [
     { required: true, message: '请输入公示内容', trigger: 'blur' },
-    { min: 10, message: '内容至少 10 个字符', trigger: 'blur' }
+    { min: 20, message: '公示内容至少20个字符', trigger: 'blur' }
   ]
+}
+
+const goBack = () => router.push('/org/announcements')
+
+const fetchActivities = async () => {
+  try {
+    const res = await request.get('/activities/my?limit=100')
+    activities.value = res.activities || []
+  } catch (error) {
+    activities.value = []
+  }
 }
 
 const fetchAnnouncement = async () => {
   if (!isEdit.value) return
-  console.log('编辑模式，获取公示信息')
+  
+  try {
+    const res = await request.get(`/announcements/${route.params.id}`)
+    const announcement = res.announcement || res
+    Object.assign(form, {
+      title: announcement.title || '',
+      type: announcement.type || '',
+      content: announcement.content || '',
+      relatedActivity: announcement.relatedActivity || ''
+    })
+  } catch (error) {
+    ElMessage.error('获取公示详情失败')
+  }
+}
+
+const validateForm = async () => {
+  try {
+    await formRef.value.validate()
+    return true
+  } catch {
+    return false
+  }
 }
 
 const handleSubmit = async () => {
-  if (!formRef.value) return
-  
-  await formRef.value.validate(async (valid) => {
-    if (!valid) return
+  const valid = await validateForm()
+  if (!valid) return
 
-    submitting.value = true
-    try {
-      const data = {
-        title: form.title,
-        type: form.type,
-        content: form.content
-      }
-
-      if (form.relatedDonation) data.relatedDonation = form.relatedDonation
-      if (form.relatedActivity) data.relatedActivity = form.relatedActivity
-
-      await request.post('/announcements', data)
-      ElMessage.success('公示发布成功')
-      router.push('/org/announcements')
-    } catch (error) {
-      ElMessage.error(error?.response?.data?.message || '发布失败')
-    } finally {
-      submitting.value = false
+  submitting.value = true
+  try {
+    const data = {
+      ...form,
+      status: 'published'
     }
-  })
+
+    if (isEdit.value) {
+      await request.put(`/announcements/${route.params.id}`, data)
+      ElMessage.success('公示已更新')
+    } else {
+      await request.post('/announcements', data)
+      ElMessage.success('公示已发布')
+    }
+
+    router.push('/org/announcements')
+  } catch (error) {
+    ElMessage.error(error?.response?.data?.message || '操作失败')
+  } finally {
+    submitting.value = false
+  }
 }
 
-const handleCancel = () => {
-  router.back()
+const handleSaveDraft = async () => {
+  if (!form.title) {
+    ElMessage.warning('请输入公示标题')
+    return
+  }
+
+  const data = {
+    ...form,
+    status: 'draft'
+  }
+
+  submitting.value = true
+  try {
+    await request.post('/announcements', data)
+    ElMessage.success('草稿已保存')
+    router.push('/org/announcements')
+  } catch (error) {
+    ElMessage.error(error?.response?.data?.message || '保存失败')
+  } finally {
+    submitting.value = false
+  }
 }
 
 onMounted(() => {
+  fetchActivities()
   fetchAnnouncement()
 })
 </script>
@@ -167,7 +197,14 @@ onMounted(() => {
   padding-bottom: 40px;
 }
 
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
 .form-card {
-  max-width: 1000px;
+  max-width: 900px;
 }
 </style>

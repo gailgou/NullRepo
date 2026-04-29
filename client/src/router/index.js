@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { ElMessage } from 'element-plus'
 
 const routes = [
   {
@@ -198,18 +199,27 @@ router.beforeEach(async (to, from, next) => {
   const requiresAuth = to.meta.requiresAuth
   const allowedRoles = to.meta.roles
 
+  console.log('[Router] Navigating from:', from.path, 'to:', to.path)
+  console.log('[Router] requiresAuth:', requiresAuth, 'isLoggedIn:', userStore.isLoggedIn)
+  console.log('[Router] allowedRoles:', allowedRoles, 'userRole:', userStore.role)
+  console.log('[Router] user data:', userStore.user)
+
   if (requiresAuth && !userStore.isLoggedIn) {
+    console.log('[Router] Not logged in, redirecting to login')
     next({ name: 'Login', query: { redirect: to.fullPath } })
     return
   }
 
   if (allowedRoles && allowedRoles.length > 0) {
     if (!allowedRoles.includes(userStore.role)) {
+      console.log('[Router] Role not allowed, redirecting to home')
+      ElMessage.warning('您没有权限访问该页面')
       next({ name: 'Home' })
       return
     }
   }
 
+  console.log('[Router] All checks passed, proceeding to:', to.path)
   next()
 })
 

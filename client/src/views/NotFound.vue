@@ -6,13 +6,13 @@
         <h1 class="error-title">页面不存在</h1>
         <p class="error-desc">抱歉，您访问的页面不存在或已被删除</p>
         <div class="error-actions">
-          <el-button type="primary" size="large" @click="goHome">
+          <el-button type="primary" @click="goHome">
             <el-icon><HomeFilled /></el-icon>
             返回首页
           </el-button>
-          <el-button size="large" @click="goBack">
+          <el-button @click="goBack">
             <el-icon><ArrowLeft /></el-icon>
-            返回上一页
+            返回上页
           </el-button>
         </div>
       </div>
@@ -31,7 +31,11 @@ const goHome = () => {
 }
 
 const goBack = () => {
-  router.back()
+  if (window.history.length > 1) {
+    router.back()
+  } else {
+    router.push('/home')
+  }
 }
 </script>
 
@@ -51,10 +55,7 @@ const goBack = () => {
 .error-code {
   font-size: 120px;
   font-weight: 700;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  color: #e4e7ed;
   line-height: 1;
   margin-bottom: 20px;
 }

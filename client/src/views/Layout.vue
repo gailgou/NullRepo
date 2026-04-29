@@ -114,6 +114,8 @@ const goLogin = () => router.push('/login')
 const goRegister = () => router.push('/register')
 
 const handleCommand = async (command) => {
+  console.log('[Layout] handleCommand called with:', command)
+  
   if (command === 'logout') {
     try {
       await ElMessageBox.confirm('确定要退出登录吗？', '提示', {
@@ -123,11 +125,20 @@ const handleCommand = async (command) => {
       })
       userStore.logout()
       ElMessage.success('已退出登录')
+      console.log('[Layout] Logout complete, navigating to home')
       router.push('/home')
     } catch {
     }
   } else {
-    router.push(`/${command}`)
+    const targetPath = `/${command}`
+    console.log('[Layout] Navigating to:', targetPath)
+    try {
+      await router.push(targetPath)
+      console.log('[Layout] Navigation successful')
+    } catch (error) {
+      console.error('[Layout] Navigation failed:', error)
+      ElMessage.error('页面跳转失败')
+    }
   }
 }
 </script>

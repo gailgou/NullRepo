@@ -8,13 +8,12 @@
           发布公示
         </el-button>
       </div>
-      
+
       <div class="filter-section">
         <el-select v-model="filterType" placeholder="公示类型" clearable style="width: 150px;" @change="fetchAnnouncements">
-          <el-option label="捐赠公示" value="donation" />
           <el-option label="活动公示" value="activity" />
-          <el-option label="财务公示" value="financial" />
-          <el-option label="一般公示" value="general" />
+          <el-option label="捐赠公示" value="donation" />
+          <el-option label="其他公示" value="other" />
         </el-select>
       </div>
 
@@ -29,27 +28,29 @@
           </el-table-column>
           <el-table-column prop="type" label="类型" width="100">
             <template #default="scope">
-              <el-tag :type="getTypeTagType(scope.row.type)" size="small">
+              <el-tag :type="getTypeType(scope.row.type)" size="small">
                 {{ getTypeText(scope.row.type) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="发布时间" width="120">
+          <el-table-column prop="status" label="状态" width="100">
+            <template #default="scope">
+              <el-tag :type="scope.row.status === 'published' ? 'success' : 'info'" size="small">
+                {{ scope.row.status === 'published' ? '已发布' : '草稿' }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="createdAt" label="发布时间" width="160">
             <template #default="scope">
               {{ formatDate(scope.row.createdAt) }}
             </template>
           </el-table-column>
-          <el-table-column prop="updatedAt" label="更新时间" width="120">
-            <template #default="scope">
-              {{ scope.row.updatedAt ? formatDate(scope.row.updatedAt) : '-' }}
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="180" fixed="right">
+          <el-table-column label="操作" width="200" fixed="right">
             <template #default="scope">
               <el-button type="primary" link size="small" @click="goDetail(scope.row._id)">
                 查看
               </el-button>
-              <el-button type="primary" link size="small" @click="handleEdit(scope.row)">
+              <el-button type="primary" link size="small" @click="goEdit(scope.row._id)" v-if="scope.row.status === 'draft'">
                 编辑
               </el-button>
               <el-button type="danger" link size="small" @click="handleDelete(scope.row)">
@@ -64,7 +65,7 @@
         <el-empty description="暂无公示数据">
           <template #description>
             <p>您还没有发布任何公示</p>
-            <el-button type="primary" size="small" @click="goCreate">发布公示</el-button>
+            <el-button type="primary" @click="goCreate">立即发布</el-button>
           </template>
         </el-empty>
       </div>
@@ -101,32 +102,31 @@ const pageSize = ref(10)
 const filterType = ref('')
 
 const goCreate = () => router.push('/org/announcement/create')
+const goEdit = (id) => router.push(`/org/announcement/edit/${id}`)
 const goDetail = (id) => router.push(`/announcements/${id}`)
 
-const getTypeTagType = (type) => {
+const getTypeType = (type) => {
   const map = {
-    'donation': 'success',
     'activity': 'primary',
-    'financial': 'warning',
-    'general': 'info'
+    'donation': 'success',
+    'other': 'warning'
   }
   return map[type] || 'info'
 }
 
 const getTypeText = (type) => {
   const map = {
-    'donation': '捐赠公示',
     'activity': '活动公示',
-    'financial': '财务公示',
-    'general': '一般公示'
+    'donation': '捐赠公示',
+    'other': '其他公示'
   }
-  return map[type] || '一般公示'
+  return map[type] || '未知'
 }
 
 const formatDate = (date) => {
   if (!date) return ''
   const d = new Date(date)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 const fetchAnnouncements = async () => {
@@ -144,17 +144,19 @@ const fetchAnnouncements = async () => {
     announcements.value = [
       {
         _id: '1',
-        title: '2024年第一季度捐赠物资公示',
-        type: 'donation',
-        createdAt: new Date(Date.now() - 86400000 * 3),
-        updatedAt: new Date(Date.now() - 86400000 * 2)
+        title: '2024年第一季度敬老院关爱活动公示',
+        type: 'activity',
+        status: 'published',
+        createdAt: new Date(Date.now() - 86400000 * 10),
+        content: '本季度共组织了3次敬老院关爱活动，参与志愿者56人次，服务时长总计168小时...'
       },
       {
         _id: '2',
-        title: '敬老院关爱活动完成公示',
-        type: 'activity',
-        createdAt: new Date(Date.now() - 86400000 * 7),
-        updatedAt: null
+        title: '2024年2月捐赠物资公示',
+        type: 'donation',
+        status: 'published',
+        createdAt: new Date(Date.now() - 86400000 * 5),
+        content: '2024年2月共收到社会各界捐赠物资共计125件，资金3500元...'
       }
     ]
     total.value = 2
@@ -163,25 +165,20 @@ const fetchAnnouncements = async () => {
   }
 }
 
-const handleEdit = (row) => {
-  ElMessage.info('编辑功能开发中')
-}
-
-const handleDelete = async (row) => {
+const handleDelete = async (announcement) => {
   try {
-    await ElMessageBox.confirm('确定要删除该公示吗？', '确认删除', {
+    await ElMessageBox.confirm('确定删除该公示吗？删除后无法恢复。', '确认删除', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
     })
-    ElMessage.success('删除成功')
-    const index = announcements.value.findIndex(a => a._id === row._id)
-    if (index > -1) {
-      announcements.value.splice(index, 1)
-    }
+    
+    await request.delete(`/announcements/${announcement._id}`)
+    ElMessage.success('已删除')
+    fetchAnnouncements()
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('删除失败')
+      ElMessage.error(error?.response?.data?.message || '操作失败')
     }
   }
 }
@@ -218,6 +215,8 @@ onMounted(() => {
   display: flex;
   align-items: center;
   margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 15px;
 }
 
 .announcement-list {

@@ -3,26 +3,15 @@
     <div class="page-container">
       <div class="page-header">
         <h1 class="page-title">需求对接</h1>
-        <p class="page-desc">查看和对接帮扶需求</p>
+        <p class="page-desc">对接帮扶需求，提供公益服务</p>
       </div>
-      
+
       <div class="filter-section">
-        <el-select v-model="filterCategory" placeholder="需求类别" clearable style="width: 150px; margin-right: 15px;" @change="fetchNeeds">
-          <el-option label="教育辅导" value="教育辅导" />
-          <el-option label="敬老关爱" value="敬老关爱" />
-          <el-option label="医疗救助" value="医疗救助" />
-          <el-option label="物资需求" value="物资需求" />
-        </el-select>
-        <el-select v-model="filterUrgency" placeholder="紧急程度" clearable style="width: 150px; margin-right: 15px;" @change="fetchNeeds">
-          <el-option label="紧急" value="urgent" />
-          <el-option label="高" value="high" />
-          <el-option label="中" value="medium" />
-          <el-option label="低" value="low" />
-        </el-select>
-        <el-select v-model="filterStatus" placeholder="状态" clearable style="width: 150px;" @change="fetchNeeds">
-          <el-option label="已发布" value="published" />
-          <el-option label="已对接" value="matched" />
-          <el-option label="处理中" value="processing" />
+        <el-select v-model="filterStatus" placeholder="需求状态" clearable style="width: 120px;" @change="fetchNeeds">
+          <el-option label="待对接" value="pending" />
+          <el-option label="对接中" value="in_progress" />
+          <el-option label="已完成" value="completed" />
+          <el-option label="已关闭" value="closed" />
         </el-select>
       </div>
 
@@ -36,52 +25,53 @@
           <div class="card-content">
             <div class="need-info">
               <div class="need-header">
-                <div class="header-left">
-                  <el-tag :type="getUrgencyType(need.urgency)" size="small">
-                    {{ getUrgencyText(need.urgency) }}
-                  </el-tag>
-                  <el-tag type="info" size="small">{{ need.category }}</el-tag>
-                </div>
-                <el-tag :type="getStatusType(need.status)" size="small">
+                <h3 class="need-title" @click="viewDetail(need)">
+                  {{ need.title }}
+                </h3>
+                <el-tag :type="getStatusType(need.status)" size="large">
                   {{ getStatusText(need.status) }}
                 </el-tag>
               </div>
-              <h3 class="need-title">{{ need.title }}</h3>
-              <p class="need-desc">{{ truncate(need.description, 120) }}</p>
+              <p class="need-desc">{{ truncate(need.description, 150) }}</p>
               <div class="need-meta">
                 <span class="meta-item">
+                  <el-icon><MapLocation /></el-icon>
+                  地区：{{ need.location || '未指定' }}
+                </span>
+                <span class="meta-item">
                   <el-icon><User /></el-icon>
-                  发布者：{{ need.publisher?.realName || need.publisher?.username || '匿名' }}
+                  发布人：{{ need.publisher?.realName || need.publisher?.username || '未知' }}
                 </span>
                 <span class="meta-item">
-                  <el-icon><Location /></el-icon>
-                  {{ need.location || '未设置' }}
-                </span>
-                <span class="meta-item">
-                  <el-icon><Calendar /></el-icon>
+                  <el-icon><Date /></el-icon>
                   发布时间：{{ formatDate(need.createdAt) }}
                 </span>
               </div>
             </div>
-            <div class="need-actions" v-if="need.status === 'published'">
-              <el-button type="primary" @click="handleMatch(need)">
-                对接需求
+            <div class="need-actions">
+              <template v-if="need.status === 'pending'">
+                <el-button type="primary" @click="handleAccept(need)">
+                  对接需求
+                </el-button>
+              </template>
+              <template v-else-if="need.status === 'in_progress' && need.organization">
+                <el-button type="primary" plain @click="handleProgress(need)">
+                  跟进进度
+                </el-button>
+                <el-button type="success" @click="handleComplete(need)">
+                  完成对接
+                </el-button>
+              </template>
+              <el-button type="primary" link size="small" @click="viewDetail(need)">
+                查看详情
               </el-button>
-            </div>
-            <div class="need-actions" v-else-if="need.status === 'matched' || need.status === 'processing'">
-              <el-button type="success" @click="handleComplete(need)" v-if="need.status === 'processing'">
-                完成需求
-              </el-button>
-              <span class="matched-text" v-else>
-                <el-tag type="warning">已对接</el-tag>
-              </span>
             </div>
           </div>
         </el-card>
       </div>
 
       <div class="empty-state" v-if="!loading && needs.length === 0">
-        <el-empty description="暂无待对接的需求" />
+        <el-empty description="暂无待对接需求" />
       </div>
 
       <div class="pagination-section" v-if="total > 0">
@@ -95,65 +85,66 @@
           @current-change="handleCurrentChange"
         />
       </div>
+
+      <el-dialog v-model="showProgressDialog" title="更新进度" width="500px">
+        <el-form :model="progressForm" label-width="80px">
+          <el-form-item label="进度说明">
+            <el-input 
+              v-model="progressForm.note" 
+              type="textarea" 
+              :rows="4" 
+              placeholder="请输入当前对接进度说明"
+            />
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="showProgressDialog = false">取消</el-button>
+          <el-button type="primary" @click="submitProgress" :loading="submitting">确认更新</el-button>
+        </template>
+      </el-dialog>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import request from '@/utils/request'
-import { User, Location, Calendar } from '@element-plus/icons-vue'
+import { MapLocation, User, Date } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const router = useRouter()
 
 const loading = ref(false)
 const needs = ref([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
-const filterCategory = ref('')
-const filterUrgency = ref('')
 const filterStatus = ref('')
 
-const getUrgencyType = (urgency) => {
-  const map = {
-    'low': 'info',
-    'medium': 'primary',
-    'high': 'warning',
-    'urgent': 'danger'
-  }
-  return map[urgency] || 'info'
-}
-
-const getUrgencyText = (urgency) => {
-  const map = {
-    'low': '低',
-    'medium': '中',
-    'high': '高',
-    'urgent': '紧急'
-  }
-  return map[urgency] || '中'
-}
+const showProgressDialog = ref(false)
+const submitting = ref(false)
+const currentNeed = ref(null)
+const progressForm = ref({
+  note: ''
+})
 
 const getStatusType = (status) => {
   const map = {
-    'pending': 'info',
-    'published': 'primary',
-    'matched': 'warning',
-    'processing': 'warning',
+    'pending': 'warning',
+    'in_progress': 'primary',
     'completed': 'success',
-    'cancelled': 'info'
+    'closed': 'info'
   }
   return map[status] || 'info'
 }
 
 const getStatusText = (status) => {
   const map = {
-    'pending': '待审核',
-    'published': '已发布',
-    'matched': '已对接',
-    'processing': '处理中',
+    'pending': '待对接',
+    'in_progress': '对接中',
     'completed': '已完成',
-    'cancelled': '已取消'
+    'closed': '已关闭'
   }
   return map[status] || '未知'
 }
@@ -174,12 +165,6 @@ const fetchNeeds = async () => {
   loading.value = true
   try {
     let url = `/needs?page=${currentPage.value}&limit=${pageSize.value}`
-    if (filterCategory.value) {
-      url += `&category=${encodeURIComponent(filterCategory.value)}`
-    }
-    if (filterUrgency.value) {
-      url += `&urgency=${filterUrgency.value}`
-    }
     if (filterStatus.value) {
       url += `&status=${filterStatus.value}`
     }
@@ -191,25 +176,22 @@ const fetchNeeds = async () => {
     needs.value = [
       {
         _id: '1',
-        title: '希望获得课外辅导',
-        description: '六年级学生数学成绩不太好，希望有志愿者帮助辅导数学课程。孩子住在海淀区，周末可以安排辅导时间。',
-        category: '教育辅导',
-        location: '北京市海淀区',
-        urgency: 'medium',
-        status: 'published',
+        title: '贫困山区儿童助学需求',
+        description: '云南省丽江市宁蒗县山区小学有50名贫困学生，需要助学资金和学习用品捐赠。孩子们渴望学习，但家庭条件困难，希望得到社会各界的帮助。',
+        location: '云南省丽江市宁蒗县',
+        status: 'pending',
         createdAt: new Date(Date.now() - 86400000 * 2),
-        publisher: { realName: '王妈妈' }
+        publisher: { realName: '王老师', username: 'teacher1' }
       },
       {
         _id: '2',
-        title: '独居老人需要陪伴',
-        description: '80岁独居老人希望有人定期看望陪伴，聊聊天、帮忙买点菜。',
-        category: '敬老关爱',
+        title: '敬老院老人陪伴需求',
+        description: '北京市朝阳区阳光敬老院有20位孤寡老人，需要志愿者定期陪伴聊天、组织活动。',
         location: '北京市朝阳区',
-        urgency: 'high',
-        status: 'matched',
+        status: 'in_progress',
         createdAt: new Date(Date.now() - 86400000 * 5),
-        publisher: { realName: '李奶奶' }
+        publisher: { realName: '李院长', username: 'director1' },
+        organization: { name: '阳光志愿者协会' }
       }
     ]
     total.value = 2
@@ -218,34 +200,68 @@ const fetchNeeds = async () => {
   }
 }
 
-const handleMatch = async (need) => {
+const viewDetail = (need) => {
+  router.push(`/needs/${need._id}`)
+}
+
+const handleAccept = async (need) => {
   try {
-    await ElMessageBox.confirm('确定要对接此需求吗？', '确认对接', {
+    await ElMessageBox.confirm('确定对接该帮扶需求吗？对接后请保持跟进。', '确认对接', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'info'
     })
-    ElMessage.success('对接成功')
-    need.status = 'matched'
+    
+    await request.put(`/needs/${need._id}/accept`)
+    ElMessage.success('已成功对接需求')
+    need.status = 'in_progress'
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+      ElMessage.error(error?.response?.data?.message || '操作失败')
     }
+  }
+}
+
+const handleProgress = (need) => {
+  currentNeed.value = need
+  progressForm.value = { note: '' }
+  showProgressDialog.value = true
+}
+
+const submitProgress = async () => {
+  if (!progressForm.value.note) {
+    ElMessage.warning('请输入进度说明')
+    return
+  }
+
+  submitting.value = true
+  try {
+    await request.put(`/needs/${currentNeed.value._id}/progress`, {
+      note: progressForm.value.note
+    })
+    ElMessage.success('进度已更新')
+    showProgressDialog.value = false
+  } catch (error) {
+    ElMessage.error(error?.response?.data?.message || '操作失败')
+  } finally {
+    submitting.value = false
   }
 }
 
 const handleComplete = async (need) => {
   try {
-    await ElMessageBox.confirm('确定该需求已完成吗？', '确认完成', {
+    await ElMessageBox.confirm('确定标记该需求为已完成吗？', '确认完成', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'info'
+      type: 'success'
     })
-    ElMessage.success('需求已标记为完成')
+    
+    await request.put(`/needs/${need._id}/status`, { status: 'completed' })
+    ElMessage.success('需求已完成')
     need.status = 'completed'
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+      ElMessage.error(error?.response?.data?.message || '操作失败')
     }
   }
 }
@@ -291,7 +307,13 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 20px;
+  gap: 30px;
+}
+
+@media (max-width: 768px) {
+  .card-content {
+    flex-direction: column;
+  }
 }
 
 .need-info {
@@ -303,48 +325,49 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 12px;
-}
-
-.header-left {
-  display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 15px;
 }
 
 .need-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: #303133;
-  margin: 0 0 8px 0;
+  margin: 0;
+  cursor: pointer;
+  transition: color 0.3s;
+}
+
+.need-title:hover {
+  color: #409eff;
 }
 
 .need-desc {
   font-size: 14px;
   color: #606266;
-  margin: 0 0 10px 0;
+  margin: 0 0 12px 0;
   line-height: 1.6;
 }
 
 .need-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 15px;
+  gap: 20px;
 }
 
 .meta-item {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   font-size: 13px;
   color: #909399;
 }
 
 .need-actions {
-  flex-shrink: 0;
-}
-
-.matched-text {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .empty-state {

@@ -1,6 +1,5 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '@/stores/user'
 
 const request = axios.create({
   baseURL: '/api',
@@ -9,29 +8,37 @@ const request = axios.create({
 
 request.interceptors.request.use(
   config => {
-    const userStore = useUserStore()
-    if (userStore.token) {
-      config.headers.Authorization = `Bearer ${userStore.token}`
+    console.log('[Request]', config.method.toUpperCase(), config.url)
+    const token = localStorage.getItem('token')
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`
     }
     return config
   },
   error => {
+    console.error('[Request Error]', error)
     return Promise.reject(error)
   }
 )
 
 request.interceptors.response.use(
   response => {
+    console.log('[Response]', response.config.url, response.status)
     return response.data
   },
   error => {
-    const userStore = useUserStore()
+    console.error('[Response Error]', error)
     
     if (error.response) {
+      console.error('[Error Status]', error.response.status)
+      console.error('[Error Data]', error.response.data)
+      
       switch (error.response.status) {
         case 401:
           ElMessage.error('登录已过期，请重新登录')
-          userStore.logout()
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          localStorage.removeItem('organization')
           window.location.href = '/login'
           break
         case 403:

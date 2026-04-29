@@ -5,54 +5,43 @@
         <h1 class="page-title">用户管理</h1>
         <p class="page-desc">管理平台所有用户</p>
       </div>
-      
+
       <div class="filter-section">
-        <el-input 
-          v-model="searchKeyword" 
-          placeholder="搜索用户名或姓名" 
-          style="width: 250px; margin-right: 15px;"
-          clearable
-          @clear="fetchUsers"
-          @keyup.enter="fetchUsers"
-        >
-          <template #append>
-            <el-button @click="fetchUsers" :icon="Search" />
-          </template>
-        </el-input>
-        <el-select v-model="filterRole" placeholder="用户角色" clearable style="width: 150px; margin-right: 15px;" @change="fetchUsers">
+        <el-select v-model="filterRole" placeholder="用户角色" clearable style="width: 120px;" @change="fetchUsers">
           <el-option label="志愿者" value="volunteer" />
           <el-option label="公益组织" value="organization" />
           <el-option label="管理员" value="admin" />
         </el-select>
-        <el-select v-model="filterStatus" placeholder="状态" clearable style="width: 150px;" @change="fetchUsers">
-          <el-option label="正常" value="active" />
-          <el-option label="禁用" value="inactive" />
-        </el-select>
+        <el-input
+          v-model="searchKeyword"
+          placeholder="搜索用户名/姓名"
+          style="width: 200px; margin-left: 15px;"
+          clearable
+          @clear="fetchUsers"
+          @keyup.enter="fetchUsers"
+        >
+          <template #prefix>
+            <el-icon><Search /></el-icon>
+          </template>
+        </el-input>
+        <el-button type="primary" @click="fetchUsers" style="margin-left: 15px;">
+          搜索
+        </el-button>
       </div>
 
       <div class="user-list" v-loading="loading">
         <el-table :data="users" style="width: 100%">
           <el-table-column prop="username" label="用户名" width="150">
             <template #default="scope">
-              <div class="user-info">
-                <el-avatar :size="32" class="user-avatar">
-                  {{ scope.row.realName?.charAt(0) || scope.row.username?.charAt(0) }}
-                </el-avatar>
-                <span>{{ scope.row.username }}</span>
-              </div>
-            </template>
-          </el-table-column>
-          <el-table-column prop="realName" label="真实姓名" width="120" />
-          <el-table-column prop="role" label="角色" width="100">
-            <template #default="scope">
-              <el-tag :type="getRoleType(scope.row.role)" size="small">
+              <el-tag :type="getRoleType(scope.row.role)" size="small" style="margin-right: 10px;">
                 {{ getRoleText(scope.row.role) }}
               </el-tag>
+              {{ scope.row.username }}
             </template>
           </el-table-column>
-          <el-table-column prop="email" label="邮箱" width="180">
+          <el-table-column prop="realName" label="姓名" width="100">
             <template #default="scope">
-              {{ scope.row.email || '-' }}
+              {{ scope.row.realName || '-' }}
             </template>
           </el-table-column>
           <el-table-column prop="phone" label="手机号" width="130">
@@ -60,30 +49,34 @@
               {{ scope.row.phone || '-' }}
             </template>
           </el-table-column>
-          <el-table-column prop="status" label="状态" width="80">
+          <el-table-column prop="email" label="邮箱" width="180">
+            <template #default="scope">
+              {{ scope.row.email || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="status" label="状态" width="100">
             <template #default="scope">
               <el-tag :type="scope.row.status === 'active' ? 'success' : 'danger'" size="small">
                 {{ scope.row.status === 'active' ? '正常' : '禁用' }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="createdAt" label="注册时间" width="120">
+          <el-table-column prop="createdAt" label="注册时间" width="160">
             <template #default="scope">
               {{ formatDate(scope.row.createdAt) }}
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="120" fixed="right">
+          <el-table-column label="操作" width="150" fixed="right">
             <template #default="scope">
-              <template v-if="scope.row.role !== 'admin'">
-                <el-button 
-                  :type="scope.row.status === 'active' ? 'danger' : 'success'" 
-                  link 
-                  size="small"
-                  @click="handleToggleStatus(scope.row)"
-                >
-                  {{ scope.row.status === 'active' ? '禁用' : '启用' }}
-                </el-button>
-              </template>
+              <el-button 
+                type="danger" 
+                link 
+                size="small" 
+                v-if="scope.row.role !== 'admin'"
+                @click="handleToggleStatus(scope.row)"
+              >
+                {{ scope.row.status === 'active' ? '禁用' : '启用' }}
+              </el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -119,46 +112,42 @@ const users = ref([])
 const total = ref(0)
 const currentPage = ref(1)
 const pageSize = ref(10)
-const searchKeyword = ref('')
 const filterRole = ref('')
-const filterStatus = ref('')
+const searchKeyword = ref('')
 
 const getRoleType = (role) => {
   const map = {
-    'admin': 'danger',
     'volunteer': 'success',
-    'organization': 'warning'
+    'organization': 'primary',
+    'admin': 'danger'
   }
   return map[role] || 'info'
 }
 
 const getRoleText = (role) => {
   const map = {
-    'admin': '管理员',
     'volunteer': '志愿者',
-    'organization': '公益组织'
+    'organization': '公益组织',
+    'admin': '管理员'
   }
-  return map[role] || '用户'
+  return map[role] || '未知'
 }
 
 const formatDate = (date) => {
   if (!date) return ''
   const d = new Date(date)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
 
 const fetchUsers = async () => {
   loading.value = true
   try {
     let url = `/users/list?page=${currentPage.value}&limit=${pageSize.value}`
-    if (searchKeyword.value) {
-      url += `&search=${encodeURIComponent(searchKeyword.value)}`
-    }
     if (filterRole.value) {
       url += `&role=${filterRole.value}`
     }
-    if (filterStatus.value) {
-      url += `&status=${filterStatus.value}`
+    if (searchKeyword.value) {
+      url += `&keyword=${encodeURIComponent(searchKeyword.value)}`
     }
     
     const res = await request.get(url)
@@ -168,36 +157,46 @@ const fetchUsers = async () => {
     users.value = [
       {
         _id: '1',
-        username: 'volunteer1',
-        realName: '张三',
-        role: 'volunteer',
-        email: 'zhangsan@example.com',
-        phone: '138****1234',
+        username: 'admin',
+        realName: '管理员',
+        role: 'admin',
+        phone: '138****8888',
+        email: 'admin@example.com',
         status: 'active',
         createdAt: new Date(Date.now() - 86400000 * 30)
       },
       {
         _id: '2',
-        username: 'volunteer2',
-        realName: '李四',
+        username: 'volunteer1',
+        realName: '张三',
         role: 'volunteer',
-        email: 'lisi@example.com',
-        phone: '139****5678',
+        phone: '139****1234',
+        email: 'zhangsan@example.com',
         status: 'active',
-        createdAt: new Date(Date.now() - 86400000 * 20)
+        createdAt: new Date(Date.now() - 86400000 * 15)
       },
       {
         _id: '3',
-        username: 'org1',
-        realName: '张会长',
-        role: 'organization',
-        email: 'org1@example.com',
-        phone: '138****8888',
+        username: 'volunteer2',
+        realName: '李四',
+        role: 'volunteer',
+        phone: '139****5678',
+        email: 'lisi@example.com',
         status: 'active',
-        createdAt: new Date(Date.now() - 86400000 * 60)
+        createdAt: new Date(Date.now() - 86400000 * 10)
+      },
+      {
+        _id: '4',
+        username: 'org1',
+        realName: '阳光志愿者协会',
+        role: 'organization',
+        phone: '138****0001',
+        email: 'org1@example.com',
+        status: 'active',
+        createdAt: new Date(Date.now() - 86400000 * 20)
       }
     ]
-    total.value = 3
+    total.value = 4
   } finally {
     loading.value = false
   }
@@ -206,18 +205,20 @@ const fetchUsers = async () => {
 const handleToggleStatus = async (user) => {
   const action = user.status === 'active' ? '禁用' : '启用'
   try {
-    await ElMessageBox.confirm(`确定要${action}该用户吗？`, `确认${action}`, {
+    await ElMessageBox.confirm(`确定要${action}该用户吗？`, '确认操作', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: user.status === 'active' ? 'warning' : 'info'
+      type: 'warning'
     })
     
-    const newStatus = user.status === 'active' ? 'inactive' : 'active'
-    ElMessage.success(`已${action}用户`)
-    user.status = newStatus
+    await request.put(`/users/${user._id}/status`, {
+      status: user.status === 'active' ? 'inactive' : 'active'
+    })
+    ElMessage.success(`用户已${action}`)
+    user.status = user.status === 'active' ? 'inactive' : 'active'
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('操作失败')
+      ElMessage.error(error?.response?.data?.message || '操作失败')
     }
   }
 }
@@ -253,18 +254,6 @@ onMounted(() => {
 
 .user-list {
   margin-bottom: 30px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.user-avatar {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: #fff;
-  font-size: 14px;
 }
 
 .empty-state {

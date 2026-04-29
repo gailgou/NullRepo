@@ -66,11 +66,11 @@
                 </div>
               </template>
               <h3 class="activity-title" @click="goActivityDetail(activity._id)">{{ activity.title }}</h3>
-              <p class="activity-desc">{{ activity.description | truncate(80) }}</p>
+              <p class="activity-desc">{{ truncate(activity.description, 80) }}</p>
               <div class="activity-meta">
                 <span class="meta-item">
                   <el-icon><Location /></el-icon>
-                  {{ activity.location | truncate(15) }}
+                  {{ truncate(activity.location, 15) }}
                 </span>
                 <span class="meta-item">
                   <el-icon><Calendar /></el-icon>
@@ -106,7 +106,7 @@
                 </el-avatar>
               </div>
               <h3 class="org-name">{{ org.name }}</h3>
-              <p class="org-desc">{{ org.description | truncate(50) }}</p>
+              <p class="org-desc">{{ truncate(org.description, 50) }}</p>
               <div class="org-stats">
                 <span class="stat-item">
                   <strong>{{ org.totalActivities || 0 }}</strong> 活动
@@ -137,11 +137,11 @@
                 <el-tag size="small">{{ need.category }}</el-tag>
               </div>
               <h3 class="need-title">{{ need.title }}</h3>
-              <p class="need-desc">{{ need.description | truncate(60) }}</p>
+              <p class="need-desc">{{ truncate(need.description, 60) }}</p>
               <div class="need-footer">
                 <span class="location">
                   <el-icon><Location /></el-icon>
-                  {{ need.location | truncate(12) }}
+                  {{ truncate(need.location, 12) }}
                 </span>
                 <el-tag :type="getNeedStatusType(need.status)" size="small">
                   {{ getNeedStatusText(need.status) }}
