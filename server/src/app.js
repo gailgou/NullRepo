@@ -39,18 +39,11 @@ app.use(cors({
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
+  standardHeaders: true,
+  legacyHeaders: false,
   message: {
     success: false,
     message: '请求过于频繁，请稍后再试'
-  }
-});
-
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: {
-    success: false,
-    message: '登录尝试次数过多，请15分钟后再试'
   }
 });
 
@@ -83,7 +76,7 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-app.use('/api/auth', authLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/ledgers', ledgerRoutes);
 app.use('/api/ledgers/:ledgerId/categories', categoryRoutes);
 app.use('/api/ledgers/:ledgerId/transactions', transactionRoutes);

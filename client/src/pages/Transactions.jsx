@@ -467,22 +467,15 @@ const Transactions = () => {
           <Form.Item
             name="categoryId"
             label="分类"
+            dependencies={['type']}
             rules={[{ required: true, message: '请选择分类' }]}
           >
             <Select placeholder="请选择分类">
-              {form.getFieldValue('type') === 'income' ? (
-                incomeCategories.map((cat) => (
-                  <Option key={cat._id} value={cat._id}>
-                    {getCategoryIcon(cat)} {cat.name}
-                  </Option>
-                ))
-              ) : (
-                expenseCategories.map((cat) => (
-                  <Option key={cat._id} value={cat._id}>
-                    {getCategoryIcon(cat)} {cat.name}
-                  </Option>
-                ))
-              )}
+              {(form.getFieldValue('type') === 'income' ? incomeCategories : expenseCategories).map((cat) => (
+                <Option key={cat._id} value={cat._id}>
+                  {getCategoryIcon(cat)} {cat.name}
+                </Option>
+              ))}
             </Select>
           </Form.Item>
 

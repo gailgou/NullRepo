@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const { validationResult } = require('express-validator');
+const { recordFailedLogin, resetLoginLimit } = require('../middleware/loginLimiter');
 
 const register = async (req, res, next) => {
   try {
@@ -78,6 +79,7 @@ const login = async (req, res, next) => {
     }).select('+password');
 
     if (!user) {
+      recordFailedLogin(username);
       return res.status(401).json({
         success: false,
         message: '用户名或密码错误'
@@ -93,11 +95,14 @@ const login = async (req, res, next) => {
 
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
+      recordFailedLogin(username);
       return res.status(401).json({
         success: false,
         message: '用户名或密码错误'
       });
     }
+
+    resetLoginLimit(username);
 
     user.lastLoginAt = new Date();
     user.loginCount += 1;

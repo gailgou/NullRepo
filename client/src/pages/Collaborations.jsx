@@ -410,10 +410,10 @@ const Collaborations = () => {
             label="权限设置"
             rules={[{ required: true, message: '请选择权限' }]}
           >
-            <Select>
+            <Select style={{ width: '100%' }} dropdownStyle={{ minWidth: 300 }}>
               {permissionOptions.map(opt => (
                 <Option key={opt.value} value={opt.value}>
-                  <div>
+                  <div style={{ padding: '4px 0' }}>
                     <Text strong>{opt.label}</Text>
                     <div>
                       <Text type="secondary" style={{ fontSize: 12 }}>

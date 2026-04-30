@@ -3,6 +3,7 @@ const router = express.Router();
 const { body } = require('express-validator');
 const authController = require('../controllers/authController');
 const { isAuthenticated, optionalAuth } = require('../middleware/auth');
+const { checkLoginLimit } = require('../middleware/loginLimiter');
 
 const registerValidators = [
   body('username')
@@ -56,7 +57,7 @@ const changePasswordValidators = [
 
 router.post('/register', registerValidators, authController.register);
 
-router.post('/login', loginValidators, authController.login);
+router.post('/login', checkLoginLimit, loginValidators, authController.login);
 
 router.post('/logout', isAuthenticated, authController.logout);
 
