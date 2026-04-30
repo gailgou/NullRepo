@@ -68,7 +68,6 @@ const collaborationSchema = new mongoose.Schema({
 collaborationSchema.index({ ledgerId: 1, userId: 1 }, { unique: true, partialFilterExpression: { status: { $in: ['pending', 'accepted'] } } });
 collaborationSchema.index({ ledgerId: 1, status: 1 });
 collaborationSchema.index({ userId: 1, status: 1 });
-collaborationSchema.index({ inviteToken: 1 });
 collaborationSchema.index({ inviteEmail: 1, status: 1 });
 
 collaborationSchema.statics.hasWritePermission = async function(userId, ledgerId) {
